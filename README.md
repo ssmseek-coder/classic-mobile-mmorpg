@@ -1,4 +1,4 @@
-# classic-mobile-mmorpg
+
 Classic Mobile MMORPG — Database v0.1
 
 This is the first original PostgreSQL database foundation for our mobile-only fantasy MMORPG.
@@ -37,3 +37,4 @@ This project is independent and uses original placeholder names and starter cont
 3. Add respawn state, monster runtime state and player position persistence strategy.
 4. Add PvP/PK records, clan wars, rankings and mail.
 5. Add migration/version tracking and integration tests.
+
