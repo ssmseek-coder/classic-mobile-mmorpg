@@ -2741,6 +2741,26 @@ html.imlec-tamir.imlec-tamir.basili, html.imlec-tamir.imlec-tamir.basili * { cur
 #gm-pencere.gm2 .g2-dosya { position: relative; display: grid; place-items: center; height: 30px; border-radius: 6px; background: var(--g2-vurgu); color: #fff; font: 600 12px 'Segoe UI', Arial; cursor: pointer; }
 #gm-pencere.gm2 .g2-dosya input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 @media (max-width: 640px) { #gm-pencere.gm2 .gm2-nav { width: 132px; } #gm-pencere.gm2 .g2-iki { grid-template-columns: 1fr; } #gm-pencere.gm2 .gm2-bilgi { display: none; } }
+/* Dar telefon ekranları: GM paneli güvenli alana oturur, gezinme şeridi daralır ve içerik kendi içinde kayar. */
+@media (max-width: 640px) {
+  #gm-pencere.gm2 { width: calc(100vw - 8px) !important; height: calc(100dvh - 8px) !important; max-height: calc(100dvh - 8px) !important; left: 4px !important; top: max(4px, env(safe-area-inset-top)) !important; border-radius: 8px; }
+  #gm-pencere.gm2 .gm2-ust { flex: 0 0 44px; gap: 5px; padding: 0 6px 0 8px !important; font-size: 12px !important; }
+  #gm-pencere.gm2 .gm2-logo, #gm-pencere.gm2 .gm2-ayrac, #gm-pencere.gm2 .gm2-saydam { display: none !important; }
+  #gm-pencere.gm2 .gm2-nav { width: 112px; padding: 6px 4px; }
+  #gm-pencere.gm2 .gm2-nav button { padding: 9px 6px; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+  #gm-pencere.gm2 .gm2-grup { margin: 8px 4px 3px; font-size: 9px; letter-spacing: .3px; }
+  #gm-pencere.gm2 .gm-govde { padding: 9px; gap: 8px; min-width: 0; overscroll-behavior: contain; }
+  #gm-pencere.gm2 .gm2-boyut-tut { display: none; }
+  #gm-pencere.gm2 .g2-form, #gm-pencere.gm2 .g2-satirform, #gm-pencere.gm2 .g2-satirform3 { grid-template-columns: minmax(0, 1fr); }
+  #gm-pencere.gm2 .g2-tr { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; }
+  #gm-pencere.gm2 .g2-tr > :nth-child(n+3) { grid-column: 1 / -1; white-space: normal; }
+  #gm-pencere.gm2 .gag-govde { min-height: 0; }
+}
+@media (max-width: 640px) and (orientation: landscape) {
+  #gm-pencere.gm2 .gm2-ust { flex-basis: 38px; height: 38px !important; }
+  #gm-pencere.gm2 .gm2-nav { width: 104px; }
+  #gm-pencere.gm2 .gm-govde { padding: 6px; }
+}
 #gm-pencere.gm2 .gk-bilgi { background: #f8fafc !important; border: 1px solid var(--g2-cizgi) !important; border-radius: 6px; padding: 8px 10px !important; }
 #gm-pencere.gm2 .gk-bilgi i { color: var(--g2-soluk) !important; font-style: normal; }
 #gm-pencere.gm2 .g2-form .g2-tik input { width: 15px !important; min-width: 0; height: 15px; }
