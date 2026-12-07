@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
   // A short server tick advances durable bot state even when no player or GM is online.
   const now = Date.now();
-  const elapsed = 2; // cron cadence is configured for every 2 seconds
+  const elapsed = 5; // cron cadence is configured for every five seconds
   const grouped = new Map<string, Bot[]>();
   for (const bot of bots) {
     // This first server phase is visual population only. Combat roles remain parked
@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     bot.phase = nextPhase;
     const x = Number(bot.origin_x) + Math.cos(nextPhase) * Number(bot.radius);
     const z = Number(bot.origin_z) + Math.sin(nextPhase) * Number(bot.radius);
-    bot.state = { ...(bot.state || {}), x, z, yaw: Math.atan2(-Math.sin(nextPhase), Math.cos(nextPhase)), tick_at: new Date(now).toISOString() };
+    const shouldAnnounce = !bot.state?.announced;\n    const shouldRefreshMeta = shouldAnnounce || (now - Date.parse(String(bot.state?.meta_at || 0))) >= 15000;\n    bot.state = { ...(bot.state || {}), x, z, yaw: Math.atan2(-Math.sin(nextPhase), Math.cos(nextPhase)), tick_at: new Date(now).toISOString(), announced: true, ...(shouldRefreshMeta ? { meta_at: new Date(now).toISOString() } : {}) };
     const key = `${bot.zone}:k${bot.channel}`;
     const group = grouped.get(key) || [];
     group.push(bot);
