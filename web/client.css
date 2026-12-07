@@ -5820,3 +5820,16 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
   }
   .ko-task { bottom: env(safe-area-inset-bottom); }
 }
+
+/* ASGARD mobile chat safe-area alignment: override the scaled KO panel's fixed bottom offset. */
+@media (orientation: landscape) {
+  .ko-chat {
+    left: max(8px, env(safe-area-inset-left)) !important;
+    bottom: calc(38px * var(--ui) + env(safe-area-inset-bottom)) !important;
+  }
+  .ko-info {
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: calc(38px * var(--ui) + env(safe-area-inset-bottom)) !important;
+  }
+}
+
