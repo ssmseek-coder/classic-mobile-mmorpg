@@ -176,9 +176,20 @@ function mobilBeceriTemizle() {
 }
 function mobilBeceriKur() {
   if (mobilBeceri?.isConnected) return;
-  // hud.js yuvaları #kohud içindeki KO layout'una taşır; #hud altında aramak yanlış katmandır.
-  const slots = [...document.querySelectorAll('.slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
-  if (slots.length < 10 || !slots.every((slot, i) => Number(slot.dataset.i) === i + 1)) { clearTimeout(mobilBeceriTimer); mobilBeceriTimer = setTimeout(mobilBeceriKur, 250); return; }
+  // KUI/orijinal HUD aynı kısayol yuvalarını birden fazla kapsayıcıda tutabilir.
+  // Her numaradan tek gerçek düğüm seçilir; ilk düğüm kisayol.js'in kullandığı global seçiciyle aynı kalır.
+  const bulunan = [...document.querySelectorAll('.slot[data-i]')];
+  const tekil = new Map();
+  for (const slot of bulunan) {
+    const i = Number(slot.dataset.i);
+    if (i >= 1 && i <= 10 && !tekil.has(i)) tekil.set(i, slot);
+  }
+  const slots = Array.from({ length: 10 }, (_, i) => tekil.get(i + 1));
+  if (slots.some((slot) => !slot)) {
+    clearTimeout(mobilBeceriTimer);
+    mobilBeceriTimer = setTimeout(mobilBeceriKur, 250);
+    return;
+  }
   mobilBeceriTimer = null;
   mobilBeceriRestore = slots.map((slot) => ({ slot, parent: slot.parentNode, next: slot.nextSibling }));
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
