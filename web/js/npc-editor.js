@@ -4,7 +4,7 @@
 //   Yerleşimler — bu NPC'nin tüm bölgelerdeki kayıtları: git, buraya taşı, yön, boyut, model/ad değiştir, sil
 //   Modeller    — tüm NPC ve mob modelleri (npc_<pid>): üzerine gelince önizleme, tıkla → seçili NPC'ye uygula
 // Değişiklikler GM denetimli RPC'lerle (gm_npc_spawn / gm_npc_guncelle / gm_npc_kimlik / gm_npc_delete) ve Realtime ile herkese yansır.
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { showModel, hideModel } from './model-onizleme.js';
 import { goster as kartGoster, gizle as kartGizle } from './onizleme-kart.js';
 import { createNpc } from './character.js';
@@ -169,7 +169,7 @@ export function initNpcEditor({ state, player, sb, character, zone, hud, remoteB
     } catch { /* ileti gösterildi */ }
   }
   async function open(host = null) {
-    if (win) { if (host && win.parentNode !== host) host.append(win); win.hidden = false; if (!host) toFront(win); return; }
+    if (win) { if (host && win.parentNode !== host) host.append(win); win.hidden = false; if (!host) { toFront(win); mobilPencereSigdir(win); } return; }
     await loadAll();
     const zs = [...new Set(yer.map((s) => s.zone))].sort((a, b) => zoneName(a).localeCompare(zoneName(b)));
     win = document.createElement('div'); win.id = 'npc-editor'; win.className = 'ko-panel ko-pencere';
@@ -182,7 +182,7 @@ export function initNpcEditor({ state, player, sb, character, zone, hud, remoteB
         <div class="mb-sag"><div class="ay-sekmeler mb-sekme"><button data-t="ozellik">Özellikler</button><button data-t="yer">Yerleşimler</button><button data-t="model">Modeller</button></div><div class="mb-detay"></div></div></div>`;
     // host verilirse GM paneline gömülü (sayfa içi, açık tema), yoksa ayrı KO penceresi
     if (host) { win.className = 'g2-gomulu'; host.append(win); }
-    else { document.body.append(win); koWindow(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
+    else { document.body.append(win); koWindow(win); toFront(win); mobilPencereSigdir(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
     win.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(win); });
     win.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' && !host) close(); });
     win.addEventListener('wheel', (e) => e.stopPropagation());
