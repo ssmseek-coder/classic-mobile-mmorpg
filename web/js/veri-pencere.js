@@ -2,7 +2,7 @@
 // süzgeçler: eşya artısı, reb durumu, reb artısı, zırh parçası.
 // Veriler sitede assets/esya/<kategori>.tsv (sıfırlar boş), ikonlar assets/esya/ikonlar.webp atlasında.
 // Veritabanı (Supabase items) site yayınlanınca sunucuda otomatik güncellenir (pg_cron → auto_import_items). GM seçtiği eşyayı envanterine alabilir.
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { SUPABASE_URL } from './config.js';
 import { BASE, loadMeta as loadEsyaMeta, loadDesc, iconHtml as esyaIcon, tooltipHtml, fromTsv, fromDb, nameColor, kendiAdli, KIND as KINDS, LABEL as LABELS } from './esya.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -528,7 +528,7 @@ export function initVeriWindow({ sb, character, hud, say, onGive, onEdit = null,
       </div>
       <div class="vi-alt"><span class="vi-db">Veritabanı durumu okunuyor…</span></div>`;
     if (host) { win.className = 'g2-gomulu'; host.append(win); win.querySelector('.ay-baslik')?.remove(); }
-    else { document.body.append(win); koWindow(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); win.querySelector('.ay-baslik .ay-kapat')?.remove(); }
+    else { document.body.append(win); koWindow(win); mobilPencereSigdir(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); win.querySelector('.ay-baslik .ay-kapat')?.remove(); }
     win.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(win); });
     win.addEventListener('keydown', (e) => { e.stopPropagation(); const kd = e.target.closest?.('.vi-kat-duz input'); if (kd) { if (e.key === 'Enter') katKaydet(kd.dataset.kd); if (e.key === 'Escape') { katDuzen = null; katCiz(); } return; } if (e.key === 'Escape' && !host) close(); });
     win.addEventListener('wheel', (e) => e.stopPropagation());
