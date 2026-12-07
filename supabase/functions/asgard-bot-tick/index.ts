@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
   // Server tick: movement and state continue even when no game client is connected.
   const now = Date.now();
-  const elapsed = 5; // target cron cadence: every five seconds
+  const elapsed = 10; // target cron cadence: every ten seconds
   const grouped = new Map<string, Bot[]>();
   for (const bot of bots) {
     // This phase is visual population only. Combat roles remain parked until the
@@ -65,7 +65,6 @@ Deno.serve(async (req) => {
       announced: true,
       meta_due: metaDue,
       first_meta: firstMeta,
-      ...(metaDue ? { meta_at: new Date(now).toISOString() } : {}),
     };
     const key = `${bot.zone}:k${bot.channel}`;
     const group = grouped.get(key) || [];
@@ -96,7 +95,7 @@ Deno.serve(async (req) => {
       void channel.send({ type: "broadcast", event: "meta", payload: { id: requested.id, m, ilk: 0 } });
     });
     const subscribed = await new Promise<boolean>((resolve) => {
-      const timeout = setTimeout(() => resolve(false), 8000);
+      const timeout = setTimeout(() => resolve(false), 2500);
       channel.subscribe((status) => {
         if (status === "SUBSCRIBED") { clearTimeout(timeout); resolve(true); }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
@@ -128,9 +127,21 @@ Deno.serve(async (req) => {
         },
       });
       if (metaResult === "ok" && posResult === "ok") published++;
-      if (bot.state?.meta_due) {
-        bot.state = { ...bot.state, meta_due: false, first_meta: false };
-        await sb.from("bot_registry").update({ state: bot.state }).eq("id", bot.id);
+      if (bot.state?.meta_due && metaResult === "ok") {
+        // Only mark metadata as announced after Realtime accepted the broadcast.
+        // If subscription or send fails, the next worker tick retries it.
+        bot.state = {
+          ...bot.state,
+          meta_due: false,
+          first_meta: false,
+          meta_at: new Date(now).toISOString(),
+        };
+        const { error: stateError } = await sb.from("bot_registry")
+          .update({ state: bot.state }).eq("id", bot.id);
+        if (stateError) {
+          await sb.removeChannel(channel);
+          return json({ error: "Could not persist bot announcement state", detail: stateError.message }, 500);
+        }
       }
     }
     await sb.removeChannel(channel);
