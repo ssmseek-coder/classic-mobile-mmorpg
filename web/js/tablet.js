@@ -38,7 +38,10 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   } else if (!acik) yonUyari?.remove();
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); mobilBeceriKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; mobilBeceriTemizle(); if (state) state.joy = null; }
+  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; hover?.(); hover = null; if (state) state.joy = null; }
+  // Dokunmatik cihazlarda skill bar ve Z/R kontrolleri tablet modundan bağımsız görünür.
+  if (state && dokunmatik()) { kumandaKur(state); mobilBeceriKur(); }
+  else { kumanda?.(); kumanda = null; mobilBeceriTemizle(); }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
 
@@ -212,8 +215,9 @@ function mobilBeceriKur() {
   const side = document.createElement('div'); side.className = 'ko-mobile-side';
   const grid = document.createElement('div'); grid.className = 'ko-mobile-skillgrid';
   // KO ekranındaki iki küçük 0 yuvası solda; 1–8 numaralı ana yuvalar 4x2 dizilir.
-  [slots[0], slots[5]].forEach((slot) => side.append(slot));
-  [slots[1], slots[2], slots[3], slots[4], slots[6], slots[7], slots[8], slots[9]].forEach((slot) => grid.append(slot));
+  // Referanstaki iki küçük sol yuva 9 ve 10; ana beceri alanı kesintisiz 1–8 sırasıdır.
+  [slots[8], slots[9]].forEach((slot) => { slot.classList.add('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = '0'; side.append(slot); });
+  slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
   let page = 1;
