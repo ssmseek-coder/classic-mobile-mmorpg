@@ -1,0 +1,22 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies / generated output
+node_modules/
+dist/
+build/
+.cache/
+.DS_Store
+Thumbs.db
+
+# Large archives and database backups
+*.zip
+*.rar
+*.7z
+*.dump
+*.bak
+*.backup
