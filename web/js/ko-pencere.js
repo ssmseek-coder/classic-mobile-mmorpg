@@ -32,3 +32,28 @@ export function koWindow(el, { center = true } = {}) {
 /** pencereyi öne getir (birden çok KO penceresi açıkken) */
 let z = 20;
 export function toFront(el) { el.style.zIndex = String(++z); }
+
+/** Mobil ekranda KO penceresini güvenli alana sığdırır; masaüstünde özgün ölçüyü korur. */
+export function mobilPencereSigdir(el, bosluk = 12) {
+  if (!el) return;
+  const uygula = () => {
+    if (!el.isConnected || el.hidden) return;
+    if (innerWidth > 900) {
+      el.style.transform = '';
+      el.style.transformOrigin = '';
+      return;
+    }
+    const parent = el.parentElement;
+    const zoom = (parseFloat(getComputedStyle(parent).zoom) || 1) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const vw = innerWidth / zoom, vh = innerHeight / zoom;
+    const scale = Math.min(1, (vw - bosluk * 2 / zoom) / w, (vh - bosluk * 2 / zoom) / h);
+    const s = Math.max(.5, scale);
+    el.style.transformOrigin = 'top left';
+    el.style.transform = `scale(${s})`;
+    el.style.left = Math.max(bosluk / zoom, (vw - w * s) / 2) + 'px';
+    el.style.top = Math.max(bosluk / zoom, (vh - h * s) / 2) + 'px';
+  };
+  requestAnimationFrame(uygula);
+}
