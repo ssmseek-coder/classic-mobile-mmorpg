@@ -2,6 +2,9 @@ name: Deploy ASGARD preview to Cloudflare Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - asgard-mobile-orb-ui
 
 permissions:
   contents: read
