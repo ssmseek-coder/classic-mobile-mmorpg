@@ -5653,3 +5653,58 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
     min-width: 32px !important; min-height: 32px !important;
   }
 }
+
+
+/* Mobil Seçenekler: KO paneli güvenli ekran alanına sığar; sekmeler ve içerik dokunmatik kullanıma açılır. */
+@media (max-width: 900px) {
+  #ayarlar.ko-gui {
+    position: fixed !important;
+    left: 50% !important;
+    top: calc(50% + env(safe-area-inset-top) / 2 - env(safe-area-inset-bottom) / 2) !important;
+    width: min(500px, calc(100vw - 20px)) !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    overflow: hidden !important;
+    transform: translate(-50%, -50%) !important;
+    box-sizing: border-box !important;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 12px !important;
+  }
+  #ayarlar.ko-gui .ay-baslik { flex: 0 0 auto; padding: 2px 28px 8px !important; }
+  #ayarlar.ko-gui .ay-sekmeler { flex: 0 0 auto; gap: 5px !important; }
+  #ayarlar.ko-gui .ay-sekmeler button {
+    min-height: 36px !important;
+    padding: 7px 2px !important;
+    font-size: 12px !important;
+    touch-action: manipulation;
+  }
+  #ayarlar.ko-gui section,
+  #ayarlar.ko-gui section[data-s="goruntu"] {
+    flex: 1 1 auto;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 5px 8px 0 !important;
+  }
+  #ayarlar.ko-gui section > label { min-height: 30px; }
+  #ayarlar.ko-gui input[type="range"] { min-height: 28px !important; touch-action: pan-y; }
+  #ayarlar.ko-gui .ay-onay input { width: 18px; height: 18px; }
+  #ayarlar.ko-gui .ay-alt {
+    flex: 0 0 auto;
+    margin-top: 6px !important;
+    padding-top: 7px;
+    border-top: 1px solid rgba(166,132,74,.35);
+  }
+  #ayarlar.ko-gui .ay-dugme { min-height: 34px; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #ayarlar.ko-gui { padding: 6px 10px !important; }
+  #ayarlar.ko-gui .ay-baslik { padding-bottom: 4px !important; }
+  #ayarlar.ko-gui .ay-sekmeler { margin-bottom: 3px !important; }
+  #ayarlar.ko-gui .ay-sekmeler button { min-height: 30px !important; }
+  #ayarlar.ko-gui .ay-alt { margin-top: 3px !important; padding-top: 3px; }
+}
