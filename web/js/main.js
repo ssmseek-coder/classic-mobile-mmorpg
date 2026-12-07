@@ -530,6 +530,13 @@ function koPointerDown(e) {
   // KO: sol tık anında yürür; basılı tutunca imleci izler. NPC / mob / sandık tıklaması önceliklidir.
   if (e.button === 0) {
     const op = pickRemote(e);
+    // Bot demosu yalnız görsel testtir; botlara saldırı / ticaret / oyuncu RPC'si gönderilmez.
+    if (op?.r?.meta?.bot) {
+      state.seciliOyuncu = { id: String(op.id), meta: op.r.meta };
+      state.combat?.clearTarget?.(); state.npcs?.select?.(null);
+      hud.target?.({ name: op.r.meta?.name || 'Bot', level: op.r.meta?.level, hp: 1, max_hp: 1, enemy: false, oyuncu: true, id: String(op.id), nation: op.r.meta?.nation });
+      drag.surukle = true; return;
+    }
     // (2.11) arenada / Ardream'de düşmana tek tık → yalnız hedef seçilir; aynı oyuncuya çift tık → otomatik R saldırısı
     if (op && state.arena?.saldirabilir(op.id)) {
       state.towers?.anitBirak?.();
