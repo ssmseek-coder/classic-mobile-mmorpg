@@ -33,9 +33,19 @@ export function koWindow(el, { center = true } = {}) {
 let z = 20;
 export function toFront(el) { el.style.zIndex = String(++z); }
 
-/** Mobil ekranda KO penceresini güvenli alana sığdırır; masaüstünde özgün ölçüyü korur. */
+/** Mobil ekranda KO penceresini güvenli alana sığdırır; ekran döndüğünde açık pencereleri yeniden yerleştirir. */
+const mobilFitPencereler = new Set();
+let mobilFitDinleyici = false;
 export function mobilPencereSigdir(el, bosluk = 12) {
   if (!el) return;
+  el._mobilFitBosluk = bosluk;
+  mobilFitPencereler.add(el);
+  if (!mobilFitDinleyici) {
+    mobilFitDinleyici = true;
+    const yenile = () => { for (const p of mobilFitPencereler) { if (!p.isConnected) { mobilFitPencereler.delete(p); continue; } mobilPencereSigdir(p, p._mobilFitBosluk); } };
+    addEventListener('resize', yenile, { passive: true });
+    visualViewport?.addEventListener('resize', yenile, { passive: true });
+  }
   const uygula = () => {
     if (!el.isConnected || el.hidden) return;
     if (innerWidth > 900) {
