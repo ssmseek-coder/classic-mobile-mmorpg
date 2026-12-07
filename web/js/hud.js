@@ -986,6 +986,29 @@ export function olcekTutamak(el, key, kose) {
   h.addEventListener('dblclick', (e) => { e.stopPropagation(); H = 0; W = 0; uygula(); });
 }
 let _rl = 0; const relayoutSoon = () => { clearTimeout(_rl); _rl = setTimeout(() => { try { layout(); } catch {} }, 30); };
+function mobilBilgiPenceresiSigdir(L) {
+  if (!L?.el) return;
+  const el = L.el, kh = document.getElementById('kohud');
+  if (innerWidth > 900) {
+    el.style.transform = '';
+    el.style.transformOrigin = '';
+    return;
+  }
+  const uygula = () => {
+    if (el.hidden || !el.isConnected) return;
+    const zoom = (parseFloat(getComputedStyle(kh).zoom) || 1) * uiScale();
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const vw = innerWidth / zoom, vh = innerHeight / zoom;
+    const boslukY = 58 / zoom;
+    const scale = Math.min(1, (vw - 20 / zoom) / w, (vh - boslukY) / h);
+    el.style.transformOrigin = 'top left';
+    el.style.transform = `scale(${Math.max(.55, scale)})`;
+    el.style.left = Math.max(8 / zoom, (vw - w * scale) / 2) + 'px';
+    el.style.top = Math.max(8 / zoom, (vh - h * scale) / 2) + 'px';
+  };
+  requestAnimationFrame(uygula);
+}
 function toggle(L, on) {
   const open = on ?? L.el.hidden;
   const solo = L === KO.exit;
@@ -1003,6 +1026,7 @@ function toggle(L, on) {
   if (open && L === KO.inv) { yanaYasla(L, 'sag'); if (KO.skill && !KO.skill.el.hidden) yanaYasla(KO.skill, 'sag', true, L); }
   else if (open && L === KO.skill) yanaYasla(L, 'sag', false, KO.inv && !KO.inv.el.hidden && !KO.inv._kapaniyor ? KO.inv : null);
   else if (open && ayni) yanaYasla(L, 'sol', kayanAcik());
+  if (open && (ayni || L === KO.achieve)) mobilBilgiPenceresiSigdir(L);
   return true;
 }
 let sonSolKapanis = 0;
