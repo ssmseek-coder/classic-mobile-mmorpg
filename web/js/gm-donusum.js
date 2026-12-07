@@ -1,7 +1,7 @@
 // GM Paneli → Dönüşüm: GM kendini ya da herhangi bir oyuncuyu oyundaki herhangi bir mob / NPC modeline dönüştürür.
 // Liste: tüm moblar (monsters) ve NPC'ler (npc_katalog.json), model portresiyle (görünür satırlar sırayla çizilir), üzerine gelince 3B önizleme.
 // Süre dakika (0 = süresiz), boyut %. Sunucu: gm_donusum_ver (characters.donusum + gm_bildirim 'donusum' → hedefin istemcisi anında uygular).
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { showModel, hideModel, modelIkon } from './model-onizleme.js';
 import { goster as kartGoster, gizle as kartGizle } from './onizleme-kart.js';
 import { createNpc, createCharacter } from './character.js';
@@ -51,7 +51,7 @@ export function initGmDonusum({ sb, character, hud, onYardimci = null }) {
       <div class="gd-alt"><span class="gd-secili">Listeden bir mob ya da NPC seç.</span>
         <button data-k="don" class="ay-dugme" disabled>Dönüştür</button>${onYardimci ? '<button data-k="yardimci" class="ay-dugme gd-yardimci" disabled title="Seçili mob / NPC modelini GM yardımcısı yap">GM yardımcısı yap</button>' : ''}<button data-k="kaldir" class="ay-dugme tehlike">Dönüşümü kaldır</button></div>`;
     if (host) { win.className = 'g2-gomulu'; host.append(win); }
-    else { document.body.append(win); koWindow(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
+    else { document.body.append(win); koWindow(win); mobilPencereSigdir(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
     win.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(win); });
     win.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' && !host) kapat(); if (e.key === 'Enter' && sec && e.target.name !== 'ara') donustur(); });
     win.addEventListener('wheel', (e) => e.stopPropagation());
