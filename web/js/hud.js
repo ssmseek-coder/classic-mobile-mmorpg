@@ -125,7 +125,7 @@ function sekmeGec(from, hedef) {
   if (to.el.hidden) hud.panel(hedef);
 }
 // KO: kasaba / kale / Ardream haritalarında yaratık seviyesi hedef çerçevesinde yazmaz
-const SEVIYESIZ = new Set(['moradon', 'freezone_a', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004']);
+const SEVIYESIZ = new Set(['moradon', '14th_oldmoradon', 'freezone_a', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004']);
 // oyuncular birbirinin seviyesini hedef çerçevesinde (can çubuğunun yanında) görmez: seviye yalnız canavarlarda yazar
 const seviyeGizli = (t) => !t?.mob || SEVIYESIZ.has(String(zoneId || '').toLowerCase());
 let KO = null, nation = 1, koReady = null, lastStats = null, lastTarget = null, bound = null, miniZoom = 1, zoneName = 'Moradon', zoneId = 'moradon';
