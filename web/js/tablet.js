@@ -6,8 +6,10 @@ const ANAHTAR = 'ko-gm-tablet';
 export const tabletAcik = () => { try { return localStorage.getItem(ANAHTAR) === '1'; } catch { return false; } };
 // Telefon ve tabletlerde otomatik dokunmatik arayüz tespiti (GM ayarından bağımsız).
 export const dokunmatik = () => {
-  try { return (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && matchMedia('(pointer: coarse)').matches; }
-  catch { return navigator.maxTouchPoints > 0 || 'ontouchstart' in window; }
+  // iPadOS Safari bazı sürümlerde pointer: coarse bildirmiyor; gerçek dokunmatik
+  // yeteneğini esas al, böylece otomatik mobil HUD masaüstü medya sorgusuna takılmaz.
+  try { return navigator.maxTouchPoints > 0 || 'ontouchstart' in window; }
+  catch { return false; }
 };
 let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
 
@@ -27,6 +29,13 @@ export function tamEkranDegis() {
 export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost } = {}) {
   try { localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch {}
   document.documentElement.classList.toggle('ko-tablet', acik);
+  let yonUyari = document.getElementById('ko-landscape-uyari');
+  if (acik && !yonUyari) {
+    yonUyari = document.createElement('div'); yonUyari.id = 'ko-landscape-uyari';
+    yonUyari.setAttribute('role', 'status');
+    yonUyari.innerHTML = '<div><b>YATAY MOD GEREKLİ</b><span>Oyunu oynamak için cihazınızı yatay konuma çevirin.</span></div>';
+    document.body.append(yonUyari);
+  } else if (!acik) yonUyari?.remove();
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
   if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); mobilBeceriKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
