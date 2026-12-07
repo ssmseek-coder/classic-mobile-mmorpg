@@ -5850,3 +5850,54 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
 }
 #ko-mobile-skills .slot .ikon { z-index:1; }
 #ko-mobile-skills .slot .bekleme { z-index:2; }
+
+
+/* ASGARD mobile skill bar: show the hotkey numbers beneath each orb.
+   The legacy .slot rules hide .tus and clip it inside the orb; override both
+   only inside the mobile dock so desktop KO HUD remains untouched. */
+#ko-mobile-skills .slot { overflow: visible !important; }
+#ko-mobile-skills .slot .ikon {
+  overflow: hidden !important;
+  border-radius: 50% !important;
+}
+#ko-mobile-skills .slot .tus {
+  display: block !important;
+  position: absolute !important;
+  top: calc(100% + 1px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 12px !important;
+  color: #e34b42 !important;
+  font: 700 11px/12px Arial, sans-serif !important;
+  text-align: center !important;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000 !important;
+  pointer-events: none !important;
+  z-index: 4 !important;
+}
+#ko-mobile-skills .ko-mobile-skillgrid {
+  grid-template-rows: repeat(2, 60px);
+}
+#ko-mobile-skills .ko-mobile-side {
+  grid-template-rows: repeat(2, 48px);
+  gap: 0;
+}
+@media (max-width: 520px) {
+  #ko-mobile-skills .ko-mobile-skillgrid {
+    grid-template-rows: repeat(2, 48px);
+  }
+  #ko-mobile-skills .ko-mobile-side {
+    grid-template-rows: repeat(2, 40px);
+    gap: 0;
+  }
+}
+@media (orientation: landscape) {
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .ko-mobile-skillgrid {
+    grid-template-rows: repeat(2, 64px);
+  }
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .ko-mobile-side {
+    grid-template-rows: repeat(2, 50px);
+    gap: 0;
+  }
+}
