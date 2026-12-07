@@ -46,7 +46,7 @@ export function initDunyaHarita({ sb, state, hud, player, zoneBase, aktifZone, g
     if (zonelar) return zonelar;
     const { data } = sb ? await sb.from('zones').select('id,name,available,sort').order('sort', { ascending: true }).then((r) => r, () => ({ data: null })) : { data: null };
     // şimdilik haritada yalnız bu bölgeler (sırasıyla); oyuncu başka bir bölgedeyse o da listede kalır
-    const ACIK = ['moradon', 'elmo2004', 'karus2004', 'eslantzone', 'freezone_b', 'war_a', 'freezone_c'];
+    const ACIK = ['moradon', '14th_oldmoradon', 'elmo2004', 'karus2004', 'eslantzone', 'freezone_b', 'war_a', 'freezone_c'];
     zonelar = ACIK.map((id) => (data || []).find((z) => z.id === id && z.available !== false)).filter(Boolean);
     if (!data) zonelar = ACIK.map((id) => ({ id, name: id }));
     if (!zonelar.some((z) => z.id === aktifZone)) zonelar.unshift({ id: aktifZone, name: hud.zoneName || aktifZone });
