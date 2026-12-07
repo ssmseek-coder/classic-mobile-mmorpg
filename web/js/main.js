@@ -567,7 +567,7 @@ function koPointerMove(e) {
   }
   if (drag.surukle && !drag.yurut && drag.btn === 0 && drag.moved > 14 && !state.otur) { state.combat?.cancel(); drag.yurut = true; drag.t = 0; }   // hedefe / NPC'ye tıklayıp basılı tutarak sürükleme: yürümeye başla
   if (drag.yurut && performance.now() - drag.t > 70) { drag.t = performance.now(); clickMove(e, true); }   // basılı tutarken imleci izle
-});
+}
 const birak = () => { drag = null; };
 
 function koPointerUp(e) {
