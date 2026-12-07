@@ -1834,6 +1834,9 @@ export async function startCombat(ctx) {
     saldiriKlibi, rKlibi, saldiriAraligi, floatText, darbeOyuncu, komboFx, takiliYay, okSayisi, yayMenzili, okAt, okYokUyari, okYenile,
     cancelAttack() { if (attacking) { attacking = false; setSlotActive(false); } },
     get target() { return target; },
+    // Mobil HUD: sentetik klavye olayı üretmeden KO'nun yerel hedef/saldırı akışını çağırır.
+    selectNearestTarget() { zHedef(); },
+    attack() { if (!target && state.arena?.rSaldir?.()) return; startAttack(); },
     clearTarget() { clearTarget(); },
     update,
     onClick(e) { const n = pick(e); if (n) { selectTarget(n); return true; } return false; },
