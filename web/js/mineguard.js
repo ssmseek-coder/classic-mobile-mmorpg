@@ -1,7 +1,7 @@
 // MineGuard (istemci tarafı): hile / düzen bozan eylem gözcüsü. Kararı sunucu verir (mg_bildir → mg_olay, gerekirse ceza puanı).
 //  • Otomasyon: navigator.webdriver (Selenium / Puppeteer / Playwright), başsız tarayıcı imzası
-//  • Enjeksiyon: tarayıcıya ait olmayan yazılımla eylem girişimi — sayfaya sonradan sokulan betiklerin ürettiği güvenilmez
-//    (isTrusted = false) tuş / fare olayları
+//  • Enjeksiyon: sayfaya sonradan sokulan betiklerin ürettiği güvenilmez (isTrusted = false) fare / işaretçi olayları.
+//    Klavye olayları bu kontrolden muaftır; erişilebilirlik ve mobil klavye uyumluluğu korunur.
 //  • Makro: aynı tuşa ya da aynı ekran noktasına insan olmayacak kadar düzenli aralıklarla basılması (değişim katsayısı çok düşük)
 //  • Hız: sürekli saniyede 25+ eylem
 //  • Küfür / hakaret: sohbet iletisi gönderilmeden süzülür (yıldızlanır), sunucuya bildirilir (sunucu listeyle yeniden denetler)
@@ -21,14 +21,14 @@ export function initMineGuard({ sb, character, hud, addLine }) {
     if (navigator.webdriver === true || /HeadlessChrome|PhantomJS|Electron\/.*Puppeteer/i.test(ua)) bildir('otomasyon', { webdriver: !!navigator.webdriver, ua: ua.slice(0, 160) });
   }, 15000);
 
-  // ---- enjeksiyon: güvenilmez tuş / fare olayları (oyunun kendisi bu türleri yapay olarak üretmez)
+  // ---- enjeksiyon: güvenilmez fare / işaretçi olayları (klavye olayları bu yasaklamaya dahil değildir)
   let sahte = [];
   const sahteKontrol = (e) => {
     if (e.isTrusted) return;
     const n = performance.now(); sahte.push(n); sahte = sahte.filter((t) => n - t < 60000);
     if (sahte.length >= 5) { bildir('enjeksiyon', { olay: e.type, adet: sahte.length, tus: e.key || null }); sahte = []; }
   };
-  for (const t of ['keydown', 'keyup', 'pointerdown', 'mousedown']) addEventListener(t, sahteKontrol, true);
+  for (const t of ['pointerdown', 'mousedown']) addEventListener(t, sahteKontrol, true);
 
   // ---- makro + hız: aynı tuş / aynı nokta için aralık düzenliliği
   const tuslar = new Map();   // tuş → zaman damgaları
