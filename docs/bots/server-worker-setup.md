@@ -25,11 +25,11 @@
    select vault.create_secret('https://YOUR-TEST-PROJECT.supabase.co', 'asgard_bot_project_url');
    select vault.create_secret('YOUR_LONG_RANDOM_SECRET', 'asgard_bot_worker_secret');
    ```
-5. Enable `pg_net` if it is not already enabled. Schedule a two-second tick:
+5. Enable `pg_net` if it is not already enabled. Schedule a five-second tick:
    ```sql
    select cron.schedule(
      'asgard-bot-tick',
-     '2 seconds',
+     '5 seconds',
      $$
      select net.http_post(
        url := (select decrypted_secret from vault.decrypted_secrets where name = 'asgard_bot_project_url')
@@ -54,4 +54,4 @@
 - The worker broadcasts the existing player protocol but must be verified against the actual Realtime channel authorization configuration in the test project.
 - The current worker uses a simple circular patrol and flat Y=0. Terrain-aware pathing and collision avoidance are a later refinement.
 - No combat, drops, XP, item movement, merchant behavior or PK damage is enabled.
-- The two-second schedule is a target cadence; actual scheduling latency and function execution limits must be measured in the test project.
+- The five-second schedule is a target cadence; actual scheduling latency and function execution limits must be measured in the test project.
