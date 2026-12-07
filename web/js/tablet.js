@@ -11,11 +11,6 @@ export const dokunmatik = () => {
 };
 let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
 
-function tus(code, key) {
-  const ev = { code, key, bubbles: true, cancelable: true };
-  document.activeElement?.blur?.();
-  document.dispatchEvent(new KeyboardEvent('keydown', ev)); document.dispatchEvent(new KeyboardEvent('keyup', ev));
-}
 
 // tam ekran (iPad Safari: webkit önekli)
 export const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -41,15 +36,13 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
 function seritKur(state) {
   if (serit?.isConnected) return;
   serit = document.createElement('div'); serit.id = 'ko-tablet-serit';
-  serit.innerHTML = [['gm', 'GM', 'GM paneli'], ['sohbet', '💬', 'Sohbet / GM komutu'], ['h', 'H', 'H menüsü (komutlar)'], ['esc', 'Esc', 'Açık pencereyi kapat'], ['tam', '⛶', 'Tam ekran'], ['ui', '👁', 'Arayüzü gizle / göster']]
+  serit.innerHTML = [['gm', 'GM', 'GM paneli'], ['sohbet', '💬', 'Sohbet / GM komutu'], ['tam', '⛶', 'Tam ekran'], ['ui', '👁', 'Arayüzü gizle / göster']]
     .map(([k, t, ip]) => `<button data-k="${k}" title="${ip}">${t}</button>`).join('');
   serit.addEventListener('pointerdown', (e) => e.stopPropagation());
   serit.addEventListener('click', (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
     if (k === 'gm') return state?.gmWin?.toggle?.();
     if (k === 'sohbet') { const i = document.getElementById('sohbet-giris'); if (i) { i.closest('[hidden]')?.removeAttribute('hidden'); i.focus(); } return; }
-    if (k === 'h') return tus('KeyH', 'h');
-    if (k === 'esc') return tus('Escape', 'Escape');
     if (k === 'tam') return tamEkranDegis();
     if (k === 'ui') document.documentElement.classList.toggle('ko-tablet-ui-gizli');
   });
@@ -149,7 +142,9 @@ function kumandaKur(state) {
   tuslar.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-k]'); e.stopPropagation(); e.preventDefault(); if (!b) return;
     b.classList.add('basili'); setTimeout(() => b.classList.remove('basili'), 140);
-    tus(b.dataset.k, b.dataset.k.slice(3).toLowerCase()); navigator.vibrate?.(8);
+    if (b.dataset.k === 'KeyZ') state.combat?.selectNearestTarget?.();
+    if (b.dataset.k === 'KeyR') state.combat?.attack?.();
+    navigator.vibrate?.(8);
   });
   tuslar.addEventListener('click', (e) => e.stopPropagation());
   document.body.append(joy, tuslar);
@@ -160,8 +155,9 @@ function kumandaKur(state) {
 let mobilBeceri = null;
 function mobilBeceriKur() {
   if (mobilBeceri?.isConnected) return;
-  const slots = [...document.querySelectorAll('#hud .slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
-  if (slots.length < 10) { setTimeout(mobilBeceriKur, 350); return; }
+  // hud.js yuvaları #kohud içindeki KO layout'una taşır; #hud altında aramak yanlış katmandır.
+  const slots = [...document.querySelectorAll('.slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
+  if (slots.length < 10 || !slots.every((slot, i) => Number(slot.dataset.i) === i + 1)) { setTimeout(mobilBeceriKur, 250); return; }
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
   const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
   pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
