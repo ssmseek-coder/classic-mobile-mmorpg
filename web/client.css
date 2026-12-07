@@ -5516,7 +5516,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 
 
 /* Mobil KO HUD: yatay savaş yerleşimi */
-@media (pointer: coarse) and (orientation: landscape) {
+@media (orientation: landscape) {
   html:not(.ko-tablet-ui-gizli) #ko-mobile-skills {
     right: max(118px, calc(env(safe-area-inset-right) + 118px));
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
@@ -5539,6 +5539,15 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   }
 }
-@media (pointer: coarse) and (orientation: portrait) {
-  #ko-mobile-skills, #ko-atak { display: none !important; }
+@media (orientation: portrait) {
+  html.ko-tablet #ko-mobile-skills, html.ko-tablet #ko-atak { display: none !important; }
+  html.ko-tablet #ko-landscape-uyari { display: flex; }
 }
+#ko-landscape-uyari {
+  display: none; position: fixed; inset: 0; z-index: 2147483647;
+  align-items: center; justify-content: center; padding: 28px;
+  box-sizing: border-box; background: rgba(8, 7, 6, .96); color: #f6e7bd;
+  text-align: center; font: 16px/1.5 Arial, sans-serif;
+}
+#ko-landscape-uyari > div { display: grid; gap: 12px; max-width: 320px; }
+#ko-landscape-uyari b { color: #e2b85a; font-size: 22px; letter-spacing: 1px; }
