@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>KO Web</title>
+<title>ASGARD</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z' fill='%23e8b84a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://vjduauwcxpnlxztvjdin.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://vjduauwcxpnlxztvjdin.supabase.co">
@@ -42,7 +42,7 @@ window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('
     if (window.__ko && window.__ko.state && window.__ko.state.avatar) { console.warn('Oyun içi hata:', msg); return; }
     if (shown) return; shown = true;
     var d = document.createElement('div'); d.id = 'hata-kutu';
-    d.innerHTML = '<b>A problem occurred while starting the game</b><pre></pre><div><button onclick="location.reload()">Retry</button> <a href="index.html">Home</a></div>';
+    d.innerHTML = '<b>ASGARD başlatılırken bir sorun oluştu</b><pre></pre><div><button onclick="location.reload()">Tekrar dene</button> <a href="index.html">Ana sayfa</a></div>';
     d.querySelector('pre').textContent = String(msg).slice(0, 600);
     (document.body || document.documentElement).appendChild(d);
   }
@@ -55,7 +55,7 @@ window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('
 <body>
 <canvas id="sahne"></canvas>
 
-<div id="yukleniyor"><div class="kutu"><div class="baslik">Knight Online</div><div class="cubuk"><i></i></div><div id="yukleniyor-yazi">Starting…</div></div></div>
+<div id="yukleniyor"><div class="kutu"><div class="baslik">ASGARD</div><div class="cubuk"><i></i></div><div id="yukleniyor-yazi">Starting…</div></div></div>
 <script>document.getElementById('yukleniyor').classList.add('ko-yukle');   // "Knight Online yükleniyor" kutusu yok: siyah ekran → KO giriş penceresi</script>
 
 <script type="module" src="js/boot.js?v=mw83hhfw"></script>
