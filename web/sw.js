@@ -2,7 +2,7 @@
 // paketler (npc/, esya/, muzik/, haritalar) Cache Storage'dan anında verilir; launcher bunları önceden indirir ve tazeler.
 // Tazelik: site dosyaları ko-manifest.json'daki içerik özetiyle (x-ko-h başlığı), Storage dosyaları güncellenme zamanıyla.
 // HTML sayfaları, Supabase REST / RPC / Realtime ve .json Storage dosyaları hiç önbelleğe alınmaz (her zaman ağ).
-const CACHE = 'ko-dosyalar-v2';
+const CACHE = 'ko-dosyalar-v3';
 const DEPO = 'https://vjduauwcxpnlxztvjdin.supabase.co/storage/v1/object/public/zones/';
 let MAN = null, manV = '', manT = 0, manP = null;
 
