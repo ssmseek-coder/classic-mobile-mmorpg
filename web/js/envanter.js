@@ -347,10 +347,52 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   // KO: sağ tık → kuşanılı eşyayı çantaya çıkar, çantadaki eşyayı uygun yuvaya kuşan
   const YUVA = { 0: [6, 8], 1: [6], 2: [8], 3: [6, 8], 4: [8, 6], 5: [4], 6: [10], 7: [1], 8: [12], 9: [13], 10: [0, 2], 11: [3], 12: [9, 11], 13: [5], 14: [7], 20: [5],
     107: [42], 105: [43], 106: [44], 108: [45], 109: [46], 110: [47], 111: [48], 112: [49], 100: [50, 51], 113: [91], 114: [92], 25: [52, 53, 78] };
-  addEventListener('contextmenu', (ev) => {
+  // NPC'de kırılan / değiştirilen eşyalar: NPC penceresi açmadan envanterden çift tıkla.
+  // Sunucu RPC'leri NPC mesafe, kupon, ödül ve envanter kurallarını yine kendileri doğrular.
+  let sertifikaVerisi = null, sertifikaYukleniyor = null;
+  async function sertifikaAc(slot) {
+    if (!sertifikaVerisi) {
+      sertifikaYukleniyor ||= Promise.all([
+        sb.from('sertifika').select('*'),
+        sb.from('kostum_bonus').select('*'),
+      ]).then(([s, b]) => {
+        sertifikaVerisi = {
+          SER: new Map((s.data || []).map((r) => [Number(r.kupon), r])),
+          BON: new Map((b.data || []).map((r) => [Number(r.num), r])),
+        };
+      }).finally(() => { sertifikaYukleniyor = null; });
+      await sertifikaYukleniyor;
+    }
+    const e = items.get(slot), num = Number(e?.row?.item_num);
+    const s = sertifikaVerisi.SER.get(num);
+    if (!s) return false;
+    const { itemExchange } = await import('./esya-degis.js');
+    await itemExchange({ sb, character, hud, state: { ...state, inv: { ...state.inv, items } }, SER: sertifikaVerisi.SER, BON: sertifikaVerisi.BON, slot });
+    return true;
+  }
+  async function sandikAcEnvanter(slot) {
+    const e = items.get(slot), num = Number(e?.row?.item_num);
+    if (!e || !num) return false;
+    const { data: kayit, error: sorguHata } = await sb.from('sandik_degisim').select('sandik').eq('sandik', num).limit(1);
+    if (sorguHata) { console.warn('sandık tanımı', sorguHata); return false; }
+    if (!kayit?.length) return false;
+    if (bekleyen.has(slot)) return true;
+    bekleyen.add(slot);
+    try {
+      const { data, error } = await sb.rpc('sandik_ac', { p_char: character.id, p_sandik: num });
+      if (error) { hud.notice?.(error.message, 'hata'); return true; }
+      if (!data?.ok) { hud.notice?.(data?.mesaj || 'Sandık açılamadı. Gerekli NPC yakınında olmalısın.', 'hata'); return true; }
+      await load(); await stats();
+      hud.info?.(`${e.it?.strName || 'Sandık'} açıldı: ${data.ad}`, 'esya');
+      return true;
+    } finally { bekleyen.delete(slot); }
+  }
+  addEventListener('contextmenu', async (ev) => {
     const el = ev.target.closest?.('.inv-esya'); if (!el || !hud.invOpen) return;
     ev.preventDefault(); ev.stopPropagation(); hideTip();
     const from = Number(el.dataset.slot), e = items.get(from); if (!e) return;
+    if (!kusanili(from) && (await sertifikaAc(from))) return;
+    if (!kusanili(from) && (await sandikAcEnvanter(from))) return;
     if (kusanili(from)) {
       let to = null; for (let i = 14; i <= 41; i++) if (!items.has(i)) { to = i; break; }
       if (to == null) return hud.notice?.('Insufficient space in your inventory.', 'hata');
