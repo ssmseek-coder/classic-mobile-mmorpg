@@ -3,7 +3,7 @@
 // Eşyalar çantadan pencereye sürüklenir, Noah yazılır; iki taraf da "Onayla" deyince sunucu tek işlemde değiştirir.
 // Durum sunucudaki `takas` tablosunda; iki taraf da Realtime ile anında görür.
 import { loadMeta, iconHtml, tooltipHtml, fromDb, nameColor } from './esya.js';
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const noah = (n) => Number(n || 0).toLocaleString('tr-TR');
@@ -182,7 +182,7 @@ export function initTakas({ sb, character, hud, state, adOf, konum, pvp, posOf }
     // (3.11) karşı tarafın koyduğu eşya / Noah / onay: realtime kaçarsa da 1 sn'de bir takas kaydı okunur
     KO.yoklaT = setInterval(() => { if (KO && T && !(KO.bekle > 0)) tazele(); }, 1000);
     // ekranın ortası
-    requestAnimationFrame(() => { win.hidden = false; const r = win.getBoundingClientRect(); win.style.left = Math.max(8, (innerWidth - r.width) / 2) + 'px'; win.style.top = Math.max(8, (innerHeight - r.height) / 2) + 'px'; toFront(win); });
+    requestAnimationFrame(() => { win.hidden = false; const r = win.getBoundingClientRect(); win.style.left = Math.max(8, (innerWidth - r.width) / 2) + 'px'; win.style.top = Math.max(8, (innerHeight - r.height) / 2) + 'px'; toFront(win); mobilPencereSigdir(win); });
     return true;
   }
   const yuvaYaz = (a, e, it) => {
