@@ -5542,7 +5542,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 /* Mobil KO HUD: yatay savaş yerleşimi */
 @media (orientation: landscape) {
   html:not(.ko-tablet-ui-gizli) #ko-mobile-skills {
-    right: max(118px, calc(env(safe-area-inset-right) + 118px));
+    right: max(196px, calc(env(safe-area-inset-right) + 184px));
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   }
   html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .ko-mobile-skillgrid {
@@ -5616,7 +5616,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 @media (max-width: 900px) and (orientation: landscape) {
   #ko-brand-header { height: 36px; }
   #ko-mobile-skills {
-    right: max(112px, calc(env(safe-area-inset-right) + 112px));
+    right: max(196px, calc(env(safe-area-inset-right) + 184px));
     bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
   }
   #ko-atak {
