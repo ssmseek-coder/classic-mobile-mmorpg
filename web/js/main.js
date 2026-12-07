@@ -522,7 +522,7 @@ let drag = null;
 state.fareYurut = () => !!(drag && drag.yurut && drag.btn === 0);   // (4.11) fareyi basılı tutarak yürüme: menzildeki hedefe yetenek durmadan / dönmeden atılır
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // tekerlek tıklaması tarayıcının otomatik kaydırmasını açmasın
-canvas.addEventListener('pointerdown', (e) => {
+function koPointerDown(e) {
   // fare tekerleği tıklaması: yalnız kamera açısı 180° döner (karakter dönmez) — ~0,4 sn'de kayarak (döngüde state.donus)
   if (e.button === 1) { e.preventDefault(); state.donus = (state.donus || 0) + Math.PI; return; }   // kamera dönüşü: otururken de (kalkma sorusu yok)
   try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -556,8 +556,8 @@ canvas.addEventListener('pointerdown', (e) => {
     if (state.pazarAcik) { state.pazar?.bozSor?.(); return; }   // (6.11) pazar kuruluyken (Selling / Buying Merchant) boş yere tıklama: "Do you want to quit vendor mode?"
     clickMove(e); drag.yurut = true; drag.t = performance.now();
   }
-});
-canvas.addEventListener('pointermove', (e) => {
+}
+function koPointerMove(e) {
   if (!drag) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
   drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -569,7 +569,8 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.yurut && performance.now() - drag.t > 70) { drag.t = performance.now(); clickMove(e, true); }   // basılı tutarken imleci izle
 });
 const birak = () => { drag = null; };
-canvas.addEventListener('pointerup', (e) => {
+
+function koPointerUp(e) {
   // KO: sağ tık yeteneği (kısayolda mavi parlayan) — moba sağ tıklayınca hedefle ve kullan
   // KO: PvP bölgelerinde (Ardream, Ronark Land, Eslant, savaş / klan savaşı haritaları, arena) oyuncu sağ tık menüsü açılmaz
   if (drag && drag.btn === 2 && drag.moved <= 6 && state.takas && !PVP_BOLGE && !state.arena?.icinde?.()) {   // oyuncuya sağ tık → menü (ticaret, bilgi, arenada saldır)
@@ -592,7 +593,16 @@ canvas.addEventListener('pointerup', (e) => {
   }
   drag = null;
   try { canvas.releasePointerCapture(e.pointerId); } catch {}
-});
+}
+canvas.addEventListener('pointerdown', koPointerDown);
+canvas.addEventListener('pointermove', koPointerMove);
+canvas.addEventListener('pointerup', koPointerUp);
+state.mobileInput = {
+  click(x, y, button = 0, pointerId = -1) {
+    const e = { button, clientX: x, clientY: y, pointerId, preventDefault() {} };
+    koPointerDown(e); koPointerUp(e);
+  }
+};
 canvas.addEventListener('pointercancel', birak);
 canvas.addEventListener('lostpointercapture', birak);
 canvas.addEventListener('dblclick', (e) => state.npcUi?.dblclick(e));
