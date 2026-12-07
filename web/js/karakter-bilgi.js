@@ -37,7 +37,6 @@ export async function karakterBilgiAc({ sb, character, hud, hedef }) {
     if (!L || L.el.hidden) return;
     const vv = window.visualViewport;
     const vw = Math.max(240, vv?.width || innerWidth), vh = Math.max(220, vv?.height || innerHeight);
-    const olcekOnce = L.el.style.transform;
     L.el.style.transform = 'none';
     const r = L.el.getBoundingClientRect();
     const oran = Math.min(1, (vw - 16) / Math.max(1, r.width), (vh - 24) / Math.max(1, r.height));
@@ -45,7 +44,12 @@ export async function karakterBilgiAc({ sb, character, hud, hedef }) {
     const w = r.width * Math.min(1, Math.max(.55, oran)), h = r.height * Math.min(1, Math.max(.55, oran));
     const sol = Math.max(8, Math.round(((vv?.offsetLeft || 0) + vw - w) / 2));
     const ust = Math.max(8, Math.round(((vv?.offsetTop || 0) + vh - h) / 2));
-    L.el.style.left = sol + 'px'; L.el.style.top = ust + 'px';
+    const parent = L.el.offsetParent || L.el.parentElement;
+    const pr = parent?.getBoundingClientRect?.();
+    const sx = pr && parent.clientWidth ? pr.width / parent.clientWidth : 1;
+    const sy = pr && parent.clientHeight ? pr.height / parent.clientHeight : sx;
+    L.el.style.left = Math.max(0, (sol - (pr?.left || 0)) / (sx || 1)) + 'px';
+    L.el.style.top = Math.max(0, (ust - (pr?.top || 0)) / (sy || 1)) + 'px';
   };
   const dusman = Number(d.nation) !== Number(character.nation);
   L.text('str_name', d.name || '');
