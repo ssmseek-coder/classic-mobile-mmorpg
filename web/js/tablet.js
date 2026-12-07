@@ -61,8 +61,7 @@ function jestKur(state) {
   let J = null;   // joystick parmağı (ekranın sol %40'ı): { id, x0, y0, oyna }
   const ozet = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   const uzunIptal = () => { clearTimeout(uzun); uzun = null; };
-  const fare = (tip, button, x, y, extra = {}) => cv.dispatchEvent(new PointerEvent(tip, { pointerId: 9071, pointerType: 'mouse', isPrimary: false, button, buttons: tip === 'pointerdown' ? (button === 2 ? 2 : 1) : 0, clientX: x, clientY: y, bubbles: true, cancelable: true, ...extra }));
-  const tikla = (button, x, y) => { fare('pointerdown', button, x, y); fare('pointerup', button, x, y); };
+  const tikla = (button, x, y, pointerId = -1) => state.mobileInput?.click(x, y, button, pointerId);
   const indir = (e) => {
     if (e.pointerType !== 'touch') return;
     e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
@@ -73,7 +72,7 @@ function jestKur(state) {
     if (P.size === 1) {
       mod = null; uzunIptal();
       const id = e.pointerId, x = e.clientX, y = e.clientY;
-      uzun = setTimeout(() => { uzun = null; if (P.size === 1 && P.has(id) && !mod) { mod = 'sag'; tikla(2, x, y); navigator.vibrate?.(15); } }, 550);
+      uzun = setTimeout(() => { uzun = null; if (P.size === 1 && P.has(id) && !mod) { mod = 'sag'; tikla(2, x, y, id); navigator.vibrate?.(15); } }, 550);
     } else { uzunIptal(); mod = 'iki'; onceki = ozet(); }
   };
   const oynat = (e) => {
@@ -98,7 +97,7 @@ function jestKur(state) {
   const kaldir = (e) => {
     if (J && e.pointerId === J.id) {   // joystick parmağı kalktı: gizlenir; kıpırdamadıysa dokunuş (tıklama) sayılır
       e.stopImmediatePropagation(); const j = J; J = null; joyApi?.birak();
-      if (!j.oyna && e.type === 'pointerup') tikla(0, j.x0, j.y0);
+      if (!j.oyna && e.type === 'pointerup') tikla(0, j.x0, j.y0, e.pointerId);
       return;
     }
     const p = P.get(e.pointerId); if (!p) return;
@@ -108,7 +107,7 @@ function jestKur(state) {
     uzunIptal(); onceki = null;
     if (mod === null && e.type === 'pointerup') {   // dokunuş
       const t = performance.now(), cift = sonTik && t - sonTik.t < 380 && Math.hypot(p.x0 - sonTik.x, p.y0 - sonTik.y) < 32;
-      tikla(0, p.x0, p.y0);
+      tikla(0, p.x0, p.y0, e.pointerId);
       if (cift) { cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: p.x0, clientY: p.y0, button: 0, detail: 2 })); sonTik = null; }
       else sonTik = { t, x: p.x0, y: p.y0 };
     }
