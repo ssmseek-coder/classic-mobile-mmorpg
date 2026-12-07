@@ -18,7 +18,8 @@ Open the repository in GitHub Codespaces, then run:
 ```bash
 python scripts/import_webko_source.py \
   --base ASGARD_WEBKO_CACHE_FIX.zip \
-  --patch ASGARD_WebKO_new_supabase_connection_patch.zip
+  --patch ASGARD_WebKO_new_supabase_connection_patch.zip \\
+  --replace-existing
 ```
 
 The script:
