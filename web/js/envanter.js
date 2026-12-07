@@ -216,7 +216,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   }
   function dragBasla(slot, it, ev) {
     const ghost = it.cloneNode(true); ghost.className = 'inv-esya inv-hayalet'; document.body.append(ghost);
-    drag = { slot, ghost, el: it, moved: false };
+    drag = { slot, ghost, el: it, pointerId: ev.pointerId, moved: false };
     it.classList.add('inv-surukleniyor'); hideTip();
     moveGhost(ev);
   }
@@ -254,6 +254,17 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const to = Number(under.dataset.slot);
     if (to === d.slot) return;
     await tasi(d.slot, to);
+  }
+  function onCancel(ev) {
+    // iPad Safari / işletim sistemi pointer'ı iptal ederse yarım kalan dokunma veya
+    // sürükleme durumunu temizle; iptal edilen hareket hiçbir zaman eşya taşımaz.
+    if (dokun && ev.pointerId === dokun.id) {
+      dokun = null; clearTimeout(uzunT); ev.stopPropagation();
+    }
+    if (drag && ev.pointerId === drag.pointerId) {
+      const d = drag; drag = null; d.ghost.remove(); d.el.classList.remove('inv-surukleniyor');
+      ev.stopPropagation();
+    }
   }
   let duzenleniyor = false;
   async function duzenle() {
@@ -407,6 +418,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     await tasi(from, hedef);
   }
   addEventListener('pointerdown', onDown, true);
+  addEventListener('pointercancel', onCancel, true);
   addEventListener('pointermove', (ev) => {
     if (dokun && ev.pointerId === dokun.id) {   // dokunmatik: parmak 10 px kayınca sürükleme başlar
       if (Math.hypot(ev.clientX - dokun.x, ev.clientY - dokun.y) < 10) return;
