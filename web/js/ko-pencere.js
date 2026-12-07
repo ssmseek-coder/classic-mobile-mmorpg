@@ -44,7 +44,7 @@ export function mobilPencereSigdir(el, bosluk = 12) {
     mobilFitDinleyici = true;
     const yenile = () => { for (const p of mobilFitPencereler) { if (!p.isConnected) { mobilFitPencereler.delete(p); continue; } mobilPencereSigdir(p, p._mobilFitBosluk); } };
     addEventListener('resize', yenile, { passive: true });
-    visualViewport?.addEventListener('resize', yenile, { passive: true });
+    window.visualViewport?.addEventListener('resize', yenile, { passive: true });
   }
   const uygula = () => {
     if (!el.isConnected || el.hidden) return;
