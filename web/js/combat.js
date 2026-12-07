@@ -216,18 +216,36 @@ export async function startCombat(ctx) {
   let zGecmis = new Set(), zSon = 0;
   function zHedef() {
     const A = [];
-    for (const n of npcs.values()) { if (isDead(n) || n.t.kapi || n.dogumBekle > performance.now()) continue; const d = Math.hypot(n.pos.x - player.position.x, n.pos.z - player.position.z); if (d < 40) A.push({ k: 'm:' + n.id, d, n }); }
+    for (const n of npcs.values()) {
+      if (isDead(n) || n.t.kapi || n.dogumBekle > performance.now()) continue;
+      const p = n.pos || n.obj?.position;
+      if (!p) continue;
+      const d = Math.hypot(p.x - player.position.x, p.z - player.position.z);
+      if (d < 40) A.push({ k: 'm:' + n.id, d, n });
+    }
     for (const o of state.arena?.zAdaylar?.() || []) A.push({ k: 'o:' + o.id, d: o.d, o: o.id });
-    { const an = state.towers?.anitAday?.(player.position); if (an) A.push({ k: 'a:' + an.e.t.id, d: an.d, a: an.e }); }   // Ardream Anıtı da Z ile hedef alınır
-    if (!A.length) return;
-    // KO: Z her basışta yalnız en yakın hedefi seçer (sırayla değiştirmez); en yakın zaten seçiliyse olduğu gibi kalır
+    { const an = state.towers?.anitAday?.(player.position); if (an) A.push({ k: 'a:' + an.e.t.id, d: an.d, a: an.e }); }
+    // Canavar listesi henüz hazır değilse de normal en-yakın-canavar seçimini dene.
+    if (!A.length) {
+      const n = nearest();
+      if (n) { selectTarget(n); return true; }
+      return false;
+    }
     A.sort((a, b) => a.d - b.d);
     const s = A[0];
     const ah = state.towers?.anitHedef;
     const simdiki = target ? 'm:' + target.id : state.arena?.secili ? 'o:' + state.arena.secili : ah ? 'a:' + ah.t.id : null;
-    if (s.k === simdiki) return;
+    // Aynı hedef zaten seçili olsa bile hedef çubuğunu/işaretini yeniden eşitle.
+    if (s.k === simdiki) {
+      if (s.n) selectTarget(s.n);
+      else if (s.a) state.towers?.anitSec?.(s.a);
+      else if (s.o) state.arena?.oyuncuSec?.(s.o);
+      return true;
+    }
     if (s.a) { clearTarget(); state.arena?.birak?.(); state.towers?.anitSec?.(s.a); }
-    else if (s.n) { state.towers?.anitBirak?.(); state.arena?.birak?.(); selectTarget(s.n); } else { state.towers?.anitBirak?.(); state.arena?.oyuncuSec?.(s.o); }
+    else if (s.n) { state.towers?.anitBirak?.(); state.arena?.birak?.(); selectTarget(s.n); }
+    else { state.towers?.anitBirak?.(); state.arena?.oyuncuSec?.(s.o); }
+    return true;
   }
   function nearest() {
     let best = null, bd = 40;
