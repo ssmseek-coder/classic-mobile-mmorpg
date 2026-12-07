@@ -1,3 +1,4 @@
+import { mobilPencereSigdir } from './ko-pencere.js';
 // KO arkadaş listesi (Karakter Bilgisi → Friend sekmesi, deadsoft re_page_friends) + oyuncuya sağ tık menüsü (deadsoft re_minimenu).
 // Sunucu: arkadaslar tablosu, arkadas_liste / arkadas_ekle / arkadas_cikar. Çevrimiçi = game_sessions son 20 sn.
 // Liste: yeşil = çevrimiçi, kırmızı = çevrimdışı. Register = isimle ekle, Delete = seçiliyi çıkar, Whisper = özel mesaj.
@@ -185,7 +186,7 @@ export function initArkadas({ sb, character, hud, state }) {
     EV.innerHTML = `<div class="keb-baslik">${String(d.name).replace(/[<>&]/g, '')} <i>Lv ${d.level}</i><button class="keb-kapat">✕</button></div><div class="keb-izgara">` +
       Array.from({ length: 15 }, (_, i) => { const it = E.get(i); return `<div class="keb-yuva" data-s="${i}">${it ? iconHtml(it, 44) : ''}</div>`; }).join('') + '</div>';
     (document.getElementById('kohud') || document.body).append(EV);
-    EV.style.left = Math.max(10, innerWidth / 2 - 90) + 'px'; EV.style.top = Math.max(10, innerHeight / 2 - 160) + 'px';
+    EV.style.left = Math.max(10, innerWidth / 2 - 90) + 'px'; EV.style.top = Math.max(10, innerHeight / 2 - 160) + 'px'; mobilPencereSigdir(EV);
     EV.addEventListener('pointerdown', (e) => e.stopPropagation());
     EV.querySelector('.keb-kapat').onclick = () => { EV.remove(); EV = null; };
     let tip = null;
