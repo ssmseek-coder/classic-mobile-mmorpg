@@ -161,7 +161,7 @@ let mobilBeceri = null;
 function mobilBeceriKur() {
   if (mobilBeceri?.isConnected) return;
   const slots = [...document.querySelectorAll('#hud .slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
-  if (slots.length < 8) { setTimeout(mobilBeceriKur, 350); return; }
+  if (slots.length < 10) { setTimeout(mobilBeceriKur, 350); return; }
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
   const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
   pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
