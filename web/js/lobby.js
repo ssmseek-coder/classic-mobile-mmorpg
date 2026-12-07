@@ -238,11 +238,22 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   window.__lobi = { kam: () => ({ kamAci, kamHedef, kamKo, pos: camera.position.toArray(), fly: !!stage.fly }), flyAt(k) { if (stage.group) { const c = INTRO[stage.nation]; flyPose(c.orbit ? { orbit: c.orbit } : { from: new THREE.Vector3(...c.fly[0]), look: new THREE.Vector3(...c.fly[1]) }, k); renderer.render(scene, camera); stage.fly = null; show3D = false; } }, resume() { show3D = true; } };
   let show3D = false;
   const fit = [];   // 1024x768 tasarımları ekrana sığdır
+  const visualViewport = window.visualViewport;
   const resize = () => {
-    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    // iOS Safari'de adres çubuğu / klavye açılıp kapanınca görünür alan layout viewport'tan farklılaşabilir.
+    const width = Math.max(1, Math.round(visualViewport?.width || innerWidth));
+    const height = Math.max(1, Math.round(visualViewport?.height || innerHeight));
+    const left = Math.round(visualViewport?.offsetLeft || 0);
+    const top = Math.round(visualViewport?.offsetTop || 0);
+    canvas.style.left = left + 'px'; canvas.style.top = top + 'px';
+    canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
     for (const f of fit) f();
   };
-  addEventListener('resize', resize, { passive: true }); window.visualViewport?.addEventListener('resize', resize, { passive: true }); resize();
+  addEventListener('resize', resize, { passive: true });
+  visualViewport?.addEventListener('resize', resize, { passive: true });
+  visualViewport?.addEventListener('scroll', resize, { passive: true });
+  resize();
   let camTarget = { pos: new THREE.Vector3(0, 1.7, 6.2), look: new THREE.Vector3(0, 1.1, -0.4) };
   let sabitKam = false;   // (5.11) karakter oluşturmada kamera sabit
   let kamAci = 0, kamHedef = 0, kamKo = false;   // KO seçim kamerası: pivot çevresinde açı (rad)
