@@ -70,7 +70,7 @@ export function initBotDemo({ state, character, zone, player }) {
     for (const b of bots) {
       state.uzakKatil?.(b.id, b.meta);
       konumYayinla(b, performance.now());
-      state.net?.botMeta?.(b.id, b.meta);
+      state.net?.botMeta?.(b.id, b.meta, true);
     }
     metaAt = performance.now();
     timer = setInterval(tick, 250);
