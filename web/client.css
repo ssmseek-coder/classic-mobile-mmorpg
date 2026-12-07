@@ -5557,7 +5557,8 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 #ko-brand-header {
   position: fixed; inset: 0 0 auto 0; height: 38px; box-sizing: border-box;
   z-index: 2147481900; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 3px max(12px, env(safe-area-inset-left)) 3px max(12px, env(safe-area-inset-left));
+  gap: 12px; padding: 3px max(12px, env(safe-area-inset-right)) 3px max(12px, env(safe-area-inset-left));
+  overflow: hidden;
   background: linear-gradient(180deg, rgba(8,8,8,.97), rgba(18,16,13,.94));
   border-bottom: 1px solid rgba(184,145,63,.78); color: #e9d8b2;
   box-shadow: 0 2px 9px rgba(0,0,0,.55); pointer-events: none;
@@ -5585,4 +5586,39 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 @media (max-width:430px) {
   #ko-brand-header .ko-brand-left span { display:none; }
   #ko-brand-header .ko-brand-right { font-size:7px; }
+}
+
+/* Mobil savaş ekranı: safe-area boşlukları ve küçük yatay ekranlarda taşmayan HUD. */
+@media (max-width: 900px) and (orientation: landscape) {
+  #ko-brand-header { height: 36px; }
+  #ko-mobile-skills {
+    right: max(112px, calc(env(safe-area-inset-right) + 112px));
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+  }
+  #ko-atak {
+    right: max(10px, calc(env(safe-area-inset-right) + 8px));
+    bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
+  }
+  #sohbet {
+    left: max(8px, env(safe-area-inset-left));
+    bottom: max(30px, calc(env(safe-area-inset-bottom) + 22px));
+    width: min( min(42vw, 390px), calc(100vw - 300px) );
+  }
+  #sohbet-mesajlar { max-height: min(22vh, 132px); font-size: 12px; }
+  #sohbet-giris { min-height: 34px; font-size: 14px; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #ko-mobile-skills .ko-mobile-skillgrid {
+    grid-template-columns: repeat(4, 42px);
+    grid-template-rows: repeat(2, 42px);
+    gap: 4px;
+  }
+  #ko-mobile-skills .slot {
+    width: 42px !important; height: 42px !important;
+    min-width: 42px !important; min-height: 42px !important;
+  }
+  #ko-mobile-skills .ko-mobile-side .slot {
+    width: 32px !important; height: 32px !important;
+    min-width: 32px !important; min-height: 32px !important;
+  }
 }
