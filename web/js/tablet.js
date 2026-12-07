@@ -34,7 +34,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   document.documentElement.classList.toggle('ko-tablet', acik);
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
+  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); mobilBeceriKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
 
@@ -154,6 +154,31 @@ function kumandaKur(state) {
   tuslar.addEventListener('click', (e) => e.stopPropagation());
   document.body.append(joy, tuslar);
   kumanda = () => { birak(); joyApi = null; joy.remove(); tuslar.remove(); };
+}
+
+// Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
+let mobilBeceri = null;
+function mobilBeceriKur() {
+  if (mobilBeceri?.isConnected) return;
+  const slots = [...document.querySelectorAll('#hud .slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
+  if (slots.length < 8) { setTimeout(mobilBeceriKur, 350); return; }
+  const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
+  const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
+  pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
+  const grid = document.createElement('div'); grid.className = 'ko-mobile-skillgrid';
+  slots.forEach((slot) => grid.append(slot));
+  dock.append(pages, grid); document.body.append(dock); mobilBeceri = dock;
+  let page = 1;
+  const yaz = () => { pages.querySelector('b').textContent = 'F' + page; };
+  pages.addEventListener('click', (e) => {
+    const d = Number(e.target.closest('[data-page]')?.dataset.page || 0); if (!d) return;
+    page = ((page - 1 + d + 8) % 8) + 1;
+    dispatchEvent(new CustomEvent('ko-kisayol-sayfa', { detail: page })); yaz();
+  });
+  addEventListener('ko-kisayol-sayfa', (e) => { page = Math.max(1, Math.min(8, Number(e.detail) || 1)); yaz(); });
+  // Orijinal çerçeve ve boş yerleşim mobilde görünmez; gerçek slot düğümleri bu panelde çalışmaya devam eder.
+  document.querySelectorAll('.ko-hotkey').forEach((el) => { el.classList.add('ko-mobile-hotkey-hidden'); });
+  yaz();
 }
 
 // (7.11) dokunmatikte "üzerine gelince" ipuçları (dükkân, depo, takas, pazar, görev ödülü vb. eşya bilgileri): dokunulan yere
