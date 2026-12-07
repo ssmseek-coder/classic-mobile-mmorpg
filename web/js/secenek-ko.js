@@ -95,7 +95,7 @@ export function secenekKO({ ayar, kaydet, character, state, hud, sb }) {
     if (!GV.el.hidden) { GV.el.hidden = true; return; }
     const r = L.el.getBoundingClientRect(), z = L.el.offsetWidth ? r.width / L.el.offsetWidth : 1;
     GV.el.style.left = Math.min(innerWidth - 300 * z, r.right + 8) / z + 'px'; GV.el.style.top = (r.top + 40 * z) / z + 'px';
-    GV.el.hidden = false; GV.el.style.zIndex = 4150; gorunumCiz();
+    GV.el.hidden = false; GV.el.style.zIndex = 4150; mobilPencereS sigdir(GV); gorunumCiz();
   }
   function gorunumCiz() {
     if (!GV) return; const v = VW(), on = s().beceriSimge !== false;
@@ -128,7 +128,7 @@ export function secenekKO({ ayar, kaydet, character, state, hud, sb }) {
     if (!LT.el.hidden) { LT.el.hidden = true; return; }
     const r = L.el.getBoundingClientRect(), z = L.el.offsetWidth ? r.width / L.el.offsetWidth : 1;
     LT.el.style.left = Math.min(innerWidth - 460 * z, r.right + 6) / z + 'px'; LT.el.style.top = r.top / z + 'px';
-    LT.el.hidden = false; LT.el.style.zIndex = 4150; ganimetCiz();
+    LT.el.hidden = false; LT.el.style.zIndex = 4150; mobilPencereS sigdir(LT); ganimetCiz();
   }
   function ganimetCiz() {
     if (!LT) return; const g = GN();
@@ -195,7 +195,7 @@ export function secenekKO({ ayar, kaydet, character, state, hud, sb }) {
     if (!DX.el.hidden) { DX.el.hidden = true; return; }
     dxG = dxOku(); dxCiz();
     DX.el.style.left = Math.max(10, (innerWidth - 916) / 2) + 'px'; DX.el.style.top = Math.max(10, (innerHeight - 749) / 2) + 'px';
-    DX.el.hidden = false; DX.el.style.zIndex = 4400;
+    DX.el.hidden = false; DX.el.style.zIndex = 4400; mobilPencereS sigdir(DX);
   }
   function dxCiz() {
     const x = dxG, t = (id, v) => DX.get(id)?.classList.toggle('secili', !!v);
@@ -460,11 +460,48 @@ export function secenekKO({ ayar, kaydet, character, state, hud, sb }) {
     L.show('group_help_sub_menu', false); L.show('group_faq', false); L.show('group_help_content', false); L.show('group_questlist', false);
     kategoriCiz(); sekmeSec('btn_option'); onayCiz();
   }
+  // Mobilde KO'nun sabit ölçülü Seed/alt seçenek pencerelerini görünür alana sığdır.
+  function mobilPencereS sigdir(w) {
+    if (!w?.el || w.el.hidden || innerWidth > 900) {
+      if (w?.el) { w.el.style.transform = ''; w.el.style.transformOrigin = ''; }
+      return;
+    }
+    const el = w.el, parent = el.offsetParent || document.getElementById('kohud') || document.body;
+    el.style.transform = 'none';
+    const width = el.offsetWidth || 1, height = el.offsetHeight || 1;
+    const scale = Math.min(1, (innerWidth - 20) / width, (innerHeight - 28) / height);
+    const pr = parent.getBoundingClientRect();
+    const px = pr.width / (parent.clientWidth || pr.width) || 1;
+    const py = pr.height / (parent.clientHeight || pr.height) || px;
+    const left = Math.max(8, (innerWidth - width * scale) / 2);
+    const top = Math.max(8, (innerHeight - height * scale) / 2);
+    el.style.transformOrigin = 'top left';
+    el.style.transform = `scale(${scale})`;
+    el.style.left = ((left - pr.left) / px) + 'px';
+    el.style.top = ((top - pr.top) / py) + 'px';
+    el.style.right = el.style.bottom = 'auto';
+  }
+  function mobilPencereleriSigdir() {
+    for (const w of [L, GV, LT, DX]) if (w && !w.el.hidden) mobilPencereS sigdir(w);
+  }
+  window.addEventListener('ko-seed-viewport-resize', mobilPencereleriSigdir);
+  if (!window.__koSeedMobilResize) {
+    window.__koSeedMobilResize = true;
+    const yenile = () => requestAnimationFrame(() => {
+      const root = document.getElementById('kohud');
+      if (!root) return;
+      // Açık pencereler kendi modülündeki resize kontrolünde yeniden konumlandırılır.
+      window.dispatchEvent(new CustomEvent('ko-seed-viewport-resize'));
+    });
+    window.addEventListener('resize', yenile, { passive: true });
+    window.visualViewport?.addEventListener('resize', yenile, { passive: true });
+  }
   function ac(sk) {
     if (!L) kur();
     if (sk) sekme = sk;
     L.el.hidden = false; onayCiz(); kategoriCiz(); sekmeSec(sekme);
     L.el.style.zIndex = 4100;
+    mobilPencereS sigdir(L);
   }
   function kapat() { if (L) L.el.hidden = true; for (const w of [GV, LT, DX]) if (w) w.el.hidden = true; }
   return { ac, kapat, toggle(sk) { if (L && !L.el.hidden && (!sk || sk === sekme)) kapat(); else ac(sk); }, get acik() { return !!L && !L.el.hidden; } };
