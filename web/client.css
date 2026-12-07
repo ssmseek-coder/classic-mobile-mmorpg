@@ -173,8 +173,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; col
 #hud.ko-orijinal #sohbet { display: contents; }
 #hud.ko-orijinal .sohbet-sekme { display: none; }
 #kohud { position: fixed; inset: 0; pointer-events: none; }
-.ko-hp { left: 0; top: 0; }
-.ko-target { left: 50%; top: 2px; margin-left: -167px; }
+.ko-hp { left: 0; top: 40px; }
+.ko-target { left: 50%; top: 40px; margin-left: -167px; }
 .ko-mini { left: 0; right: auto; top: 0; width: 232px !important; height: 262px !important; }   /* mini harita sol üstte (hud.js miniYerlestir konum şeridinin altına hizalar) */
 .ko-mini.gizli { display: none; }
 .ko-mini [data-id="Img_MiniMap"] { overflow: hidden; background: transparent; }
