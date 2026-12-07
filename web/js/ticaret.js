@@ -713,10 +713,12 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     // sağ tık (KO) ya da çift tık: depodaki eşya çantaya, çantadaki eşya depoya (ilk uygun yuva)
     izg.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); const x = ogeAl(e); if (x) al(x.slot, x.count); });
     izg.addEventListener('dblclick', (e) => { const x = ogeAl(e); if (x) al(x.slot, x.count); });
+    izg.addEventListener('click', (e) => { if (e.pointerType !== 'touch') return; const x = ogeAl(e); if (x) al(x.slot, x.count); });
     const cantaHizli = (e) => { const y = e.target.closest('.dp-cy.dolu'); if (!y) return; const sl = Number(y.dataset.slot), ce = cantaEsya(sl); if (!ce) return;
       const n = Number(ce.row.count) || 1; if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => koy(sl, k)); else koy(sl, 1); };
     cnt.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); cantaHizli(e); });
     cnt.addEventListener('dblclick', cantaHizli);
+    cnt.addEventListener('click', (e) => { if (e.pointerType !== 'touch') return; cantaHizli(e); });
     // sürükle-bırak: depo → depo (taşı) / çanta (al); çanta (bu pencere) → depo (koy) / çanta (yer değiştir: KO çantası)
     let sur = null;
     const surukle = (e, kaynak, it, bitince) => {
