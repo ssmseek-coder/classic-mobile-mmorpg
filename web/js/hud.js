@@ -1263,6 +1263,7 @@ export const hud = {
       W.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     }
     W.el.hidden = !d; if (!d) return;
+    mobilBilgiPenceresiSigdir(W);
     const s = Math.floor(d.sure || 0), hh = String(Math.floor(s / 3600)).padStart(2, '0'), mm = String(Math.floor(s / 60) % 60).padStart(2, '0'), ss = String(s % 60).padStart(2, '0');
     W.text('str_time', `${hh}:${mm}:${ss}`); W.text('str_exp', fmt(d.exp || 0)); W.text('str_count', String(d.kez || 0));
   },
