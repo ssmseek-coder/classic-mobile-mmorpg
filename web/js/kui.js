@@ -151,7 +151,9 @@ export function draggable(L, h = 40, { tam = false } = {}) {   // tam: pencere h
     }
     el.style.right = el.style.bottom = 'auto'; el.style.margin = '0';
   });
-  el.addEventListener('pointerup', () => (d = null));
+  const bitir = () => { d = null; };
+  el.addEventListener('pointerup', bitir);
+  el.addEventListener('pointercancel', bitir);
 }
 
 /** Yerleşim JSON'unda bir düğmenin (ya da görüntünün) durum görüntüsünün parça numarası */
