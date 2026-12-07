@@ -384,7 +384,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
 
   return new Promise((resolve) => {
     const finish = (character) => {
-      running = false; removeEventListener('resize', resize); window.visualViewport?.removeEventListener('resize', resize);
+      running = false; removeEventListener('resize', resize); visualViewport?.removeEventListener('resize', resize); visualViewport?.removeEventListener('scroll', resize);
       try { sessionStorage.setItem('ko-ilk-giris', String(character?.id ?? '1')); } catch {}   // (8.11) karakter seçiminden oyuna giriş: Temporary Item List yalnız bu girişte açılır
       { const lf = lobiFx; import('./donanim.js').then((D) => D.setFx(null, lf)).catch(() => {}); }   // seçim ekranının efekt yöneticisi oyunda kullanılmasın (peri/pathos efektleri boş sahneye düşüyordu)
       renderer.dispose(); root.remove();
