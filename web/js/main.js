@@ -1158,7 +1158,11 @@ $('mini-dot').addEventListener('click', (e) => {
             const { initGmWindow } = await import('./gm-pencere.js');
             state.gmWin = initGmWindow({ state, player, sb: BOOT.sb, character: BOOT.character, zone: ZONE, zoneName: () => hud.zoneName || ZONE, hud, say: (t, cls) => addLine(null, t, 0, cls), towers: () => state.towers });
             ustDugmeler();
-            { const T = await import('./tablet.js'); if (T.tabletAcik()) T.tabletUygula({ state }); }   // (7.11) GM tablet modu (sunucu listesi / GM paneli ayarlarından açılır)
+            { const T = await import('./tablet.js'); if (T.tabletAcik()) T.tabletUygula({ state, gm: true }); }   // GM tablet ayarı: GM araç şeridi
+          } else {
+            // Normal oyuncularda telefon / tablet dokunmatik kontrolleri otomatik açılır; GM araçları gösterilmez.
+            const T = await import('./tablet.js');
+            if (T.dokunmatik()) T.tabletUygula({ state, acik: true, gm: false });
           }
         }
       }).catch((e) => console.warn('NPC', e));
