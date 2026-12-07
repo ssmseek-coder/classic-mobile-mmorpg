@@ -196,16 +196,16 @@ export function initKisayol({ character, state, hud }) {
     if (h.dataset.ek != null) { const b = ekler[Number(h.dataset.ek)]; return b ? { pg: b.page, i: Number(h.dataset.ei) } : null; }
     return h.dataset.i ? { pg: sayfa, i: Number(h.dataset.i) } : null;
   };
-  let surukT = 0;
+  let surukT = 0, dokunmaT = 0;
   function yuvaBagla(el, konum) {   // konum(): { pg, i }
     // iOS Safari / tablet: bazı dokunmalarda sentetik click oluşmayabiliyor. Pointerup'ta doğrudan tetikle;
     // karakter hareket hâlindeyken de yetenek kullanılır, joystick veya hareket durumu değiştirilmez.
     el.addEventListener('pointerup', (e) => {
       if (e.pointerType !== 'touch' || e.button !== 0 || performance.now() - surukT < 300) return;
       const k = konum(), id = idOf(k.pg, k.i); if (!id) return;
-      e.preventDefault(); e.stopImmediatePropagation(); kullanId(id);
+      e.preventDefault(); e.stopImmediatePropagation(); dokunmaT = performance.now(); kullanId(id);
     }, true);
-    el.addEventListener('click', (e) => { const k = konum(), id = idOf(k.pg, k.i); if (id) { e.stopImmediatePropagation(); if (performance.now() - surukT < 300) return; kullanId(id); } }, true);
+    el.addEventListener('click', (e) => { const k = konum(), id = idOf(k.pg, k.i); if (id) { e.stopImmediatePropagation(); const t = performance.now(); if (t - surukT < 300 || t - dokunmaT < 500) return; kullanId(id); } }, true);
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault(); e.stopPropagation(); const k = konum(), id = idOf(k.pg, k.i); if (!id) return;
       const s = yetenekVerisi()?.yetenekler?.[id];
