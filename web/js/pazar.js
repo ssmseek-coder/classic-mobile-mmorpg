@@ -231,8 +231,6 @@ export function initPazar({ sb, character, state, hud }) {
       };
       const temizle = () => { removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true); removeEventListener('pointercancel', iptal, true); };
       const iptal = () => { temizle(); hayalet?.remove(); surukle = null; L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); };
-      const temizle = () => { removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true); removeEventListener('pointercancel', iptal, true); };
-      const iptal = () => { temizle(); hayalet?.remove(); surukle = null; a.style.opacity = ''; L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); };
       const birak = (e2) => {
         temizle();
         L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef'));
@@ -251,13 +249,15 @@ export function initPazar({ sb, character, state, hud }) {
         hayalet.style.left = e2.clientX - 22 + 'px'; hayalet.style.top = e2.clientY - 22 + 'px';
         const h = yuvaAlti(e2.clientX, e2.clientY); L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); if (h != null && h !== i) L.get('at' + h)?.classList.add('pz-hedef');
       };
+      const temizle = () => { removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true); removeEventListener('pointercancel', iptal, true); };
+      const iptal = () => { temizle(); hayalet?.remove(); surukle = null; a.style.opacity = ''; L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); };
       const birak = (e2) => {
-        removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true);
+        temizle();
         L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); a.style.opacity = '';
         if (!hayalet || !kur) return; hayalet.remove(); surukle = null; a._suruklendi = true; setTimeout(() => { a._suruklendi = false; }, 50);
         const h = yuvaAlti(e2.clientX, e2.clientY), v = kur.sec.get(i); if (!v) return;
         if (h != null) { if (h === i) return; const w = kur.sec.get(h); if (w?.gecici) return; kur.sec.set(h, v); if (w) kur.sec.set(i, w); else kur.sec.delete(i); ciz(); return; }
-        const icinde = document.elementsFromPoint(e2.clientX, e2.clientY).some((el) => L.el.contains(el) && el !== L.el && /^a\d+$/.test(el.closest?.('[data-id]')?.dataset.id || ''));
+        const icinde = document.elementsFromPoint(e2.clientX, e2.clientY).some((el) => L.el.contains(el) && el !== L.el && /^a\\d+$/.test(el.closest?.('[data-id]')?.dataset.id || ''));
         if (icinde || !L.el.contains(document.elementFromPoint(e2.clientX, e2.clientY))) { kur.sec.delete(i); ciz(); }   // çantaya ya da pencere dışına: pazardan çıkar
       };
       addEventListener('pointermove', hareket, true); addEventListener('pointerup', birak, true); addEventListener('pointercancel', iptal, true);
