@@ -1,12 +1,6 @@
 name: Deploy ASGARD preview to Cloudflare Pages
 
 on:
-  push:
-    branches:
-      - asgard-cloud
-    paths:
-      - "web/**"
-      - ".github/workflows/deploy-cloudflare-pages.yml"
   workflow_dispatch:
 
 permissions:
