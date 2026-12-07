@@ -1,7 +1,7 @@
 // GM /sure: süreli eşya penceresi. GM kendi çantasından eşyayı tek yuvaya sürükler, gün / saat / dakika girer, Tamam → eşya süreli olur
 // (gm_sure_ver). Süre, eşya ilk kuşanıldığında onayla başlar ve bir daha durmaz; süresi biten eşya nerede olursa olsun silinir.
 import { iconHtml, sureMetni } from './esya.js';
-import { toFront } from './ko-pencere.js';
+import { toFront, mobilPencereSigdir } from './ko-pencere.js';
 
 let W = null;
 export function sureAc({ sb, character, say }) {
@@ -20,7 +20,7 @@ export function sureAc({ sb, character, say }) {
       <div class="gs-dugmeler"><button class="ay-dugme" data-k="tamam">Tamam</button><button class="ay-dugme" data-k="iptal">İptal</button></div>
     </div>`;
   (document.getElementById('kohud') || document.body).append(el);
-  W = { el, slot: null };
+  mobilPencereSigdir(el);\n  W = { el, slot: null };
   const yuva = el.querySelector('.gs-yuva'), ad = el.querySelector('.gs-ad');
   const temizle = () => { W.slot = null; yuva.innerHTML = ''; ad.textContent = 'Çantandan eşyayı yuvaya sürükle.'; };
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(el); });
