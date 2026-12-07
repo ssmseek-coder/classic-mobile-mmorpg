@@ -5513,3 +5513,32 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
   #ko-mobile-skills .slot .ikon { inset:3px!important; }
   #ko-mobile-skills .ko-mobile-pages { min-height:22px; }
 }
+
+
+/* Mobil KO HUD: yatay savaş yerleşimi */
+@media (pointer: coarse) and (orientation: landscape) {
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills {
+    right: max(118px, calc(env(safe-area-inset-right) + 118px));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .ko-mobile-skillgrid {
+    grid-template-columns: repeat(4, 52px);
+    grid-template-rows: repeat(2, 52px);
+    gap: 5px;
+  }
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .slot {
+    width: 52px !important; height: 52px !important;
+    min-width: 52px !important; min-height: 52px !important;
+  }
+  html:not(.ko-tablet-ui-gizli) #ko-mobile-skills .ko-mobile-side .slot {
+    width: 38px !important; height: 38px !important;
+    min-width: 38px !important; min-height: 38px !important;
+  }
+  html:not(.ko-tablet-ui-gizli) #ko-atak {
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  #ko-mobile-skills, #ko-atak { display: none !important; }
+}
