@@ -1,3 +1,4 @@
+import { mobilPencereSigdir } from './ko-pencere.js';
 // KO Skill Preset: yetenek penceresindeki "Preset" düğmesi. Stat Preset ile aynı pencere (re_stat_preset):
 // base_slot: Save 1–4 + özet ("Archery:10 Assassinate:5 Search:0 Master:0" / "No Info"), Apply · Edit.
 // base_stat (Edit): "Skill Preset N", 3 uzmanlık sekmesi + Master − / + (sekme başına en çok seviye, Master en çok 23), Point (kalan), Save · Cancel.
@@ -52,14 +53,14 @@ export async function skillPresetAc({ sb, character, hud, adlar, yanina, onUygul
   L._yukle = yukle;
   duz = null; ciz();
   const yerles = () => { const r = yanina?.getBoundingClientRect?.(); if (!r || !r.width) return; const z = L.el.offsetWidth ? L.el.getBoundingClientRect().width / L.el.offsetWidth || 1 : 1; const g = L.el.getBoundingClientRect().width || 360 * z; L.el.style.left = (r.right + 4 + g > innerWidth ? Math.max(0, r.left - g - 4) : r.right + 4) / z + 'px'; L.el.style.top = Math.max(0, r.top) / z + 'px'; };
-  L.el.hidden = false; L.el.style.zIndex = 4200; yerles();
+  L.el.hidden = false; L.el.style.zIndex = 4200; yerles(); mobilPencereSigdir(L.el, 8);
   // yetenek penceresiyle birlikte kapanır / açılır, taşınınca yanında kalır
   if (yanina && L._yanina !== yanina) {
     L._gozcu?.disconnect(); L._yanina = yanina;
     L._gozcu = new MutationObserver(() => {
       if (yanina.hidden) { if (!L.el.hidden) { L.el.hidden = true; L._bagli = true; } }
       else if (L._bagli && L.el.hidden) { L.el.hidden = false; duz = null; ciz(); yerles(); yukle(); }
-      else if (!L.el.hidden) yerles();
+      else if (!L.el.hidden) { yerles(); mobilPencereSigdir(L.el, 8); }
     });
     L._gozcu.observe(yanina, { attributes: true, attributeFilter: ['hidden', 'style'] });
   }
