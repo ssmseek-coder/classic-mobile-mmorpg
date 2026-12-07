@@ -5820,9 +5820,3 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
   }
   .ko-task { bottom: env(safe-area-inset-bottom); }
 }
-@media (max-width: 900px) and (orientation: landscape) {
-  #ko-brand-header { height: calc(36px + env(safe-area-inset-top)); }
-}
-@media (max-width: 700px) and (orientation: landscape) {
-  #ko-brand-header { height: calc(34px + env(safe-area-inset-top)); }
-}
