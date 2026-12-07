@@ -9,6 +9,31 @@ const HARITA = { moradon: 'moradon', karus2004: 'karubase', elmo2004: 'elmobase'
 const BOYUT = { karus2004: 2048, elmo2004: 2048, freezone_b: 2048 };
 let L = null, YER = null, ALAN = null, kare = null;
 
+// See Map penceresini mobil ekrana ölçekleyip güvenli alanda ortala.
+function mobilHaritaSigdir() {
+  if (!L?.el || L.el.hidden) return;
+  const el = L.el;
+  if (innerWidth > 900) { el.style.transform = ''; el.style.transformOrigin = ''; return; }
+  el.style.transform = 'none';
+  const w = el.offsetWidth || 1, h = el.offsetHeight || 1;
+  const scale = Math.min(1, (innerWidth - 20) / w, (innerHeight - 28) / h);
+  const parent = el.offsetParent || document.getElementById('kohud') || document.body;
+  const r = parent.getBoundingClientRect();
+  const sx = r.width / (parent.clientWidth || r.width) || 1;
+  const sy = r.height / (parent.clientHeight || r.height) || sx;
+  el.style.transformOrigin = 'top left';
+  el.style.transform = `scale(${scale})`;
+  el.style.left = ((Math.max(8, (innerWidth - w * scale) / 2) - r.left) / sx) + 'px';
+  el.style.top = ((Math.max(8, (innerHeight - h * scale) / 2) - r.top) / sy) + 'px';
+  el.style.right = el.style.bottom = 'auto';
+}
+if (!window.__koQuestMapResize) {
+  window.__koQuestMapResize = true;
+  const yenile = () => requestAnimationFrame(mobilHaritaSigdir);
+  window.addEventListener('resize', yenile, { passive: true });
+  window.visualViewport?.addEventListener('resize', yenile, { passive: true });
+}
+
 export async function gorevHaritasi({ npcId, npcAd, model }) {
   if (!(await ekUI('qmap').catch(() => false)) || !hasLayout('re_quest_map')) return false;
   YER ||= await fetch('./assets/gorev/npc_yer.json').then((r) => r.json()).catch(() => ({}));
@@ -45,5 +70,6 @@ export async function gorevHaritasi({ npcId, npcAd, model }) {
   let i = 0; clearInterval(kare);
   kare = setInterval(() => { if (!kareler.length) return; i = (i + 1) % kareler.length; kareler.forEach((e, j) => { if (j) e.style.opacity = j === i ? '1' : '0'; }); ok.classList.toggle('gh-ilk', i === 0); }, 90);
   L.el.hidden = false; L.el.style.zIndex = 4200;
+  mobilHaritaSigdir();
   return true;
 }
