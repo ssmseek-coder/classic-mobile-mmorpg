@@ -165,9 +165,14 @@ function mobilBeceriKur() {
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
   const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
   pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
+  const layout = document.createElement('div'); layout.className = 'ko-mobile-layout';
+  const side = document.createElement('div'); side.className = 'ko-mobile-side';
   const grid = document.createElement('div'); grid.className = 'ko-mobile-skillgrid';
-  slots.forEach((slot) => grid.append(slot));
-  dock.append(pages, grid); document.body.append(dock); mobilBeceri = dock;
+  // KO ekranındaki iki küçük 0 yuvası solda; 1–8 numaralı ana yuvalar 4x2 dizilir.
+  [slots[0], slots[5]].forEach((slot) => side.append(slot));
+  [slots[1], slots[2], slots[3], slots[4], slots[6], slots[7], slots[8], slots[9]].forEach((slot) => grid.append(slot));
+  layout.append(side, grid);
+  dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
   let page = 1;
   const yaz = () => { pages.querySelector('b').textContent = 'F' + page; };
   pages.addEventListener('click', (e) => {
