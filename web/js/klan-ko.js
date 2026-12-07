@@ -3,7 +3,7 @@
 //   re_clan_clanpoint (Clan Point biriktirme), re_knightsmantleshop (pelerin dükkânı: renk + desen + önizleme),
 //   re_knights_crest (sembol kaydı açıklaması). Metinler yerleşimlerin kendi İngilizce metinleri ve KO Texts_us.tbl.
 import { ekUI, hasLayout, buildLayout, draggable } from './kui.js';
-import { toFront } from './ko-pencere.js';
+import { toFront, mobilPencereSigdir } from './ko-pencere.js';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 export const hazir = () => ekUI('klanui').then((ok) => ok && hasLayout('re_creat_clan'));
@@ -18,6 +18,7 @@ function pencere(ad, cls) {
   const r = L.el.getBoundingClientRect(), p = L.el.offsetParent || document.body;
   L.el.style.left = Math.max(0, Math.round((p.clientWidth - (parseFloat(L.el.style.width) || r.width)) / 2)) + 'px';
   L.el.style.top = Math.max(0, Math.round((p.clientHeight - (parseFloat(L.el.style.height) || r.height)) / 2)) + 'px';
+  mobilPencereSigdir(L.el);
   draggable(L, 36);
   L.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(L.el); });
   L.el.addEventListener('keydown', (e) => e.stopPropagation());
