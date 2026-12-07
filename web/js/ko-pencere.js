@@ -59,7 +59,7 @@ export function mobilPencereSigdir(el, bosluk = 12) {
     if (!w || !h) return;
     const vw = innerWidth / zoom, vh = innerHeight / zoom;
     const scale = Math.min(1, (vw - bosluk * 2 / zoom) / w, (vh - bosluk * 2 / zoom) / h);
-    const s = Math.max(.5, scale);
+    const s = Math.max(.25, scale);
     el.style.transformOrigin = 'top left';
     el.style.transform = `scale(${s})`;
     el.style.left = Math.max(bosluk / zoom, (vw - w * s) / 2) + 'px';
