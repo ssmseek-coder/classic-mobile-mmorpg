@@ -38,7 +38,7 @@ A limited GM-hosted visual demo now exists in `web/js/bot-demo.js`:
 - They are visual-only. Clicking a bot selects its target panel but does not invoke combat, trade, or player RPC actions.
 - If the GM host disconnects unexpectedly, other clients stop receiving bot snapshots and the existing quiet-player timeout removes the visible actors.
 
-This is a controlled prototype, not the final always-on server-operated bot service. It depends on the GM's browser staying connected and must not be used as production population.
+This is a controlled visual prototype, not production population. The separate server-worker foundation is now staged in `supabase/functions/asgard-bot-tick/` and `supabase/migrations/20261208000100_create_bot_registry.sql`; it is not deployed or scheduled yet.
 
 ## Proposed phases
 
@@ -50,12 +50,11 @@ This is a controlled prototype, not the final always-on server-operated bot serv
 - Do not touch production database or deploy anything.
 
 ### Phase 1 — visible population prototype
-- Implement a server-only bot publisher that joins the same zone/channel broadcast topic.
-- Publish compatible `meta` and `pos` events with stable `bot:` IDs.
-- Support deterministic idle, patrol, turn, pause and walk-to-waypoint behaviors.
-- Use existing character race/class/appearance assets and client remote-avatar interpolation.
-- Add an explicit enable flag, zone allowlist, maximum bot count and shutdown control.
-- Keep bot chat disabled by default; if enabled, rate-limit it and label bot identities in the bot registry/admin view.
+- [Staged] Add a server-only Edge Function publisher for the existing zone/channel broadcast topic.
+- [Staged] Add a private bot registry with stable `bot:` IDs and durable patrol state.
+- [Staged] Publish compatible `meta` and `pos` events; the worker advances state on a scheduler tick even when no clients are online.
+- [Pending test] Verify broadcast delivery, interpolation, map-safe spawn points and worker cadence in a dedicated test project.
+- [Pending] Add deterministic waypoint navigation, zone allowlists, admin controls and bot chat rate limits.
 
 ### Phase 2 — load-test controls
 - Add configurable bot counts (start with 5, 10, 25; increase only after measuring).
