@@ -242,7 +242,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     for (const f of fit) f();
   };
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize, { passive: true }); window.visualViewport?.addEventListener('resize', resize, { passive: true }); resize();
   let camTarget = { pos: new THREE.Vector3(0, 1.7, 6.2), look: new THREE.Vector3(0, 1.1, -0.4) };
   let sabitKam = false;   // (5.11) karakter oluşturmada kamera sabit
   let kamAci = 0, kamHedef = 0, kamKo = false;   // KO seçim kamerası: pivot çevresinde açı (rad)
@@ -373,7 +373,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
 
   return new Promise((resolve) => {
     const finish = (character) => {
-      running = false; removeEventListener('resize', resize);
+      running = false; removeEventListener('resize', resize); window.visualViewport?.removeEventListener('resize', resize);
       try { sessionStorage.setItem('ko-ilk-giris', String(character?.id ?? '1')); } catch {}   // (8.11) karakter seçiminden oyuna giriş: Temporary Item List yalnız bu girişte açılır
       { const lf = lobiFx; import('./donanim.js').then((D) => D.setFx(null, lf)).catch(() => {}); }   // seçim ekranının efekt yöneticisi oyunda kullanılmasın (peri/pathos efektleri boş sahneye düşüyordu)
       renderer.dispose(); root.remove();
