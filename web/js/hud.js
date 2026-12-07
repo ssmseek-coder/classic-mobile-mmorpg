@@ -591,7 +591,14 @@ function applyKO() {
     }
 
     KO = L;
-    layout(); addEventListener('resize', layout);
+    const mobilPencereleriYenile = () => {
+      layout();
+      for (const k of ['inv', 'skill']) if (KO?.[k] && !KO[k].el.hidden) mobilYanPencereSigdir(KO[k]);
+      for (const k of ['state', 'klan', 'basarim', 'arkadas', 'unvan', 'achieve']) if (KO?.[k] && !KO[k].el.hidden) mobilBilgiPenceresiSigdir(KO[k]);
+    };
+    layout();
+    addEventListener('resize', mobilPencereleriYenile, { passive: true });
+    window.visualViewport?.addEventListener('resize', mobilPencereleriYenile, { passive: true });
     if (lastStats) hud.stats(lastStats);
     hud.target(lastTarget);
   })().catch((e) => { console.warn('KO arayüzü yüklenemedi, sade arayüz kullanılıyor:', e); KO = null; });
@@ -989,7 +996,8 @@ let _rl = 0; const relayoutSoon = () => { clearTimeout(_rl); _rl = setTimeout(()
 function mobilBilgiPenceresiSigdir(L) {
   if (!L?.el) return;
   const el = L.el, kh = document.getElementById('kohud');
-  if (innerWidth > 900) {
+  const dokunmatik = window.matchMedia?.('(pointer: coarse)').matches;
+  if (innerWidth > 900 && !dokunmatik) {
     el.style.transform = '';
     el.style.transformOrigin = '';
     return;
@@ -1009,6 +1017,34 @@ function mobilBilgiPenceresiSigdir(L) {
   };
   requestAnimationFrame(uygula);
 }
+function mobilYanPencereSigdir(L) {
+  if (!L?.el) return;
+  const el = L.el, dokunmatik = window.matchMedia?.('(pointer: coarse)').matches;
+  if (innerWidth > 900 && !dokunmatik) {
+    el.style.transform = '';
+    el.style.transformOrigin = '';
+    return;
+  }
+  const uygula = () => {
+    if (el.hidden || !el.isConnected) return;
+    const kh = document.getElementById('kohud');
+    const zoom = (parseFloat(getComputedStyle(kh || document.body).zoom) || 1) * uiScale();
+    const vw = (window.visualViewport?.width || innerWidth) / zoom;
+    const vh = (window.visualViewport?.height || innerHeight) / zoom;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!w || !h) return;
+    const ustBosluk = 48 / zoom;
+    const altBosluk = 112 / zoom;
+    const kullanilabilirW = Math.max(1, vw - 24 / zoom);
+    const kullanilabilirH = Math.max(1, vh - ustBosluk - altBosluk - 12 / zoom);
+    const scale = Math.min(1, kullanilabilirW / w, kullanilabilirH / h);
+    el.style.transformOrigin = 'top right';
+    el.style.transform = `scale(${Math.max(.55, scale)})`;
+    const top = parseFloat(el.style.top);
+    if (Number.isFinite(top) && top < ustBosluk) el.style.top = ustBosluk + 'px';
+  };
+  requestAnimationFrame(uygula);
+}
 function toggle(L, on) {
   const open = on ?? L.el.hidden;
   const solo = L === KO.exit;
@@ -1023,8 +1059,14 @@ function toggle(L, on) {
   // KO: envanter ekranın sağından, Karakter Bilgisi (ve aynı yerdeki Klan / Başarım / Arkadaş / Unvan sekmeleri) solundan kayarak gelir; taşınamaz
   if (open && (L === KO.inv || L === KO.skill)) yanAcildi(L.el, 'sag', () => toggle(L, false), L === KO.inv ? 'inv' : 'skill');   // (31.10) envanter ile beceri (K) aynı anda açık kalmaz: biri açılınca diğeri ve sağdaki başka pencereler (Notice…) kapanır
   else if (open && ayni) yanAcildi(L.el, 'sol', () => toggle(L, false), 'karakter');
-  if (open && L === KO.inv) { yanaYasla(L, 'sag'); if (KO.skill && !KO.skill.el.hidden) yanaYasla(KO.skill, 'sag', true, L); }
-  else if (open && L === KO.skill) yanaYasla(L, 'sag', false, KO.inv && !KO.inv.el.hidden && !KO.inv._kapaniyor ? KO.inv : null);
+  if (open && L === KO.inv) {
+    yanaYasla(L, 'sag'); mobilYanPencereSigdir(L);
+    if (KO.skill && !KO.skill.el.hidden) { yanaYasla(KO.skill, 'sag', true, L); mobilYanPencereSigdir(KO.skill); }
+  }
+  else if (open && L === KO.skill) {
+    yanaYasla(L, 'sag', false, KO.inv && !KO.inv.el.hidden && !KO.inv._kapaniyor ? KO.inv : null);
+    mobilYanPencereSigdir(L);
+  }
   else if (open && ayni) yanaYasla(L, 'sol', kayanAcik());
   if (open && (ayni || L === KO.achieve)) mobilBilgiPenceresiSigdir(L);
   return true;
