@@ -197,6 +197,10 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
       onChat(character.name, text, character.nation, 'ben', bagir ? 'bagir' : undefined);
     },
     save: () => save(true),
+    /** Test botları: yalnızca yetkili test yayıncısı tarafından bölge kanalına gönderilir. */
+    botMeta(id, m) { if (subscribed && String(id).startsWith('bot:')) ch.send({ type: 'broadcast', event: 'meta', payload: { id: String(id), m, ilk: 1 } }); },
+    botPos(id, p) { if (subscribed && String(id).startsWith('bot:')) ch.send({ type: 'broadcast', event: 'pos', payload: { id: String(id), ...p } }); },
+    botBye(id) { if (subscribed && String(id).startsWith('bot:')) ch.send({ type: 'broadcast', event: 'bye', payload: { id: String(id) } }); },
     /** arena vuruşu: hedefin istemcisi hasarı/ölümü gösterir (gerçek değer sunucuda) */
     cagir(p) { genel.send({ type: 'broadcast', event: 'cagir', payload: p }); },
     kontrol(id) { genel.send({ type: 'broadcast', event: 'kontrol', payload: { id: String(id) } }); },
