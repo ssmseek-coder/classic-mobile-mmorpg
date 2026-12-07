@@ -1,7 +1,7 @@
 // KO posta kutusu: sol üstteki can çubuğunun yanındaki zarf (re_hpbar img_mail_normal / img_mail_on — okunmamış varsa yanar).
 // Oyuncular birbirine mail gönderir; sistem (GM) mailleri hediye eşya taşıyabilir (ikon + fareyle ipucu, "Eşyayı al").
 // Mailler 7 gün kalır, sonra silinir. Okundu işaretleme ve seçerek silme. Sunucu: mail tablosu (Realtime), mail_listem / mail_gonder / mail_oku / mail_sil / mail_esya_al.
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { buildLayout, hasLayout, draggable, ekUI } from './kui.js';
 import { iconHtml, fromDb, tooltipHtml, loadMeta } from './esya.js';
 
@@ -149,6 +149,7 @@ export function initMail({ sb, character, hud, state }) {
     if (K?.el.isConnected) return K;
     K = buildLayout('re_mailsystem', { className: 'ko-pencere ko-mail-ko' }); kat().append(K.el); draggable(K, 40);
     ortala(K.el, 385, 502);
+    mobilPencereSigdir(K.el);
     K.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(K.el); });
     K.el.addEventListener('keydown', (e) => e.stopPropagation()); K.el.addEventListener('keyup', (e) => e.stopPropagation());
     K.el.addEventListener('pointermove', (e) => { const k = e.target.closest('[data-num]'); if (k) ipucu(e, Number(k.dataset.num), Number(k.dataset.adet)); else ipKapat(); });
@@ -260,6 +261,7 @@ export function initMail({ sb, character, hud, state }) {
     KR?.el.remove();
     KR = buildLayout('re_mailsystem_read', { className: 'ko-pencere ko-mail-ko-oku' }); kat().append(KR.el); draggable(KR, 60);
     const r = K.el.getBoundingClientRect(); KR.el.style.left = (r.right + 390 <= innerWidth ? r.right + 6 : Math.max(0, r.left - 387)) + 'px'; KR.el.style.top = r.top + 'px';
+    mobilPencereSigdir(KR.el);
     KR.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(KR.el); }); toFront(KR.el);
     KR.el.addEventListener('pointermove', (e) => { const k = e.target.closest('[data-num]'); if (k) ipucu(e, Number(k.dataset.num), Number(k.dataset.adet)); else ipKapat(); });
     KR.el.addEventListener('pointerleave', ipKapat);
@@ -285,7 +287,7 @@ export function initMail({ sb, character, hud, state }) {
   const koAcik = () => !!K && !K.el.hidden && K.el.isConnected;
   async function koAc(g = 'gelen') {
     if (!(await ekUI('mail')) || !hasLayout('re_mailsystem')) return false;
-    koKur(); K.el.hidden = false; toFront(K.el); koGoster(g);
+    koKur(); K.el.hidden = false; toFront(K.el); mobilPencereSigdir(K.el); koGoster(g);
     await yukle(); koCiz();
     return true;
   }
