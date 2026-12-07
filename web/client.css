@@ -5381,7 +5381,7 @@ html.ko-tablet #sohbet-giris { font-size: 16px; }
 #ko-atak button.r { right: 0; bottom: 0; width: 96px; height: 96px; font-size: 34px; background: radial-gradient(circle at 40% 35%, rgba(170,40,25,.92), rgba(80,12,8,.92)); border-color: #e2b85a; }
 #ko-atak button.basili { transform: scale(.92); filter: brightness(1.35); }
 html.ko-tablet #ko-tablet-serit { top: 40%; }
-html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: none; }
+html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-tablet-ui-gizli #ko-mobile-skills { display: none !important; }
 .inv-esya { touch-action: none; -webkit-touch-callout: none; }
 /* (7.11) ulus seçimi (re_nation_select): düğme yazıları düz, net; yanlarda sunucu listesi arka planı yok (siyah) */
 .ko-ulus .kui-btn .kui-tx.ko-ulus-dt { color: #24180a !important; text-shadow: 0 1px 0 rgba(255,246,214,.45) !important; font: bold 12px Arial, sans-serif !important; justify-content: center; align-items: center; letter-spacing: .2px; }
