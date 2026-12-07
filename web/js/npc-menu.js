@@ -4,6 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { hasLayout, buildLayout, draggable } from './kui.js';
 import { hasNpc, createNpc } from './character.js';
 import { bindScroll } from './hud.js';
+import { mobilPencereSigdir } from './ko-pencere.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let win = null;
@@ -254,6 +255,7 @@ export function npcMenuAc({ ad, metin, secenekler, model = null, ust = null, res
     const r = w.el.getBoundingClientRect(), z = r.width / (w.el.offsetWidth || r.width) || 1;
     w.el.style.transform = 'none';
     w.el.style.left = Math.max(0, (innerWidth - r.width) / 2 / z) + 'px'; w.el.style.top = Math.max(0, (innerHeight - r.height) / 2 / z) + 'px';
+    mobilPencereSigdir(w.el);
   });
   // KO npcimg portresi (ör. Inn Hostess: buysellinn sandık) varsa 3B model yerine yuvarlak resim
   const yer = w.el.querySelector('[data-id="img_npc"]') || w.el.querySelector('.npm-portre');
