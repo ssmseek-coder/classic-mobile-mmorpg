@@ -8,7 +8,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; col
 /* (8.11) yükleme ekranı oyun arayüzünün (pencereler, isimler, sohbet) her zaman üstünde; bitince kaybolur */
 #yukleniyor:not(.bitti) { z-index: 2147482500; }
 #yukleniyor .kutu { text-align: center; width: min(360px, 80vw); }
-#yukleniyor .baslik { font: 700 30px Georgia, serif; color: var(--gold); letter-spacing: .06em; margin-bottom: 18px; }
+#yukleniyor .baslik { font: 900 34px Georgia, serif; color: var(--gold); letter-spacing: .18em; margin-bottom: 18px; text-shadow: 0 0 18px rgba(232,184,74,.45), 0 2px 0 #3a2508; }
 #yukleniyor .cubuk { height: 4px; background: #2d2721; border-radius: 2px; overflow: hidden; margin-bottom: 10px; }
 #yukleniyor .cubuk i { display: block; width: 40%; height: 100%; background: var(--gold); animation: kay 1.2s ease-in-out infinite; }
 @keyframes kay { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
