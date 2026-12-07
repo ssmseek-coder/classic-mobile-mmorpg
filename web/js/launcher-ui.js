@@ -124,10 +124,10 @@ export function launcherKur({ kok = document.body, oyunIci = false, ayarlar = nu
   // pencereye oturur: oran korunur, ekrandan %15 küçük; kalan yer düz gri (resmin kenarları griye yumuşakça karışır)
   const olcek = () => {
     let sx = innerWidth / W, sy = innerHeight / H;
-    const s = Math.min(sx, sy) * 0.85; sx = s; sy = s;   // %15 küçük; çevresi düz gri
+    const pay = Math.min(sx, sy) * (innerWidth <= 900 ? 0.98 : 0.85); sx = pay; sy = pay;   // telefonda kullanılabilir alanı büyüt; masaüstünde %15 boşluk bırak
     sahne.style.transform = `translate(-50%, -50%) scale(${sx}, ${sy})`;
   };
-  olcek(); addEventListener('resize', olcek);
+  olcek(); addEventListener('resize', olcek, { passive: true }); window.visualViewport?.addEventListener('resize', olcek, { passive: true });
   const efektDur = efektKur(el.querySelector('.kln-efekt'));
   let hazir = false, basla = null, ayarEl = null, uyT = 0, durumMetin = '';
   const bekle = new Promise((r) => (basla = r));
@@ -234,7 +234,7 @@ export function launcherKur({ kok = document.body, oyunIci = false, ayarlar = nu
       if (secenek.oto) setTimeout(() => { if (el.isConnected) basla(); }, 600);
     },
     yenidenBasla: () => { hazir = false; const s = $('.kln-start'); s.classList.add('kapali'); s.classList.remove('hazir'); durumYaz(); },
-    kapat: () => { removeEventListener('resize', olcek); efektDur(); el.remove(); },
+    kapat: () => { removeEventListener('resize', olcek); window.visualViewport?.removeEventListener('resize', olcek); efektDur(); el.remove(); },
   };
   void oyunIci; void dogrula;
   api.ilerleme(0);
