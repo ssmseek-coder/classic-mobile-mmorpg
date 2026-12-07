@@ -44,30 +44,40 @@ Deno.serve(async (req) => {
   const bots = (data || []) as Bot[];
   if (!bots.length) return json({ ok: true, active: 0, groups: 0 });
 
-  // A short server tick advances durable bot state even when no player or GM is online.
+  // Server tick: movement and state continue even when no game client is connected.
   const now = Date.now();
-  const elapsed = 5; // cron cadence is configured for every five seconds
+  const elapsed = 5; // target cron cadence: every five seconds
   const grouped = new Map<string, Bot[]>();
   for (const bot of bots) {
-    // This first server phase is visual population only. Combat roles remain parked
-    // until server-authoritative monster, damage, loot and XP APIs are integrated.
+    // This phase is visual population only. Combat roles remain parked until the
+    // server-authoritative monster, damage, loot, XP and inventory APIs are integrated.
     const nextPhase = (Number(bot.phase) + (Number(bot.speed) * elapsed) / Math.max(4, Number(bot.radius))) % (Math.PI * 2);
     bot.phase = nextPhase;
     const x = Number(bot.origin_x) + Math.cos(nextPhase) * Number(bot.radius);
     const z = Number(bot.origin_z) + Math.sin(nextPhase) * Number(bot.radius);
-    const shouldAnnounce = !bot.state?.announced;\n    const shouldRefreshMeta = shouldAnnounce || (now - Date.parse(String(bot.state?.meta_at || 0))) >= 15000;\n    bot.state = { ...(bot.state || {}), x, z, yaw: Math.atan2(-Math.sin(nextPhase), Math.cos(nextPhase)), tick_at: new Date(now).toISOString(), announced: true, ...(shouldRefreshMeta ? { meta_at: new Date(now).toISOString() } : {}) };
+    const firstMeta = !bot.state?.announced;
+    const lastMetaAt = Date.parse(String(bot.state?.meta_at || ""));
+    const metaDue = firstMeta || !Number.isFinite(lastMetaAt) || now - lastMetaAt >= 15000;
+    bot.state = {
+      ...(bot.state || {}), x, z,
+      yaw: Math.atan2(-Math.sin(nextPhase), Math.cos(nextPhase)),
+      tick_at: new Date(now).toISOString(),
+      announced: true,
+      meta_due: metaDue,
+      first_meta: firstMeta,
+      ...(metaDue ? { meta_at: new Date(now).toISOString() } : {}),
+    };
     const key = `${bot.zone}:k${bot.channel}`;
     const group = grouped.get(key) || [];
     group.push(bot);
     grouped.set(key, group);
   }
 
-  const updates = bots.map((bot) => ({
-    id: bot.id, phase: bot.phase, state: bot.state, last_tick: new Date(now).toISOString(),
-    updated_at: new Date(now).toISOString(),
-  }));
-  for (const row of updates) {
-    const { error: updateError } = await sb.from("bot_registry").update(row).eq("id", row.id);
+  for (const bot of bots) {
+    const { error: updateError } = await sb.from("bot_registry").update({
+      phase: bot.phase, state: bot.state,
+      last_tick: new Date(now).toISOString(), updated_at: new Date(now).toISOString(),
+    }).eq("id", bot.id);
     if (updateError) return json({ error: "Could not persist bot state", detail: updateError.message }, 500);
   }
 
@@ -91,9 +101,13 @@ Deno.serve(async (req) => {
         hair: bot.hair, sr: bot.sr, cls: bot.cls, level: bot.level,
         gear: bot.gear || [], bot: 1,
       };
-      const metaResult = await channel.send({
-        type: "broadcast", event: "meta", payload: { id: bot.id, m, ilk: bot.state?.announced ? 0 : 1 },
-      });
+      let metaResult: string | null = "ok";
+      if (bot.state?.meta_due) {
+        metaResult = await channel.send({
+          type: "broadcast", event: "meta",
+          payload: { id: bot.id, m, ilk: bot.state?.first_meta ? 1 : 0 },
+        });
+      }
       const s = bot.state || {};
       const posResult = await channel.send({
         type: "broadcast", event: "pos",
@@ -103,9 +117,9 @@ Deno.serve(async (req) => {
         },
       });
       if (metaResult === "ok" && posResult === "ok") published++;
-      if (!s.announced) {
-        await sb.from("bot_registry").update({ state: { ...s, announced: true } }).eq("id", bot.id);
-        bot.state = { ...s, announced: true };
+      if (bot.state?.meta_due) {
+        bot.state = { ...bot.state, meta_due: false, first_meta: false };
+        await sb.from("bot_registry").update({ state: bot.state }).eq("id", bot.id);
       }
     }
     await sb.removeChannel(channel);
