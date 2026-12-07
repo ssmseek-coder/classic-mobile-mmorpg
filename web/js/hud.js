@@ -1274,7 +1274,7 @@ export const hud = {
       if (!KO.inv?.el.hidden) fillInv();
     }
     if (s.name != null) $('d-ad').textContent = s.name;
-    if (s.level != null) $('d-sv').textContent = 'Sv. ' + s.level;
+    if (s.level != null) { $('d-sv').textContent = 'Sv. ' + s.level; const brandLv = $('ko-brand-level'); if (brandLv) brandLv.textContent = String(s.level); }
     setBar(document.querySelector('#durum .can'), s.hp, s.max_hp);
     setBar(document.querySelector('#durum .mana'), s.mp, s.max_mp);
     if (s.expNext) {
