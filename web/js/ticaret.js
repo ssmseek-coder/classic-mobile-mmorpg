@@ -730,8 +730,10 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       const g = document.createElement('div'); g.className = 'inv-esya inv-hayalet'; g.innerHTML = iconHtml(it, 40); document.body.append(g);
       sur = { g }; const mv = (ev) => { g.style.left = ev.clientX - 22 + 'px'; g.style.top = ev.clientY - 22 + 'px'; };
       mv(e); kaynak.classList.add('inv-surukleniyor');
-      const up = (ev) => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); sur = null; g.remove(); kaynak.classList.remove('inv-surukleniyor'); bitince(ev); };
-      addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
+      const temizle = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', iptal, true); };
+      const iptal = () => { temizle(); sur = null; g.remove(); kaynak.classList.remove('inv-surukleniyor'); };
+      const up = (ev) => { temizle(); sur = null; g.remove(); kaynak.classList.remove('inv-surukleniyor'); bitince(ev); };
+      addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', iptal, true);
     };
     izg.addEventListener('pointerdown', (e) => {
       const x = ogeAl(e); if (!x || e.button !== 0) return;
