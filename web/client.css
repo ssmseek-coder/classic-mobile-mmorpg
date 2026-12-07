@@ -5577,44 +5577,8 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
 #ko-landscape-uyari b { color: #e2b85a; font-size: 22px; letter-spacing: 1px; }
 
 
-/* Approved KO mobile reference: compact Moradon title strip above the 3D scene. */
-#ko-brand-header {
-  position: fixed; inset: 0 0 auto 0; height: 38px; box-sizing: border-box;
-  z-index: 2147481900; display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; padding: 3px max(12px, env(safe-area-inset-right)) 3px max(12px, env(safe-area-inset-left));
-  overflow: hidden;
-  background: linear-gradient(180deg, rgba(8,8,8,.97), rgba(18,16,13,.94));
-  border-bottom: 1px solid rgba(184,145,63,.78); color: #e9d8b2;
-  box-shadow: 0 2px 9px rgba(0,0,0,.55); pointer-events: none;
-}
-#ko-brand-header .ko-brand-left { display:flex; align-items:baseline; gap:12px; min-width:0; }
-#ko-brand-header .ko-brand-left b {
-  color:#e5bd61; font:700 21px/1 Georgia,'Times New Roman',serif;
-  letter-spacing:1.2px; text-shadow:0 1px 2px #000; white-space:nowrap;
-}
-#ko-brand-header .ko-brand-left span {
-  color:#c6b99d; font:11px/1.2 Arial,sans-serif; white-space:nowrap;
-}
-#ko-brand-header .ko-brand-left i { color:#f0d58e; font-style:normal; }
-#ko-brand-header .ko-brand-right {
-  color:#c7a65c; font:700 10px/1 Arial,sans-serif; letter-spacing:.7px;
-  text-align:right; white-space:nowrap;
-}
-@media (max-width:700px) {
-  #ko-brand-header { height:34px; gap:6px; padding-inline:8px; }
-  #ko-brand-header .ko-brand-left { gap:7px; }
-  #ko-brand-header .ko-brand-left b { font-size:17px; }
-  #ko-brand-header .ko-brand-left span { font-size:9px; }
-  #ko-brand-header .ko-brand-right { font-size:8px; letter-spacing:.25px; }
-}
-@media (max-width:430px) {
-  #ko-brand-header .ko-brand-left span { display:none; }
-  #ko-brand-header .ko-brand-right { font-size:7px; }
-}
-
 /* Mobil savaş ekranı: safe-area boşlukları ve küçük yatay ekranlarda taşmayan HUD. */
 @media (max-width: 900px) and (orientation: landscape) {
-  #ko-brand-header { height: 36px; }
   #ko-mobile-skills {
     right: max(196px, calc(env(safe-area-inset-right) + 184px));
     bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
@@ -5799,24 +5763,10 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
   #kohud .ko-secenek .sky-geri { min-height: 34px; padding: 8px; }
 }
 
-/* ASGARD mobile HUD: keep the top strip and KO taskbar inside iPad/iPhone safe areas. */
-:root { --ko-brand-header-height: 38px; }
-@media (max-width: 700px) {
-  :root { --ko-brand-header-height: 34px; }
-}
-@media (max-width: 900px) and (orientation: landscape) {
-  :root { --ko-brand-header-height: 36px; }
-}
-@media (max-width: 700px) and (orientation: landscape) {
-  :root { --ko-brand-header-height: 34px; }
-}
+/* ASGARD mobile HUD: align top status panels directly below the device safe area. */
 @media (orientation: landscape) {
-  #ko-brand-header {
-    height: calc(var(--ko-brand-header-height) + env(safe-area-inset-top));
-    padding-top: env(safe-area-inset-top);
-  }
   .ko-hp, .ko-target {
-    top: calc(var(--ko-brand-header-height) + env(safe-area-inset-top) + 2px);
+    top: calc(env(safe-area-inset-top) + 2px);
   }
   /* #kohud zoom scales child offsets; compensate so the taskbar clears the physical safe area. */
   .ko-task { bottom: calc(env(safe-area-inset-bottom) * var(--ko-hud-zoom-inverse, 1)); }
