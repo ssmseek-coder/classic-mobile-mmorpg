@@ -248,7 +248,13 @@ export async function startCombat(ctx) {
   }
   function nearest() {
     let best = null, bd = 40;
-    for (const n of npcs.values()) { if (isDead(n) || n.t.kapi || n.dogumBekle > performance.now()) continue; const d = Math.hypot(n.pos.x - player.position.x, n.pos.z - player.position.z); if (d < bd) { bd = d; best = n; } }
+    for (const n of npcs.values()) {
+      if (isDead(n) || n.t.kapi || n.dogumBekle > performance.now()) continue;
+      const p = n.pos || n.obj?.position;
+      if (!p) continue;
+      const d = Math.hypot(p.x - player.position.x, p.z - player.position.z);
+      if (d < bd) { bd = d; best = n; }
+    }
     return best;
   }
   // ---- yay / ok (KO: yay takılıyken R vuruşu ve ok yetenekleri çantadaki okları harcar; ok yoksa saldırılamaz)
