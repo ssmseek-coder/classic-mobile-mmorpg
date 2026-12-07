@@ -5800,12 +5800,24 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
 }
 
 /* ASGARD mobile HUD: keep the top strip and KO taskbar inside iPad/iPhone safe areas. */
+:root { --ko-brand-header-height: 38px; }
+@media (max-width: 700px) {
+  :root { --ko-brand-header-height: 34px; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  :root { --ko-brand-header-height: 36px; }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  :root { --ko-brand-header-height: 34px; }
+}
 @media (orientation: landscape) {
   #ko-brand-header {
-    height: calc(38px + env(safe-area-inset-top));
+    height: calc(var(--ko-brand-header-height) + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
   }
-  .ko-hp, .ko-target { top: calc(40px + env(safe-area-inset-top)); }
+  .ko-hp, .ko-target {
+    top: calc(var(--ko-brand-header-height) + env(safe-area-inset-top) + 2px);
+  }
   .ko-task { bottom: env(safe-area-inset-bottom); }
 }
 @media (max-width: 900px) and (orientation: landscape) {
