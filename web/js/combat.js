@@ -211,9 +211,7 @@ export async function startCombat(ctx) {
   document.querySelector('.slot[data-i="1"]')?.classList.add('saldiri');
   // KO: kısayol çubuğunun 1. yuvasında "Temel Saldırı" yoktur; saldırı R tuşu / hedefe çift tık ile
 
-  // KO Z: en yakın düşman (oyuncu ya da canavar). Hedef varken tekrar Z → sıradaki en yakın düşmana geçer
-  // (yanında oyuncu ve canavar varsa ikisi arasında değişir); 3 sn Z'ye basılmazsa sıra baştan başlar.
-  let zGecmis = new Set(), zSon = 0;
+  // KO Z: en yakın düşman (oyuncu, canavar veya anıt); her basışta sıradaki en yakına geçer.
   function zHedef() {
     const A = [];
     for (const n of npcs.values()) {
@@ -232,10 +230,11 @@ export async function startCombat(ctx) {
       return false;
     }
     A.sort((a, b) => a.d - b.d);
-    const s = A[0];
     const ah = state.towers?.anitHedef;
     const simdiki = target ? 'm:' + target.id : state.arena?.secili ? 'o:' + state.arena.secili : ah ? 'a:' + ah.t.id : null;
-    // Aynı hedef zaten seçili olsa bile hedef çubuğunu/işaretini yeniden eşitle.
+    const mevcut = A.findIndex((x) => x.k === simdiki);
+    // Z'ye tekrar basınca en yakın hedefte takılı kalma; listedeki bir sonraki hedefe geç.
+    const s = A[mevcut >= 0 && A.length > 1 ? (mevcut + 1) % A.length : 0];
     if (s.k === simdiki) {
       if (s.n) selectTarget(s.n);
       else if (s.a) state.towers?.anitSec?.(s.a);
