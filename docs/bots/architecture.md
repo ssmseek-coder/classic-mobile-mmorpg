@@ -28,10 +28,23 @@ Add server-operated, player-shaped NPCs to ASGARD for world population and contr
 7. The first load test must be opt-in, bounded, and isolated to a dedicated test zone/channel or a non-production Supabase project.
 8. Until server-authoritative combat exists, bots may simulate walking/idle/turning and broadcast player-like animation/metadata, but must not claim to perform authoritative PvE/PvP damage, loot, XP, or item transactions.
 
+## Current prototype status
+
+A limited GM-hosted visual demo now exists in `web/js/bot-demo.js`:
+- It activates only in Moradon for a GM when the URL includes `?botdemo=1` through `?botdemo=10`.
+- The GM's browser publishes synthetic `meta`, `pos`, and `bye` broadcasts through the existing zone/channel Realtime topic.
+- IDs use the `bot:<host-character-id>:<index>` namespace; no bot account or `characters` row is created.
+- Bots patrol a small radius around the GM's current spawn position and reuse the existing remote-player rendering/interpolation.
+- They are visual-only. Clicking a bot selects its target panel but does not invoke combat, trade, or player RPC actions.
+- If the GM host disconnects unexpectedly, other clients stop receiving bot snapshots and the existing quiet-player timeout removes the visible actors.
+
+This is a controlled prototype, not the final always-on server-operated bot service. It depends on the GM's browser staying connected and must not be used as production population.
+
 ## Proposed phases
 
 ### Phase 0 — safe foundation
 - Keep bot implementation on the `asgard-player-bots` feature branch.
+- Keep the GM-hosted visual demo opt-in and isolated to Moradon.
 - Add a bot protocol and configuration document.
 - Inventory existing Realtime payload expectations and all code paths that assume remote IDs are numeric.
 - Do not touch production database or deploy anything.
