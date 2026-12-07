@@ -1,0 +1,28 @@
+name: Check ASGARD bot worker
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/asgard-bot-tick/**"
+      - "supabase/migrations/*bot_registry*"
+      - ".github/workflows/bot-worker-check.yml"
+  push:
+    branches:
+      - asgard-server-bots
+    paths:
+      - "supabase/functions/asgard-bot-tick/**"
+      - "supabase/migrations/*bot_registry*"
+
+permissions:
+  contents: read
+
+jobs:
+  check-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Function
+        run: deno check supabase/functions/asgard-bot-tick/index.ts
