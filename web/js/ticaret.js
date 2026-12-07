@@ -242,8 +242,10 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
           if (!g) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return; ipucuKapat(); g = document.createElement('div'); g.className = 'inv-esya inv-hayalet'; g.innerHTML = iconHtml(o.it, 41); document.body.append(g); sur = o; }
           g.style.left = ev.clientX - 21 + 'px'; g.style.top = ev.clientY - 21 + 'px';
         };
+        const temizle = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', iptal, true); };
+        const iptal = () => { temizle(); g?.remove(); sur = null; };
         const up = (ev) => {
-          removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
+          temizle();
           if (!g) return; g.remove(); sur = null;
           L.el.dataset.surBitti = String(performance.now());   // bırakma sonrası tıklama (listeye ekleme) iki kez çalışmasın
           const h = document.elementsFromPoint(ev.clientX, ev.clientY).find((el) => el.closest?.('.ko-tic2 [data-ly]') || el.closest?.('.ko-tic2 [data-id="base_tab_itembuy"], .ko-tic2 [data-id="base_tab_itemsell"]'));
@@ -258,7 +260,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
             if (n > 1) adetSor(ev.clientX, ev.clientY, n, (k) => sepeteEkle({ slot: o.slot, it: o.it }, k)); else sepeteEkle({ slot: o.slot, it: o.it }, 1);
           }
         };
-        addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
+        addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', iptal, true);
       });
     }
     let mesgul = false;
@@ -340,8 +342,10 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
         if (!g) { ipucuKapat(); g = document.createElement('div'); g.className = 'inv-esya inv-hayalet'; g.innerHTML = iconHtml(x.it, 40); document.body.append(g); }
         g.style.left = ev.clientX - 22 + 'px'; g.style.top = ev.clientY - 22 + 'px';
       };
+      const temizle = () => { removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', iptal, true); };
+      const iptal = () => { temizle(); g?.remove(); };
       const up = (ev) => {
-        removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true);
+        temizle();
         if (!g) return; g.remove();
         const canta = document.elementsFromPoint(ev.clientX, ev.clientY).some((el) => el.closest?.('.inv-yuva, .ko-inv'));
         if (!canta) return;
@@ -351,7 +355,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
         if (!sayilir || hakli(x.it)) return satinAl(1);
         alAdet(ev.clientX, ev.clientY, x, sayilir, (n) => satinAl(n));
       };
-      addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true);
+      addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', iptal, true);
     });
     izg.addEventListener('contextmenu', (e) => {
       e.preventDefault(); const x = ogeAl(e); if (!x) return;
