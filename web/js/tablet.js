@@ -40,7 +40,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
   if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; hover?.(); hover = null; if (state) state.joy = null; }
   // Dokunmatik cihazlarda skill bar ve Z/R kontrolleri tablet modundan bağımsız görünür.
-  if (state && dokunmatik()) { kumandaKur(state); mobilBeceriKur(); }
+  if (state && dokunmatik()) { kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle(); }
   else { kumanda?.(); kumanda = null; mobilBeceriTemizle(); }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
@@ -183,9 +183,23 @@ function kumandaKur(state) {
 }
 
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
-let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null;
+let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilUstObserver = null;
+const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v1', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
+function mobilUstSeritTemizle() {
+  const temizle = () => {
+    const aday = [...document.querySelectorAll('body *')].filter((el) => {
+      if (el.children.length > 4 || el.closest('#ko-mobile-skills, #kohud, #hud')) return false;
+      const t = (el.textContent || '').trim(); if (!/komobilpvp\.com|Knight Online mobil|USKO arayüzü/i.test(t)) return false;
+      const r = el.getBoundingClientRect(); return r.top < 110 && r.height > 12 && r.height < 120 && r.width > innerWidth * .45;
+    }).sort((a,b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
+    const el = aday[0]; if (el) { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-asgard-brand-hidden', '1'); }
+  };
+  temizle();
+  if (!mobilUstObserver) { mobilUstObserver = new MutationObserver(temizle); mobilUstObserver.observe(document.body, { childList:true, subtree:true, characterData:true }); }
+}
 function mobilBeceriTemizle() {
   clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null;
+  mobilBeceriDragCleanup?.(); mobilBeceriDragCleanup = null;
   if (mobilBeceriPageListener) removeEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
   mobilBeceriPageListener = null;
   // Yuvaları dock'a taşımadan önceki ebeveyn ve kardeş sırasına geri koy.
@@ -197,7 +211,7 @@ function mobilBeceriTemizle() {
   mobilBeceri?.remove(); mobilBeceri = null;
   document.querySelectorAll('.ko-hotkey').forEach((el) => el.classList.remove('ko-mobile-hotkey-hidden'));
 }
-function mobilBeceriKur() {
+function mobilBeceriKur(state) {
   if (mobilBeceri?.isConnected) return;
   // KUI/orijinal HUD aynı kısayol yuvalarını birden fazla kapsayıcıda tutabilir.
   // Her numaradan tek gerçek düğüm seçilir; ilk düğüm kisayol.js'in kullandığı global seçiciyle aynı kalır.
@@ -210,14 +224,14 @@ function mobilBeceriKur() {
   const slots = Array.from({ length: 10 }, (_, i) => tekil.get(i + 1));
   if (slots.some((slot) => !slot)) {
     clearTimeout(mobilBeceriTimer);
-    mobilBeceriTimer = setTimeout(mobilBeceriKur, 250);
+    mobilBeceriTimer = setTimeout(() => mobilBeceriKur(state), 250);
     return;
   }
   mobilBeceriTimer = null;
   mobilBeceriRestore = slots.map((slot) => ({ slot, parent: slot.parentNode, next: slot.nextSibling }));
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
   const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
-  pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
+  pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button><span class="ko-mobile-drag-grip" title="Skill barı taşımak için sürükle">⠿</span><button data-lock="1" aria-label="Skill bar kilidini aç/kilitle" title="Skill bar kilidi">🔒</button>';
   const layout = document.createElement('div'); layout.className = 'ko-mobile-layout';
   const side = document.createElement('div'); side.className = 'ko-mobile-side';
   const grid = document.createElement('div'); grid.className = 'ko-mobile-skillgrid';
@@ -227,6 +241,34 @@ function mobilBeceriKur() {
   slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
+   let savedPos = null; try { savedPos = JSON.parse(localStorage.getItem(MOBIL_BAR_POS) || 'null'); } catch {}
+   let locked = true; try { locked = localStorage.getItem(MOBIL_BAR_LOCK) !== '0'; } catch {}
+   const lockBtn = pages.querySelector('[data-lock]');
+   const kilitYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Skill bar kilitli · taşımak için aç' : 'Skill bar kilidi açık · taşımak için sürükle'; dock.classList.toggle('suruklenebilir', !locked); };
+   if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) { dock.style.left = Math.max(4, Math.min(innerWidth - 80, savedPos.x)) + 'px'; dock.style.top = Math.max(4, Math.min(innerHeight - 80, savedPos.y)) + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; }
+   kilitYaz();
+   lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(MOBIL_BAR_LOCK, locked ? '1' : '0'); } catch {} kilitYaz(); });
+   let moveState = null;
+   const dragDown = (e) => {
+     if (locked || e.target.closest('button')) return;
+     e.preventDefault(); e.stopPropagation(); const r = dock.getBoundingClientRect();
+     moveState = { id:e.pointerId, x:e.clientX, y:e.clientY, left:r.left, top:r.top };
+     try { pages.setPointerCapture(e.pointerId); } catch {}
+   };
+   const dragMove = (e) => {
+     if (!moveState || e.pointerId !== moveState.id) return;
+     e.preventDefault(); const r = dock.getBoundingClientRect();
+     const x = Math.max(4, Math.min(innerWidth - r.width - 4, moveState.left + e.clientX - moveState.x));
+     const y = Math.max(4, Math.min(innerHeight - r.height - 4, moveState.top + e.clientY - moveState.y));
+     dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto';
+   };
+   const dragEnd = (e) => {
+     if (!moveState || e.pointerId !== moveState.id) return;
+     moveState = null; const r = dock.getBoundingClientRect();
+     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify({ x:r.left, y:r.top })); } catch {}
+   };
+   pages.addEventListener('pointerdown', dragDown); pages.addEventListener('pointermove', dragMove); pages.addEventListener('pointerup', dragEnd); pages.addEventListener('pointercancel', dragEnd);
+   mobilBeceriDragCleanup = () => { pages.removeEventListener('pointerdown', dragDown); pages.removeEventListener('pointermove', dragMove); pages.removeEventListener('pointerup', dragEnd); pages.removeEventListener('pointercancel', dragEnd); };
   let page = 1;
   const yaz = () => { pages.querySelector('b').textContent = 'F' + page; };
   pages.addEventListener('click', (e) => {
@@ -236,6 +278,7 @@ function mobilBeceriKur() {
   });
   mobilBeceriPageListener = (e) => { page = Math.max(1, Math.min(8, Number(e.detail) || 1)); yaz(); };
   addEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
+   setTimeout(() => state?.kisayol?.ciz?.(), 500);
   // Orijinal çerçeve ve boş yerleşim mobilde görünmez; gerçek slot düğümleri bu panelde çalışmaya devam eder.
   document.querySelectorAll('.ko-hotkey').forEach((el) => { el.classList.add('ko-mobile-hotkey-hidden'); });
   yaz();
