@@ -276,7 +276,12 @@ function applyKO() {
       mm.el.style.setProperty('top', Math.round(t + dy / k) + 'px', 'important');
     };
     hud.miniYerlestir = miniYerlestir;
-    requestAnimationFrame(miniYerlestir); setTimeout(miniYerlestir, 500); addEventListener('resize', () => requestAnimationFrame(miniYerlestir)); setInterval(miniYerlestir, 2000);
+    const miniYerlestirPlanla = () => requestAnimationFrame(miniYerlestir);
+    requestAnimationFrame(miniYerlestir);
+    setTimeout(miniYerlestir, 500);
+    addEventListener('resize', miniYerlestirPlanla, { passive: true });
+    window.visualViewport?.addEventListener('resize', miniYerlestirPlanla, { passive: true });
+    window.visualViewport?.addEventListener('scroll', miniYerlestirPlanla, { passive: true });
     // görev çubuğu + EXP (alt)                                                  re_taskbar_main
     const tb = add('task', 're_taskbar_main', 'ko-task');
     for (const id of ['base_uimenu', 'btn_seed_elmo', 'btn_seed_karu', 'btn_option1', 'btn_option2', 'base_Exp']) tb.show(id, false);
