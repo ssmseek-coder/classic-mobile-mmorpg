@@ -1,38 +1,36 @@
-# Classic Mobile MMORPG — Database v0.1
+# ASGARD — Cloud Development Workspace
 
-This is the first original PostgreSQL database foundation for our mobile-only fantasy MMORPG.
+ASGARD is a browser-based, mobile-friendly MMORPG project. This repository's `asgard-cloud` branch is the isolated cloud workspace. The existing `main` branch is preserved and has not been modified.
 
-## Included
-- `sql/001_schema_and_seed.sql`: creates the `game` schema, core tables, indexes, constraints and small starter data set.
-- Supports accounts, sessions, factions, classes, characters, stats, skills, maps, NPCs, monsters, loot, items, inventory, equipment, quests, clans, parties, market listings, gold ledger and combat event logging.
+## Project status
 
-## Requirements
-- PostgreSQL 15 or newer.
-- A PostgreSQL client or managed PostgreSQL service to execute the SQL.
-- The SQL file creates schema `game`; it does not create a database server or host it online.
+- The ASGARD WebKO source archive has been inspected: 7,668 files, approximately 283 MB uncompressed.
+- The Supabase ASGARD project is active and healthy.
+- The public Storage bucket `zones` currently contains 5,512 objects totaling approximately 1.54 GB.
+- The actual client source has not yet been imported into this repository. The `web/` directory is not yet a deployable game build.
+- Deployment is intentionally manual until the full client and asset routing are verified.
 
-## Run
-Create an empty database first, then run:
+## Architecture
 
-```bash
-psql -d your_database -f sql/001_schema_and_seed.sql
-```
+| Layer | Service | Responsibility |
+|---|---|---|
+| Source control | GitHub | Source history and cloud development |
+| Web client | Cloudflare Pages | Launcher and browser client |
+| Database / API | Supabase | Auth, PostgreSQL and application API |
+| Large game assets | Supabase Storage | Zone, NPC, item and other binary assets |
 
-Or paste the SQL into the query editor of your PostgreSQL hosting provider.
+## Repository layout
 
-## Important architecture rules
-- The mobile client must never connect directly to PostgreSQL.
-- The game server is authoritative for combat, movement validation, item ownership, gold and market transactions.
-- Store password hashes only (Argon2id recommended); never store plaintext passwords.
-- Keep DB credentials and session secrets on the server, never in the app.
-- This is a development schema, not production-hardened. Before launch we still need migrations, backups, monitoring, anti-cheat controls, transaction-safe trading and load testing.
+- `web/` — target location for the browser client
+- `docs/` — architecture, setup and source import notes
+- `.github/workflows/` — controlled deployment workflow
 
-## Scope
-This project is independent and uses original placeholder names and starter content. It does not include Knight Online source code, database dumps, assets or proprietary data.
+## Safety rules
 
-## Current limitations / next development tasks
-1. Add server-enforced account character-slot limits and faction selection rules.
-2. Add transactional functions for item transfer, market purchase and gold updates.
-3. Add respawn state, monster runtime state and player position persistence strategy.
-4. Add PvP/PK records, clan wars, rankings and mail.
-5. Add migration/version tracking and integration tests.
+1. Keep production Cloudflare deployment and Supabase data unchanged while importing and validating source.
+2. Keep privileged credentials out of browser code and Git history.
+3. Keep large binary assets in object storage; do not deploy files exceeding Cloudflare Pages per-file limits.
+4. Verify launcher, login, character creation, zone loading, NPC/item assets and touch controls before production release.
+5. Use the project's existing KO-inspired design decisions as the game rules baseline.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SETUP.md](docs/SETUP.md), and [docs/SOURCE_IMPORT.md](docs/SOURCE_IMPORT.md).
