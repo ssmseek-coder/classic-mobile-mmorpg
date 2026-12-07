@@ -46,7 +46,8 @@ export function initMineGuard({ sb, character, hud, addLine }) {
   }
   // Klavye tuşları tek başına makro/hız cezası oluşturmaz; bu kontroller gerçek işaretçi tıklamalarında sürer.
   addEventListener('pointerdown', (e) => {
-    if (!e.isTrusted || e.target?.id !== 'sahne') return;
+    // Gerçek dokunmatik tap'ler (mobilde aynı hedefe seri saldırı dahil) masaüstü fare makrosu sayılmaz.
+    if (!e.isTrusted || e.pointerType === 'touch' || e.target?.id !== 'sahne') return;
     const n = performance.now(); noktalar.push({ x: e.clientX, y: e.clientY, n }); while (noktalar.length > 26) noktalar.shift();
     if (noktalar.length >= 26 && noktalar.every((p) => p.x === noktalar[0].x && p.y === noktalar[0].y)) {
       const a = aralik(noktalar.map((p) => p.n)), k = cv(a);
