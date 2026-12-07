@@ -2,6 +2,8 @@
 // Gelen mesaj: alıcının ekranına mesaj kutusu düşer (pencere kapalıysa sol altta yanıp sönen "✉ Ad" sekmesi; tıklayınca açılır).
 // Pencere: "_" gizle (sekmeye küçült), "×" kapat (sekme de kalkar). Sunucu: pm_mesaj tablosu (Realtime), pm_gonder / pm_ad.
 
+import { mobilPencereSigdir } from './ko-pencere.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const saat = (t) => { const d = new Date(t || Date.now()); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
@@ -229,7 +231,7 @@ export function initPm({ sb, character, hud }) {
     const k = kisi(id, ad);
     digerleriniGizle(k);
     const el = pencere(k); el.hidden = false;
-    k.okunmamis = 0; sekmeGuncelle(k); yerlestir();
+    k.okunmamis = 0; sekmeGuncelle(k); yerlestir(); mobilPencereSigdir(el, 8);
     await gecmis(k);
     el.querySelector('.pm-yazi')?.focus();
   }
