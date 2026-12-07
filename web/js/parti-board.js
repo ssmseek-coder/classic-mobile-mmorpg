@@ -1,3 +1,4 @@
+import { mobilPencereSigdir } from './ko-pencere.js';
 // KO Party Board (re_partyboard, orijinal istemci dokuları — assets/ui/partiboard): görev çubuğundaki parti düğmesiyle açılır.
 // Parti arayan (Seeking Party) oyuncular listelenir; Register ile kendini kaydedersin (mesaj ≤ 15 harf), Remove Registration ile çıkarsın.
 // Kayıtlı oyuncunun isminin üstünde yeşil "Seeking Party : Level a ~ b" yazar (KO). Sunucu: parti_arayan tablosu, parti_ara_* RPC'leri.
@@ -97,6 +98,7 @@ export function initPartiBoard({ sb, character, hud, state }) {
     }
     M.el.hidden = false; M.el.style.zIndex = 5300;
     M.el.style.left = Math.max(8, innerWidth / 2 - 164) + 'px'; M.el.style.top = Math.max(8, innerHeight / 2 - 103) + 'px';
+    mobilPencereSigdir(M.el);
     if (M.inp) { M.inp.value = benim?.mesaj || 'Seeking_Party'; setTimeout(() => { M.inp.focus(); M.inp.select(); }, 0); }
   }
   // isim üstü yazı: "Seeking Party : Level a ~ b" (yeşil, kalın) — bölgedeki tüm kayıtlılar
@@ -134,6 +136,7 @@ export function initPartiBoard({ sb, character, hud, state }) {
         await yukle().catch(() => {});
         L.el.style.left = Math.max(8, innerWidth / 2 - 390) + 'px'; L.el.style.top = Math.max(8, (innerHeight - 568) / 2) + 'px'; L.el.style.zIndex = 5200;
         L.el.hidden = false;
+        mobilPencereSigdir(L.el);
       } else yukle();
       return true;
     },
