@@ -229,13 +229,17 @@ export function initPazar({ sb, character, state, hud }) {
         hayalet.style.left = e2.clientX - 20 + 'px'; hayalet.style.top = e2.clientY - 20 + 'px';
         const h = yuvaAlti(e2.clientX, e2.clientY); L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); if (h != null) L.get('at' + h)?.classList.add('pz-hedef');
       };
+      const temizle = () => { removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true); removeEventListener('pointercancel', iptal, true); };
+      const iptal = () => { temizle(); hayalet?.remove(); surukle = null; L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); };
+      const temizle = () => { removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true); removeEventListener('pointercancel', iptal, true); };
+      const iptal = () => { temizle(); hayalet?.remove(); surukle = null; a.style.opacity = ''; L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef')); };
       const birak = (e2) => {
-        removeEventListener('pointermove', hareket, true); removeEventListener('pointerup', birak, true);
+        temizle();
         L.el.querySelectorAll('.pz-hedef').forEach((x) => x.classList.remove('pz-hedef'));
         if (!hayalet) return; hayalet.remove(); surukle = null; a._suruklendi = true; setTimeout(() => { a._suruklendi = false; }, 50);
         const h = yuvaAlti(e2.clientX, e2.clientY); if (h != null) ekle(slot, h);
       };
-      addEventListener('pointermove', hareket, true); addEventListener('pointerup', birak, true);
+      addEventListener('pointermove', hareket, true); addEventListener('pointerup', birak, true); addEventListener('pointercancel', iptal, true);
     }
     // (4.11) pazar yuvaları arasında sürükle-bırak: oyuncu eşyanın yerini kendisi seçer (dolu yuvaya bırakınca yer değiştirir);
     //   pencerenin dışına / alttaki çantaya bırakılırsa pazardan çıkar
@@ -256,7 +260,7 @@ export function initPazar({ sb, character, state, hud }) {
         const icinde = document.elementsFromPoint(e2.clientX, e2.clientY).some((el) => L.el.contains(el) && el !== L.el && /^a\d+$/.test(el.closest?.('[data-id]')?.dataset.id || ''));
         if (icinde || !L.el.contains(document.elementFromPoint(e2.clientX, e2.clientY))) { kur.sec.delete(i); ciz(); }   // çantaya ya da pencere dışına: pazardan çıkar
       };
-      addEventListener('pointermove', hareket, true); addEventListener('pointerup', birak, true);
+      addEventListener('pointermove', hareket, true); addEventListener('pointerup', birak, true); addEventListener('pointercancel', iptal, true);
     }
     // ana çanta penceresinden (I) sürüklenen eşya da pazar yuvasına bırakılabilir (envanter.js 'ko-esya-birak')
     L.el.addEventListener('ko-esya-birak', (ev) => { const d = ev.detail || {}; if (!(d.slot >= 14 && d.slot <= 41)) return; const y2 = ev.target.closest?.('[data-id^="at"]'); ekle(d.slot, y2 ? Number(y2.dataset.id.slice(2)) : null); });
