@@ -4,6 +4,11 @@
 //  - <html class="ko-tablet">: büyük dokunma hedefleri, sayfa yakınlaştırma / kaydırma kapalı (client.css)
 const ANAHTAR = 'ko-gm-tablet';
 export const tabletAcik = () => { try { return localStorage.getItem(ANAHTAR) === '1'; } catch { return false; } };
+// Telefon ve tabletlerde otomatik dokunmatik arayüz tespiti (GM ayarından bağımsız).
+export const dokunmatik = () => {
+  try { return (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && matchMedia('(pointer: coarse)').matches; }
+  catch { return navigator.maxTouchPoints > 0 || 'ontouchstart' in window; }
+};
 let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
 
 function tus(code, key) {
@@ -23,13 +28,13 @@ export function tamEkranDegis() {
   } catch {}
 }
 
-// state verilmezse (lobi / sunucu listesi) yalnız görünüm sınıfı; oyunda (GM) düğme şeridi ve iki parmak kamera jesti de kurulur
-export function tabletUygula({ state, acik = tabletAcik() } = {}) {
+// Dokunmatik kontroller tüm oyuncularda; GM düğme şeridi yalnız GM karakterinde görünür.
+export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost } = {}) {
   try { localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch {}
   document.documentElement.classList.toggle('ko-tablet', acik);
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { seritKur(state); jestKur(state); kumandaKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
+  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
 
