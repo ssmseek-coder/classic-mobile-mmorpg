@@ -329,7 +329,7 @@ function etiketBasIzle(tag, api) {
   u.izY = u.tabanY + Math.max(-1.6, Math.min(2.5, kay)); tag.position.y = u.izY;
 }
 function updateLabels() {
-  const W = innerWidth, H = innerHeight;
+  const rect = canvas.getBoundingClientRect(), W = rect.width, H = rect.height, L = rect.left, T = rect.top;
   for (const o of labels) {
     const el = o.userData.el;
     if (!o.parent && !o.userData.keep) { _etiketRO?.unobserve(el); el.remove(); labels.delete(o); continue; }
@@ -339,8 +339,8 @@ function updateLabels() {
     if (_lp.z > 1 || _lp.x < -1.2 || _lp.x > 1.2 || _lp.y < -1.2) { if (el._gz !== 1) { el.style.display = 'none'; el._gz = 1; } continue; }
     if (el._gz !== 0) { el.style.display = ''; el._gz = 0; if (_etiketRO && !el._ro) { el._ro = 1; _etiketRO.observe(el); } }
     if (el._h == null || !_etiketRO) el._h = el.offsetHeight;
-    const x = Math.round((_lp.x + 1) / 2 * W);
-    const y = o.userData.altYazi ? Math.round((1 - _lp.y) / 2 * H) : Math.max(el._h + 4, Math.round((1 - _lp.y) / 2 * H) - o.userData.dy);
+    const x = Math.round(L + (_lp.x + 1) / 2 * W);
+    const y = o.userData.altYazi ? Math.round(T + (1 - _lp.y) / 2 * H) : Math.max(T + el._h + 4, Math.round(T + (1 - _lp.y) / 2 * H) - o.userData.dy);
     if (el._x !== x || el._y !== y) { el._x = x; el._y = y; el.style.transform = `translate(${x}px, ${y}px) ${el._npcBalon ??= el.classList.contains('balon-npc') ? 'translate(-18px, -100%)' : el.classList.contains('alt-yazi') ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'}`; }
     const zi = 1000 - Math.round(_lp.z * 1000);
     if (el._z !== zi) { el._z = zi; el.style.zIndex = String(zi); }
@@ -625,14 +625,15 @@ const camLocal = new THREE.Vector3();
 const _pv = new THREE.Vector3();
 // (4.11) kendi karakterimin adının biraz üstü (ekran px): süzülen yetenek simgeleri buradan başlar (secenek-etki.js)
 const _bev = new THREE.Vector3();
-window.__koBenEkran = () => { if (!player.visible) return null; player.getWorldPosition(_bev); _bev.y += 2.75; _bev.project(camera); if (_bev.z > 1) return null; return { x: (_bev.x + 1) / 2 * innerWidth, y: (1 - _bev.y) / 2 * innerHeight }; };
+window.__koBenEkran = () => { if (!player.visible) return null; player.getWorldPosition(_bev); _bev.y += 2.75; _bev.project(camera); if (_bev.z > 1) return null; const r = canvas.getBoundingClientRect(); return { x: r.left + (_bev.x + 1) / 2 * r.width, y: r.top + (1 - _bev.y) / 2 * r.height }; };
 function pickRemote(e) {
+  const rect = canvas.getBoundingClientRect();
   let best = null, bd = 45;
   for (const [id, r] of remotes) {
     if (!r.obj.visible) continue;
     for (const h of [0.5, 1.1, 1.7]) {
       r.obj.getWorldPosition(_pv); _pv.y += h; _pv.project(camera); if (_pv.z > 1) continue;
-      const d = Math.hypot((_pv.x + 1) / 2 * innerWidth - e.clientX, (1 - _pv.y) / 2 * innerHeight - e.clientY);
+      const d = Math.hypot(rect.left + (_pv.x + 1) / 2 * rect.width - e.clientX, rect.top + (1 - _pv.y) / 2 * rect.height - e.clientY);
       if (d < bd) { bd = d; best = { id, r }; }
     }
   }
