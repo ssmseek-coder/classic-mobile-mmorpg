@@ -74,8 +74,17 @@ function jestKur(state) {
   const indir = (e) => {
     if (e.pointerType !== 'touch') return;
     e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
-    if (!J && joyApi && (!P.size || mod === 'kamera') && e.clientX < innerWidth * 0.4) {   // sol bölüm: joystick dokunulan yerde belirir (sağ elle kamera aynı anda çevrilebilir)
-      J = { id: e.pointerId, x0: e.clientX, y0: e.clientY, oyna: false }; joyApi.bas(e.clientX, e.clientY); return;
+    // İlk parmak joystick'teyken ikinci parmak gelirse iki parmağı kamera jestine yükselt.
+    // Böylece parmakların ekrana geliş sırası pinch/zoom davranışını bozmaz.
+    if (J && e.pointerId !== J.id) {
+      const j = J; J = null; joyApi?.birak(); uzunIptal();
+      P.set(j.id, { x: j.x, y: j.y, x0: j.x0, y0: j.y0, lx: j.x, ly: j.y });
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
+      mod = 'iki'; onceki = ozet(); return;
+    }
+    if (!J && joyApi && !P.size && e.clientX < innerWidth * 0.4) {   // ilk parmak sol bölümdeyse joystick
+      J = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, oyna: false };
+      joyApi.bas(e.clientX, e.clientY); return;
     }
     P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
     if (P.size === 1) {
@@ -85,7 +94,11 @@ function jestKur(state) {
     } else { uzunIptal(); mod = 'iki'; onceki = ozet(); }
   };
   const oynat = (e) => {
-    if (J && e.pointerId === J.id) { e.stopImmediatePropagation(); e.preventDefault(); if (!J.oyna && Math.hypot(e.clientX - J.x0, e.clientY - J.y0) > 8) J.oyna = true; if (J.oyna) joyApi?.it(e.clientX, e.clientY); return; }
+    if (J && e.pointerId === J.id) {
+      e.stopImmediatePropagation(); e.preventDefault(); J.x = e.clientX; J.y = e.clientY;
+      if (!J.oyna && Math.hypot(e.clientX - J.x0, e.clientY - J.y0) > 8) J.oyna = true;
+      if (J.oyna) joyApi?.it(e.clientX, e.clientY); return;
+    }
     const p = P.get(e.pointerId); if (!p) return;
     e.stopImmediatePropagation(); e.preventDefault();
     p.x = e.clientX; p.y = e.clientY;
