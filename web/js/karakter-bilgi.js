@@ -30,9 +30,23 @@ export async function karakterBilgiAc({ sb, character, hud, hedef }) {
     L.text('str_friend', ''); L.text('str_guild', '');
     // klan ladder sırası kalkanı: ilk dört sıra dışındakiler varsayılan kalkan (img_background_4)
     L.text('rank', '');
-    const x = Math.max(8, Math.round((innerWidth - 604) / 2)), y = Math.max(8, Math.round((innerHeight - 694) / 2));
-    L.el.style.left = x + 'px'; L.el.style.top = y + 'px';
+    // Mobilde orijinal KO yerleşimini koru; yalnızca görünür alan daralırsa pencereyi orantılı küçült.
+    L.el.style.transformOrigin = 'top left';
   }
+  const yerlestir = () => {
+    if (!L || L.el.hidden) return;
+    const vv = window.visualViewport;
+    const vw = Math.max(240, vv?.width || innerWidth), vh = Math.max(220, vv?.height || innerHeight);
+    const olcekOnce = L.el.style.transform;
+    L.el.style.transform = 'none';
+    const r = L.el.getBoundingClientRect();
+    const oran = Math.min(1, (vw - 16) / Math.max(1, r.width), (vh - 24) / Math.max(1, r.height));
+    L.el.style.transform = oran < 1 ? `scale(${Math.max(.55, oran)})` : '';
+    const w = r.width * Math.min(1, Math.max(.55, oran)), h = r.height * Math.min(1, Math.max(.55, oran));
+    const sol = Math.max(8, Math.round(((vv?.offsetLeft || 0) + vw - w) / 2));
+    const ust = Math.max(8, Math.round(((vv?.offsetTop || 0) + vh - h) / 2));
+    L.el.style.left = sol + 'px'; L.el.style.top = ust + 'px';
+  };
   const dusman = Number(d.nation) !== Number(character.nation);
   L.text('str_name', d.name || '');
   for (const e of L.all('str_name')) e.style.setProperty('color', dusman ? '#ff5a5a' : '#f5d985', 'important');
