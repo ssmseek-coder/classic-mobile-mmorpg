@@ -197,7 +197,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   let drag = null, sessiz = 0;
   // (7.11) dokunmatik (tablet): bir dokunuş → eşya bilgi penceresi (yeniden dokununca kapanır), basılı tutup sürükleme → taşıma,
   //   kıpırdamadan basılı tutma (0,55 sn) → sağ tık (kuşan / çıkar / kullan)
-  let dokun = null, uzunT = 0;
+  let dokun = null, uzunT = 0, sonCiftDokunma = null, ciftIslemZamani = 0;
   function onDown(ev) {
     const it = ev.target.closest?.('.inv-esya');
     if (ev.pointerType === 'touch' && !it && tip?.isConnected && !ev.target.closest?.('.ko-ipucu')) hideTip();   // boş yere dokununca bilgi kapanır
@@ -222,9 +222,18 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   }
   const moveGhost = (ev) => { if (!drag) return; drag.moved = true; drag.ghost.style.left = ev.clientX - 22 + 'px'; drag.ghost.style.top = ev.clientY - 22 + 'px'; };
   async function onUp(ev) {
-    if (dokun && ev.pointerId === dokun.id) {   // dokunuş (sürüklenmedi): bilgi penceresi aç / kapat
+    if (dokun && ev.pointerId === dokun.id) {   // dokunuş: çift dokunma kuşanır/kullanır; tek dokunuş bilgi penceresini açar
       const d = dokun; dokun = null; clearTimeout(uzunT);
-      if (d.acik) hideTip(); else if (d.el.isConnected) showTip(d.slot, { clientX: d.x + 24, clientY: d.y });
+      const now = performance.now();
+      const cift = sonCiftDokunma && sonCiftDokunma.slot === d.slot && now - sonCiftDokunma.t < 420
+        && Math.hypot(d.x - sonCiftDokunma.x, d.y - sonCiftDokunma.y) < 32;
+      if (cift && d.el.isConnected) {
+        sonCiftDokunma = null; ciftIslemZamani = now; hideTip();
+        d.el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: d.x, clientY: d.y, button: 2 }));
+      } else {
+        sonCiftDokunma = { slot: d.slot, x: d.x, y: d.y, t: now };
+        if (d.acik) hideTip(); else if (d.el.isConnected) showTip(d.slot, { clientX: d.x + 24, clientY: d.y });
+      }
       ev.stopPropagation(); return;
     }
     if (!drag) return;
@@ -344,6 +353,14 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       return true;
     } finally { bekleyen.delete(slot); }
   }
+  // Masaüstünde çift tık, iPad'de aynı yuvaya kısa aralıkla çift dokunma: mevcut KO sağ-tık kuşan/kullan kurallarını çalıştırır.
+  addEventListener('dblclick', (ev) => {
+    const el = ev.target.closest?.('.inv-esya');
+    if (!el || !hud.invOpen) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (performance.now() - ciftIslemZamani < 650) return; // dokunmatik çift dokunmanın tarayıcı dblclick yankısı
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY, button: 2 }));
+  }, true);
   // KO: sağ tık → kuşanılı eşyayı çantaya çıkar, çantadaki eşyayı uygun yuvaya kuşan
   const YUVA = { 0: [6, 8], 1: [6], 2: [8], 3: [6, 8], 4: [8, 6], 5: [4], 6: [10], 7: [1], 8: [12], 9: [13], 10: [0, 2], 11: [3], 12: [9, 11], 13: [5], 14: [7], 20: [5],
     107: [42], 105: [43], 106: [44], 108: [45], 109: [46], 110: [47], 111: [48], 112: [49], 100: [50, 51], 113: [91], 114: [92], 25: [52, 53, 78] };
