@@ -1,6 +1,6 @@
 // Seçenekler penceresi (O / görev çubuğu → Seçenekler). Ayarlar tarayıcıda saklanır (localStorage "ko-ayar").
 import { MODES } from './post.js';
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { KO_VARSAYILAN } from './secenek-ko.js';
 
 export const DEFAULTS = {
@@ -203,7 +203,7 @@ export function initSettings(ctx) {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.code === 'Escape' && !el.hidden) { el.hidden = true; e.stopImmediatePropagation(); }
   }, true);
-  const ac = () => { el.hidden = false; koWindow(el); toFront(el); el.style.zIndex = Math.max(Number(el.style.zIndex) || 0, 4100); };
+  const ac = () => { el.hidden = false; koWindow(el); toFront(el); mobilPencereSigdir(el); el.style.zIndex = Math.max(Number(el.style.zIndex) || 0, 4100); };
   const eskiAc = ac;
   const koAc = (gecis) => koPencere().then((p) => { if (!p) { if (gecis) { if (el.hidden) eskiAc(); else el.hidden = true; } else eskiAc(); return; } if (gecis) p.toggle(); else p.ac(); });
   // KO: görev menüsü (Q / sol alttaki Seed simgesi) aynı pencerenin Mission sekmesi
