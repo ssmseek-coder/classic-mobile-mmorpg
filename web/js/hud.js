@@ -593,7 +593,10 @@ function applyKO() {
     KO = L;
     const mobilPencereleriYenile = () => {
       layout();
-      for (const k of ['inv', 'skill']) if (KO?.[k] && !KO[k].el.hidden) mobilYanPencereSigdir(KO[k]);
+      const inv = KO?.inv && !KO.inv.el.hidden ? KO.inv : null;
+      const skill = KO?.skill && !KO.skill.el.hidden ? KO.skill : null;
+      if (inv) { yanaYasla(inv, 'sag', true); mobilYanPencereSigdir(inv); }
+      if (skill) { yanaYasla(skill, 'sag', true, inv); mobilYanPencereSigdir(skill); }
       for (const k of ['state', 'klan', 'basarim', 'arkadas', 'unvan', 'achieve']) if (KO?.[k] && !KO[k].el.hidden) mobilBilgiPenceresiSigdir(KO[k]);
     };
     layout();
