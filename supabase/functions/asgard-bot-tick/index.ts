@@ -84,6 +84,17 @@ Deno.serve(async (req) => {
   let published = 0;
   for (const [topic, group] of grouped) {
     const channel = sb.channel(`bolge:${topic}`, { config: { broadcast: { self: false } } });
+    // Late joiners request missing metadata through the existing "kim" handshake.
+    channel.on("broadcast", { event: "kim" }, ({ payload }) => {
+      const requested = group.find((bot) => bot.id === String(payload?.h || ""));
+      if (!requested) return;
+      const m = {
+        name: requested.name, nation: requested.nation, race: requested.race,
+        face: requested.face, hair: requested.hair, sr: requested.sr,
+        cls: requested.cls, level: requested.level, gear: requested.gear || [], bot: 1,
+      };
+      void channel.send({ type: "broadcast", event: "meta", payload: { id: requested.id, m, ilk: 0 } });
+    });
     const subscribed = await new Promise<boolean>((resolve) => {
       const timeout = setTimeout(() => resolve(false), 8000);
       channel.subscribe((status) => {
