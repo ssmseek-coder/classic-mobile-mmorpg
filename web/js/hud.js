@@ -8,7 +8,6 @@ import { sesUi } from './ses.js';
 import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI } from './kui.js';
 import { enMesaj, trYedek } from './sunucu-mesaj.js';
 const MARKUP = `<div id="hud" hidden>
-  <div id="ko-brand-header"><div class="ko-brand-left"><b>MORADON</b><span>Knight Online mobil · USKO arayüzü · Lv <i id="ko-brand-level">—</i></span></div><div class="ko-brand-right">KNIGHT ONLINE MOBİL · komobilpvp.com</div></div>
   <div id="durum" class="ko-hud">
     <div class="durum-ust"><span id="d-ad"></span><span id="d-sv"></span></div>
     <div class="bar can"><i></i><span></span></div>
@@ -1349,7 +1348,7 @@ export const hud = {
       if (!KO.inv?.el.hidden) fillInv();
     }
     if (s.name != null) $('d-ad').textContent = s.name;
-    if (s.level != null) { $('d-sv').textContent = 'Sv. ' + s.level; const brandLv = $('ko-brand-level'); if (brandLv) brandLv.textContent = String(s.level); }
+    if (s.level != null) $('d-sv').textContent = 'Sv. ' + s.level;
     setBar(document.querySelector('#durum .can'), s.hp, s.max_hp);
     setBar(document.querySelector('#durum .mana'), s.mp, s.max_mp);
     if (s.expNext) {
