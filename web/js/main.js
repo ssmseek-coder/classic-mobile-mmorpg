@@ -1865,6 +1865,11 @@ async function startMultiplayer({ sb, character }) {
     onBoyut: (id, v, ben) => state.boyutAyarla?.(id, v, ben),
     onMob: (l) => state.combat?.mobUzak?.(l),   // GM /dc → oturum hemen yoklanır (karar sunucuda)
   });
+  // Yalnız GM tarafından açıkça etkinleştirilen Moradon bot demosu (?botdemo=1..10).
+  if (state.ghost && ZONE === 'moradon' && Number(new URLSearchParams(location.search).get('botdemo') || 0) > 0) {
+    import('./bot-demo.js').then(({ initBotDemo }) => { state.botDemo = initBotDemo({ state, character, zone: ZONE, player }); })
+      .catch((e) => console.warn('bot demo', e));
+  }
   // KO klan sistemi (klan penceresi, [Knight Clerk], davet, klan sohbeti, isim altında klan adı)
   // KO Power-Up Store (sol alttaki mağaza düğmesi)
   if (BOOT?.sb && BOOT?.character) hud.onMagaza = () => import('./pus.js').then(({ pusAc }) => pusAc({ sb: BOOT.sb, character: BOOT.character, hud, state, gm: !!state.ghost })).catch((e) => console.warn('mağaza', e));
