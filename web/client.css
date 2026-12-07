@@ -205,7 +205,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; col
 #hud.ko-orijinal #bildirim { top: 18%; }
 @media (max-width: 1120px) { .ko-hotkey { left: auto !important; right: 0; bottom: 36px; } }
 @media (max-width: 900px) { #kohud { zoom: .8; } }
-@media (max-width: 640px) { #kohud { zoom: .6; } .ko-chat { display: none; } }
+@media (max-width: 640px) {
+  #kohud { zoom: .6; }
+  /* Sohbet mobilde kapatılmaz; KO chat penceresi dokunmatik erişilebilir kalır. */
+  .ko-chat { display: block !important; left: max(4px, env(safe-area-inset-left)) !important; bottom: calc(42px + env(safe-area-inset-bottom)) !important; }
+}
 /* Orijinal KO çerçeve ve düğme kaplaması (assets/ui/frame.png, btn0-2.png — co_dead ve co_characterselect'ten) */
 #lobi .ko-panel, #hud .ko-panel, .ko-modal .ko-panel { border: 14px solid transparent; border-image: url(assets/ui/frame.png?v=mvslm2zq) 14 fill stretch; background: none; border-radius: 0; box-shadow: 0 8px 26px rgba(0,0,0,.55); }
 #lobi .ko-btn, #hud .ko-btn, .ko-modal .ko-btn { background: url(assets/ui/btn0.png?v=mvslm2zq) center / 100% 100% no-repeat; border: 0; border-radius: 0; color: #2b1d08; font: 700 13px Arial, sans-serif; text-shadow: 0 1px 0 rgba(255,255,255,.35); min-height: 32px; padding: 0 18px; box-shadow: none; }
@@ -5606,6 +5610,33 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
   }
   #sohbet-mesajlar { max-height: min(22vh, 132px); font-size: 12px; }
   #sohbet-giris { min-height: 34px; font-size: 14px; }
+}
+/* Dokunmatik pencereler: metin alanları ve kaydırılabilir listeler mobilde kullanılabilir. */
+@media (max-width: 900px) {
+  #kohud .ko-pencere, #kohud .ko-inv, #kohud .ko-skill, #kohud .ko-depo,
+  #kohud .ko-pazar, #kohud .ko-tic, #kohud .ko-karakter {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    box-sizing: border-box;
+  }
+  #kohud button, #kohud [role="button"], #kohud .kui-btn,
+  #hud button, #hud .ko-btn {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  #kohud input, #kohud textarea, #hud input, #hud textarea {
+    font-size: max(14px, 1em);
+    touch-action: manipulation;
+  }
+  #kohud .kui-sc, #kohud .kui-liste, #kohud .ko-liste,
+  #hud .kui-sc, #hud .kui-liste {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+@media (max-width: 640px) {
+  .ko-chat { max-width: min(44vw, 300px); }
+  .ko-chat-re { max-width: min(44vw, 300px); }
 }
 @media (max-height: 430px) and (orientation: landscape) {
   #ko-mobile-skills .ko-mobile-skillgrid {
