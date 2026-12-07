@@ -70,25 +70,32 @@ function jestKur(state) {
   if (jest) return;
   const cv = document.getElementById('sahne'); if (!cv) return;
   const P = new Map(); let onceki = null, uzun = null, mod = null, sonTik = null, sonDokunus = 0;
-  let J = null;   // joystick parmağı (ekranın sol %40'ı): { id, x0, y0, oyna }
+  let J = null;   // joystick parmağı; kamera parmağından bağımsız tutulur
   const ozet = () => { const [a, b] = [...P.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   const uzunIptal = () => { clearTimeout(uzun); uzun = null; };
+  const yakala = (e) => { try { cv.setPointerCapture(e.pointerId); } catch {} };
   const tikla = (button, x, y, pointerId = -1) => state.mobileInput?.click(x, y, button, pointerId);
   const indir = (e) => {
     if (e.pointerType !== 'touch') return;
     e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
-    // İlk parmak joystick'teyken ikinci parmak gelirse iki parmağı kamera jestine yükselt.
-    // Böylece parmakların ekrana geliş sırası pinch/zoom davranışını bozmaz.
+    // Sol başparmak joystick'i kullanırken sağ parmak bağımsız kamera kontrolü yapar.
+    // Joystick parmağını kamera jestine dönüştürme; aksi halde hareket kesilir.
     if (J && e.pointerId !== J.id) {
-      const j = J; J = null; joyApi?.birak(); uzunIptal();
-      P.set(j.id, { x: j.x, y: j.y, x0: j.x0, y0: j.y0, lx: j.x, ly: j.y });
+      yakala(e);
       P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
-      mod = 'iki'; onceki = ozet(); return;
+      if (P.size >= 2) { uzunIptal(); mod = 'iki'; onceki = ozet(); }
+      else {
+        mod = null; uzunIptal();
+        const id = e.pointerId, x = e.clientX, y = e.clientY;
+        uzun = setTimeout(() => { uzun = null; if (P.size === 1 && P.has(id) && !mod) { mod = 'sag'; tikla(2, x, y, id); } }, 550);
+      }
+      return;
     }
-    if (!J && joyApi && !P.size && e.clientX < innerWidth * 0.4) {   // ilk parmak sol bölümdeyse joystick
+    if (!J && joyApi && !P.size && e.clientX < innerWidth * 0.4) {
       J = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, oyna: false };
-      joyApi.bas(e.clientX, e.clientY); return;
+      yakala(e); joyApi.bas(e.clientX, e.clientY); return;
     }
+    yakala(e);
     P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
     if (P.size === 1) {
       mod = null; uzunIptal();
@@ -100,7 +107,8 @@ function jestKur(state) {
     if (J && e.pointerId === J.id) {
       e.stopImmediatePropagation(); e.preventDefault(); J.x = e.clientX; J.y = e.clientY;
       if (!J.oyna && Math.hypot(e.clientX - J.x0, e.clientY - J.y0) > 8) J.oyna = true;
-      if (J.oyna) joyApi?.it(e.clientX, e.clientY); return;
+      if (J.oyna) joyApi?.it(e.clientX, e.clientY);
+      return;
     }
     const p = P.get(e.pointerId); if (!p) return;
     e.stopImmediatePropagation(); e.preventDefault();
@@ -113,24 +121,24 @@ function jestKur(state) {
       onceki = s; return;
     }
     if (!mod && Math.hypot(p.x - p.x0, p.y - p.y0) > 10) { mod = 'kamera'; uzunIptal(); }
-    if (mod === 'kamera') {   // tek parmak: kamera hem yatayda hem dikeyde (fare sağ tuş sürüklemesi gibi, biraz daha hızlı)
+    if (mod === 'kamera') {
       state.camYaw += (p.x - p.lx) * 0.0065;
       state.camPitch = Math.max(0.05, Math.min(1.4, state.camPitch + (p.y - p.ly) * 0.0045));
     }
     p.lx = p.x; p.ly = p.y;
   };
   const kaldir = (e) => {
-    if (J && e.pointerId === J.id) {   // joystick parmağı kalktı: gizlenir; kıpırdamadıysa dokunuş (tıklama) sayılır
+    if (J && e.pointerId === J.id) {
       e.stopImmediatePropagation(); const j = J; J = null; joyApi?.birak();
       if (!j.oyna && e.type === 'pointerup') tikla(0, j.x0, j.y0, e.pointerId);
       return;
     }
     const p = P.get(e.pointerId); if (!p) return;
     e.stopImmediatePropagation(); P.delete(e.pointerId);
-    if (P.size === 1) { onceki = null; const q = [...P.values()][0]; q.lx = q.x; q.ly = q.y; return; }   // ikinci parmak kalktı: kalan parmak kamerayı çevirir
+    if (P.size === 1) { onceki = null; const q = [...P.values()][0]; q.lx = q.x; q.ly = q.y; mod = null; return; }
     if (P.size) return;
     uzunIptal(); onceki = null;
-    if (mod === null && e.type === 'pointerup') {   // dokunuş
+    if (mod === null && e.type === 'pointerup') {
       const t = performance.now(), cift = sonTik && t - sonTik.t < 380 && Math.hypot(p.x0 - sonTik.x, p.y0 - sonTik.y) < 32;
       tikla(0, p.x0, p.y0, e.pointerId);
       if (cift) { cv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: p.x0, clientY: p.y0, button: 0, detail: 2 })); sonTik = null; }
@@ -138,12 +146,11 @@ function jestKur(state) {
     }
     mod = null;
   };
-  const dbl = (e) => { if (e.isTrusted && performance.now() - sonDokunus < 800) e.stopImmediatePropagation(); };   // tarayıcının dokunuştan ürettiği çift tık: kendi çift dokunuşumuz yeter
-  const ac = [['pointerdown', indir], ['pointermove', oynat], ['pointerup', kaldir], ['pointercancel', kaldir], ['dblclick', dbl]];
+  const dbl = (e) => { if (e.isTrusted && performance.now() - sonDokunus < 800) e.stopImmediatePropagation(); };
+  const ac = [['pointerdown', indir], ['pointermove', oynat], ['pointerup', kaldir], ['pointercancel', kaldir], ['lostpointercapture', kaldir], ['dblclick', dbl]];
   for (const [t, f] of ac) cv.addEventListener(t, f, true);
   jest = () => { uzunIptal(); J = null; joyApi?.birak(); for (const [t, f] of ac) cv.removeEventListener(t, f, true); };
 }
-
 // (7.11) sol altta joystick (kameraya göre yön: yukarı = kameradan ileri; main.js state.joy), sağ altta Z (en yakın hedef) ve R (vuruş)
 function kumandaKur(state) {
   if (kumanda) return;
