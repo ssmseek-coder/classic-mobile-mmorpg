@@ -96,9 +96,8 @@ def main() -> int:
 
         backup = None
         if output.exists():
-            backup = output.with_name(output.name + ".before-import")
-            if backup.exists():
-                raise RuntimeError(f"Backup path already exists: {backup}")
+            backup_parent = Path(tempfile.mkdtemp(prefix="asgard-web-backup-"))
+            backup = backup_parent / output.name
             output.rename(backup)
         temp.rename(output)
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
