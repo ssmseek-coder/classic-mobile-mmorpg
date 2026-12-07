@@ -8,6 +8,7 @@ import { sesUi } from './ses.js';
 import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI } from './kui.js';
 import { enMesaj, trYedek } from './sunucu-mesaj.js';
 const MARKUP = `<div id="hud" hidden>
+  <div id="ko-brand-header"><div class="ko-brand-left"><b>MORADON</b><span>Knight Online mobil · USKO arayüzü · Lv <i id="ko-brand-level">—</i></span></div><div class="ko-brand-right">KNIGHT ONLINE MOBİL · komobilpvp.com</div></div>
   <div id="durum" class="ko-hud">
     <div class="durum-ust"><span id="d-ad"></span><span id="d-sv"></span></div>
     <div class="bar can"><i></i><span></span></div>
