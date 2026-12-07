@@ -44,7 +44,7 @@ export function initMineGuard({ sb, character, hud, addLine }) {
       if (m > 40 && m < 4000 && k < 0.035) { bildir('makro', { tus: anahtar, ort_ms: Math.round(m), cv: +k.toFixed(4), ornek: a.length }); z.length = 0; }
     }
   }
-  addEventListener('keydown', (e) => { if (!e.isTrusted || e.repeat) return; if (/^(INPUT|TEXTAREA)$/.test(e.target?.tagName)) return; eylem('t:' + e.code, performance.now()); }, true);
+  // Klavye tuşları tek başına makro/hız cezası oluşturmaz; bu kontroller gerçek işaretçi tıklamalarında sürer.
   addEventListener('pointerdown', (e) => {
     if (!e.isTrusted || e.target?.id !== 'sahne') return;
     const n = performance.now(); noktalar.push({ x: e.clientX, y: e.clientY, n }); while (noktalar.length > 26) noktalar.shift();
