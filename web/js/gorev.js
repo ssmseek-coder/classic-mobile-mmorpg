@@ -2,6 +2,7 @@
 // NPC görev menüsü (KO re_npcmenu) ve ekranın sağında, mini haritanın altında sabit görev takip penceresi.
 // Sunucu: quest_defs / char_quests; gorev_listem, gorev_al, gorev_birak, gorev_teslim; öldürme sayacı _mob_hit içinde (_gorev_oldur).
 import { npcMenuAc, npcMenuKapat, portre } from './npc-menu.js';
+import { mobilPencereSigdir } from './ko-pencere.js';
 import { hasLayout, buildLayout, draggable, ekUI } from './kui.js';
 import { bindScroll } from './hud.js';
 import { iconHtml, fromDb, tooltipHtml } from './esya.js';
@@ -222,7 +223,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     for (let i = 0; i < 10; i++) { IP.show('group_' + i, i < satir.length); IP.text('txt_msg_' + i, satir[i] || ''); }
     const alt = IP.get('group_base'); if (alt) alt.style.top = (48 + satir.length * 20) + 'px';
     IP.el.style.height = (48 + satir.length * 20 + 18) + 'px';
-    IP.el.hidden = false; IP.el.classList.remove('gi-son'); void IP.el.offsetWidth; IP.el.classList.add('gi-acik');
+    IP.el.hidden = false; mobilPencereSigdir(IP.el); IP.el.classList.remove('gi-son'); void IP.el.offsetWidth; IP.el.classList.add('gi-acik');
     clearTimeout(ipT); ipT = setTimeout(() => { IP.el.classList.add('gi-son'); setTimeout(() => { if (IP.el.classList.contains('gi-son')) { IP.el.hidden = true; IP.el.classList.remove('gi-acik', 'gi-son'); } }, 400); }, 3000);
   }
   /** _mob_hit sonucundaki 'gorev' dizisi: [{id, sayac}] */
@@ -421,7 +422,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     // ipucu + seçmeli ödül
     ipucuBagla(L.el);
     L.el.querySelectorAll('.gv-secmeli').forEach((e) => (e.onclick = (ev) => { ev.stopPropagation(); secim = Number(e.dataset.i) || 0; gorevGoster(q, { model, mod, geri }); }));
-    L.el.hidden = false; L.el.style.zIndex = 60; gvOrtala();
+    L.el.hidden = false; L.el.style.zIndex = 60; gvOrtala(); mobilPencereSigdir(L.el);
     // NPC'nin modeli: menüden açıldıysa bilinir; görev listesinden (kız simgesi / takip penceresi) açılınca NPC yerleşiminden bulunur
     let npcModel = model || NPC_MODEL[q.npc];
     if (!npcModel && q.npc) {
@@ -575,7 +576,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     const L = shKur(); if (!L) return takip(ac);
     const ac2 = ac == null ? L.el.hidden : ac;
     if (!ac2) return shKapat();
-    L.el.hidden = false; L.el.style.zIndex = 58;
+    L.el.hidden = false; L.el.style.zIndex = 58; mobilPencereSigdir(L.el);
     if (!L.el.dataset.yer) { L.el.dataset.yer = '1'; L.el.style.left = Math.max(8 - 137, (innerWidth - 465) / 2 - 137) + 'px'; L.el.style.top = Math.max(8, (innerHeight - 545) / 2 + 11) + 'px'; }
     document.querySelectorAll('[data-id="btn_question"]').forEach((b) => b.classList.add('secili'));
     shCiz();
