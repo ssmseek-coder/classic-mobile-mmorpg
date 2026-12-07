@@ -1,7 +1,7 @@
 // GM Paneli → Mob Editörü (KO pencere sistemi). Veriler Supabase'de: monsters (şablon), monster_drops (% şanslı düşenler),
 // spawners (doğurucu: nokta, çap, en fazla adet, doğma süresi), mob_instances (canlılar; her mob kendi doğma sayacıyla).
 // Sunucu mobları K_MONSTER / K_NPCPOS'tan gelir; doğurucular kapalı başlar, GM açar. Özel mob = mevcut mobun kopyası.
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { showModel, hideModel } from './model-onizleme.js';
 import { goster as kartGoster, gizle as kartGizle } from './onizleme-kart.js';
 import { createNpc } from './character.js';
@@ -186,7 +186,7 @@ export function initMobWindow({ state, player, sb, character, zone, hud, say }) 
     hud.notice?.('Drop item added.');
   }
   async function open(host = null) {
-    if (win) { if (host && win.parentNode !== host) host.append(win); win.hidden = false; if (!host) toFront(win); return; }
+    if (win) { if (host && win.parentNode !== host) host.append(win); win.hidden = false; if (!host) { toFront(win); mobilPencereSigdir(win); } return; }
     if (open.yukleniyor) return; open.yukleniyor = true;
     if (!host) hud.info?.('Loading the mob editor…', 'soluk'); else host.innerHTML = '<div class="g2-bos">Mob verisi yükleniyor…</div>';
     try { await Promise.all([loadAll(), loadEsyaMeta().catch(() => null)]); }
@@ -206,7 +206,7 @@ export function initMobWindow({ state, player, sb, character, zone, hud, say }) 
         <div class="mb-sag"><div class="ay-sekmeler mb-sekme"><button data-t="ozellik">Özellikler</button><button data-t="dus">Düşenler (%)</button><button data-t="dogurucu">Doğurucular</button></div><div class="mb-detay"></div></div></div>`;
     // host verilirse GM paneline gömülü (sayfa içi, açık tema), yoksa ayrı KO penceresi
     if (host) { win.className = 'g2-gomulu'; host.append(win); }
-    else { document.body.append(win); koWindow(win); toFront(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
+    else { document.body.append(win); koWindow(win); toFront(win); mobilPencereSigdir(win); const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
     win.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(win); });
     win.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' && !host) close(); });
     win.addEventListener('wheel', (e) => e.stopPropagation());
