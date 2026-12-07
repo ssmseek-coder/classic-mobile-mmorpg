@@ -46,7 +46,7 @@ export function initPazar({ sb, character, state, hud }) {
   const rpc = async (fn, args = {}) => { const { data, error } = await sb.rpc(fn, { p_char: character.id, ...args }); if (error) { hud.notice?.(error.message, 'hata'); return null; } return data; };
   const kat = () => document.getElementById('kohud') || document.body;
   const pencere = (ad, cls) => { const L = buildLayout(ad, { className: 'ko-pazar ko-pencere ' + cls }); kat().append(L.el); L.el.addEventListener('pointerdown', (e) => e.stopPropagation()); draggable(L, 22); return L; };
-  const ortala = (el, w, h) => { el.style.left = Math.max(8, (innerWidth - w) / 2) + 'px'; el.style.top = Math.max(8, (innerHeight - h) / 2) + 'px'; };
+  const ortala = (el, w, h) => { el.style.left = Math.max(8, (innerWidth - w) / 2) + 'px'; el.style.top = Math.max(8, (innerHeight - h) / 2) + 'px'; mobilPencereSigdir(el); };
   // ipucu
   let tip = null;
   // (5.11) KO: pazardaki eşya ipucu en üstte "Sell Merchant"; silah / zırhta kuşanılmış karşılığı varsa Ctrl ile karşılaştırma (solda "Equipment")
