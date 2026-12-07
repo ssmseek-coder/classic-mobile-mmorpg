@@ -1,3 +1,4 @@
+import { mobilPencereSigdir } from './ko-pencere.js';
 // KO parti sistemi: davet (re_messagebox — Block düğmesi + süre çubuğu), parti penceresi (re_party), Party War Board (re_damagemeter_party).
 // Sunucu: parti / parti_uye / parti_davet tabloları; parti_davet_et, parti_cevap, parti_bilgi, parti_ayril, parti_at RPC'leri.
 // Parti sohbeti ve hasar payı: partiye özel realtime yayın kanalı (parti-<id>).
@@ -36,7 +37,7 @@ export function initParti({ sb, character, hud, state, say }) {
     yaz('Btn_Yes', 'Confirm'); yaz('Btn_No', 'Cancel'); yaz('Btn_ban', 'Block');
     (document.getElementById('kohud') || document.body).append(L.el);
     L.el.style.pointerEvents = 'auto'; L.el.style.zIndex = 9000;
-    L.el.style.left = Math.max(8, innerWidth / 2 - (L.el.offsetWidth || 360) / 2) + 'px'; L.el.style.top = Math.max(8, innerHeight * 0.3) + 'px';
+    L.el.style.left = Math.max(8, innerWidth / 2 - (L.el.offsetWidth || 360) / 2) + 'px'; L.el.style.top = Math.max(8, innerHeight * 0.3) + 'px'; mobilPencereSigdir(L.el);
     L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     let bitti = false; const t0 = performance.now();
     const kapat = () => { bitti = true; L.el.remove(); if (KUTU === L) KUTU = null; };
@@ -281,7 +282,7 @@ export function initParti({ sb, character, hud, state, say }) {
     isimRenk();
     if (!P) { if (W) W.el.hidden = true; meterCiz(); return; }
     if (!W) { await (kurSoz ||= pencereKur()); if (!W || !P) { if (W) W.el.hidden = true; return; } }
-    W.el.hidden = false;
+    W.el.hidden = false; mobilPencereSigdir(W.el);
     const U = P.uyeler || [];
     for (let i = 0; i < 8; i++) {
       const u = U[i], id = 'Base_Party' + i; W.show(id, !!u); if (!u) continue;
@@ -315,7 +316,7 @@ export function initParti({ sb, character, hud, state, say }) {
       D.click('close', () => { D.el.hidden = true; }); D.click('tab_heal', () => hud.info?.('Healing ranking is not available yet.', 'soluk'));
       D.el.hidden = true;
     }
-    D.el.hidden = !D.el.hidden; meterCiz();
+    D.el.hidden = !D.el.hidden; if (!D.el.hidden) mobilPencereSigdir(D.el); meterCiz();
   }
   function meterCiz() {
     if (!D || D.el.hidden) return;
