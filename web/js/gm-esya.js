@@ -3,7 +3,7 @@
 // dayanıklılık, gereksinimler, bonuslar, dirençler ve en altta açıklama. Kaydet → gm_item_save (items, custom = true)
 // → eşya veri tabanı penceresinde "GM özel eşyaları" ve kendi kategorisinde görünür; envantere eklenebilir.
 import * as THREE from '../vendor/three.module.min.js';
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { loadMeta, iconHtml, tooltipHtml, fromDb, KIND, RARITY } from './esya.js';
 import { showModel, hideModel } from './model-onizleme.js';
 import { ozelYenile } from './veri-pencere.js';
@@ -122,7 +122,7 @@ export function initOzelEsya({ sb, character, hud, say, state }) {
       win = document.createElement('div'); win.id = 'gm-esya'; win.className = 'ko-panel ko-pencere';
       win.innerHTML = `<div class="ay-baslik">Özel Eşya Editörü</div>
         <div class="ge-govde"><div class="ge-sol"><input name="ara" placeholder="Model ara: ad, tür ya da kod" autocomplete="off"><div class="ay-not">Mevcut veri tabanındaki model kodları — üzerine gel: önizleme · tıkla: seç</div><div class="ge-liste"></div></div><div class="ge-form"></div></div>`;
-      document.body.append(win); koWindow(win); toFront(win);
+      document.body.append(win); koWindow(win); mobilPencereSigdir(win); toFront(win);
       { const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'kapat'; k.title = 'Kapat'; win.append(k); }
       win.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(win); });
       win.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
