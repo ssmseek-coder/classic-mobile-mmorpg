@@ -186,16 +186,24 @@ function kumandaKur(state) {
 let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilUstObserver = null;
 const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v1', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
 function mobilUstSeritTemizle() {
+  let attempts = 0, pending = false;
   const temizle = () => {
+    pending = false; attempts++;
     const aday = [...document.querySelectorAll('body *')].filter((el) => {
       if (el.children.length > 4 || el.closest('#ko-mobile-skills, #kohud, #hud')) return false;
       const t = (el.textContent || '').trim(); if (!/komobilpvp\.com|Knight Online mobil|USKO arayüzü/i.test(t)) return false;
       const r = el.getBoundingClientRect(); return r.top < 110 && r.height > 12 && r.height < 120 && r.width > innerWidth * .45;
     }).sort((a,b) => a.getBoundingClientRect().height - b.getBoundingClientRect().height);
-    const el = aday[0]; if (el) { el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-asgard-brand-hidden', '1'); }
+    const el = aday[0];
+    if (el) {
+      el.style.setProperty('display', 'none', 'important'); el.setAttribute('data-asgard-brand-hidden', '1');
+      mobilUstObserver?.disconnect(); mobilUstObserver = null; return;
+    }
+    if (attempts >= 40) { mobilUstObserver?.disconnect(); mobilUstObserver = null; }
   };
-  temizle();
-  if (!mobilUstObserver) { mobilUstObserver = new MutationObserver(temizle); mobilUstObserver.observe(document.body, { childList:true, subtree:true, characterData:true }); }
+  const planla = () => { if (!pending) { pending = true; requestAnimationFrame(temizle); } };
+  planla();
+  if (!mobilUstObserver) { mobilUstObserver = new MutationObserver(planla); mobilUstObserver.observe(document.body, { childList:true, subtree:true, characterData:true }); }
 }
 function mobilBeceriTemizle() {
   clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null;
