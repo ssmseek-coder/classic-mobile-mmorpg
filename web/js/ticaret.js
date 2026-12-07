@@ -2,7 +2,7 @@
 // Tüccar listeleri sunucuda (npc_shop; KO itemsell_table + NPC iSellingGroup). GM, çantadan tezgâha eşya sürükleyince
 // fiyat penceresi açılır ve eşyayı o fiyatla tezgâha koyar. Oyuncu çantadan sürükleyince satış onayı sorulur.
 import { loadMeta, iconHtml, noahHtml, tooltipHtml, fromDb, hakli, nameColor } from './esya.js';
-import { koWindow, toFront } from './ko-pencere.js';
+import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { sesUi } from './ses.js';
 import { findSprite, paintSprite, hasLayout, buildLayout } from './kui.js';
 
@@ -122,7 +122,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     hud.kapatPanel?.('envanter');
     const L = buildLayout('re_transaction', { className: 'ko-tic2 ko-pencere kui-dokulu' });
     const kok = document.getElementById('kohud') || document.body; kok.append(L.el); draggable(L, 44);
-    L.el.style.left = Math.max(8, innerWidth / 2 - 211) + 'px'; L.el.style.top = Math.max(20, (innerHeight - 746) / 2) + 'px';
+    L.el.style.left = Math.max(8, innerWidth / 2 - 211) + 'px'; L.el.style.top = Math.max(20, (innerHeight - 746) / 2) + 'px'; mobilPencereSigdir(L.el);
     L.el.style.pointerEvents = 'auto'; toFront(L.el); L.el.dataset.esyaBirak = '1';
     const kapat = () => { L.el.remove(); acik.delete(api); ipucuKapat(); };
     const api = { el: L.el, kapat }; acik.add(api);
@@ -437,7 +437,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     const inp = w.el.querySelector('input'), on = w.el.querySelector('.tf-onizleme');
     const guncelle = () => { on.innerHTML = `Oyuncular bu eşyayı <b>${noah(Math.max(0, Math.floor(Number(inp.value) || 0)))}</b> Noah'a satın alacak.`; };
     inp.addEventListener('input', guncelle); guncelle();
-    requestAnimationFrame(() => { const r = w.el.getBoundingClientRect(); w.el.style.left = (innerWidth - r.width) / 2 + 'px'; w.el.style.top = (innerHeight - r.height) / 2 + 'px'; inp.focus(); inp.select(); });
+    requestAnimationFrame(() => { const r = w.el.getBoundingClientRect(); w.el.style.left = (innerWidth - r.width) / 2 + 'px'; w.el.style.top = (innerHeight - r.height) / 2 + 'px'; mobilPencereSigdir(w.el); inp.focus(); inp.select(); });
     w.el.addEventListener('click', async (e) => {
       const k = e.target.closest('button')?.dataset.k; if (!k) return;
       if (k === 'iptal') return w.kapat();
@@ -480,7 +480,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     const DS = 24, SAY = 8;
     const L = buildLayout('re_warehouse', { className: 'ko-depo ko-pencere kui-dokulu' });
     const kok = document.getElementById('kohud') || document.body; kok.append(L.el); draggable(L, 44);
-    L.el.style.left = Math.max(8, innerWidth / 2 - 216) + 'px'; L.el.style.top = Math.max(40, (innerHeight - 626) / 2) + 'px';
+    L.el.style.left = Math.max(8, innerWidth / 2 - 216) + 'px'; L.el.style.top = Math.max(40, (innerHeight - 626) / 2) + 'px'; mobilPencereSigdir(L.el);
     L.el.style.pointerEvents = 'auto'; toFront(L.el);
     L.el.dataset.esyaBirak = '1';
     const kapat = () => { L.el.remove(); acik.delete(api); ipucuKapat(); };
