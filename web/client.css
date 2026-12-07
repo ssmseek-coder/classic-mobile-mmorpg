@@ -204,9 +204,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; col
 #hud.ko-orijinal #ust { top: auto; bottom: calc(38px + 148px * var(--ui)); left: auto; right: 6px; transform: none; }
 #hud.ko-orijinal #bildirim { top: 18%; }
 @media (max-width: 1120px) { .ko-hotkey { left: auto !important; right: 0; bottom: 36px; } }
-@media (max-width: 900px) { #kohud { zoom: .8; } }
+@media (max-width: 900px) { #kohud { zoom: .8; --ko-hud-zoom: .8; } }
 @media (max-width: 640px) {
-  #kohud { zoom: .6; }
+  #kohud { zoom: .6; --ko-hud-zoom: .6; }
   /* Sohbet mobilde kapatılmaz; KO chat penceresi dokunmatik erişilebilir kalır. */
   .ko-chat { display: block !important; left: max(4px, env(safe-area-inset-left)) !important; bottom: calc(42px + env(safe-area-inset-bottom)) !important; }
 }
@@ -5818,7 +5818,8 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak { display: non
   .ko-hp, .ko-target {
     top: calc(var(--ko-brand-header-height) + env(safe-area-inset-top) + 2px);
   }
-  .ko-task { bottom: env(safe-area-inset-bottom); }
+  /* #kohud zoom scales child offsets; compensate so the taskbar clears the physical safe area. */
+  .ko-task { bottom: calc(env(safe-area-inset-bottom) / var(--ko-hud-zoom, 1)); }
 }
 
 /* ASGARD mobile chat safe-area alignment: override the scaled KO panel's fixed bottom offset. */
