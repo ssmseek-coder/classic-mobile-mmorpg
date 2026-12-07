@@ -98,8 +98,8 @@ def main() -> int:
         if output.exists():
             backup_parent = Path(tempfile.mkdtemp(prefix="asgard-web-backup-"))
             backup = backup_parent / output.name
-            output.rename(backup)
-        temp.rename(output)
+            shutil.move(str(output), str(backup))
+        shutil.move(str(temp), str(output))
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
         if oversized:
             print("\nWARNING: At least one file exceeds Cloudflare Pages' 25 MiB per-file limit.")
