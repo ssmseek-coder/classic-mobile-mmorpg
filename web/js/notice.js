@@ -3,6 +3,7 @@
 // Çerçeve: KO orijinal re_notice.uif (assets/ui/notice, tools/uif2kui.py).
 // Sunucu: etkinlik_liste(p_server) → { etkinlik: [{tur, oran, bitis, metin}], notice: {aktif, metin, ipucu} }.
 import { yanAcildi } from './yan-pencere.js';
+import { mobilPencereSigdir } from './ko-pencere.js';
 import { hasLayout, buildLayout, ekUI } from './kui.js';
 
 // KO orijinal ipuçları (Texts_us 5000-5033)
@@ -73,7 +74,7 @@ export async function noticeGoster({ sb, character, zorla = false } = {}) {
   const ipAlt = W.querySelector('.nt-alt'); if (ipAlt) ipAlt.hidden = N.ipucu === false;
   else for (const id of ['text_event_name', 'text_tip']) { const e = W.querySelector(`[data-id="${id}"]`); if (e) e.hidden = N.ipucu === false; }
   const tnm = W.querySelector('.nt-metin'); if (tnm) tnm.scrollTop = 0; requestAnimationFrame(() => W._guncel?.());
-  W.hidden = false; W.classList.remove('nt-acik'); void W.offsetWidth;
+  W.hidden = false; mobilPencereSigdir(W); W.classList.remove('nt-acik'); void W.offsetWidth;
   yanAcildi(W, 'sag', () => kapat());
   requestAnimationFrame(() => W.classList.add('nt-acik'));   // sağdan kayarak gelir
   return true;
