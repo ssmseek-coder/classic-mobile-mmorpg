@@ -5,6 +5,7 @@
 // a2 / n2 cevaplar ve devam mesajı, k tür: 1 selamlaşma (saate göre, girişte), 11 ölüm teselli, 12 savaş / etkinlik duyurusu,
 // 13 yeni mektup, 14 bölge bilgisi (bölgeye girince), 15 ipucu (ara ara).
 // Seçenekler → Decline Seed's Help (koSecenek.seed) açıksa hiç görünmez.
+import { mobilPencereSigdir } from './ko-pencere.js';
 import { hasLayout, buildLayout, ekUI } from './kui.js';
 
 const BOLGE_NO = { moradon: 21, karus2004: 1, elmo2004: 2, eslantzone: 0, freezone_b: 71, freezone_a: 72, freezone_c: 73, delos: 30, napies: 61 };
@@ -55,7 +56,7 @@ function goster(m) {
   Promise.all([1, 2].map((i) => portreYukle(url(i)))).then(() => {
     if (aktif !== ben) return;
     ciz(); kareT = setInterval(ciz, 450);
-    W.el.hidden = false; yerlestir();
+    W.el.hidden = false; yerlestir(); mobilPencereSigdir(W.el);
   });
   clearTimeout(kapatT); kapatT = setTimeout(kapat, 30000);   // cevaplanmazsa 30 sn sonra kapanır
   return true;
