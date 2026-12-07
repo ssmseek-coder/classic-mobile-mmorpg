@@ -38,7 +38,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   } else if (!acik) yonUyari?.remove();
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); mobilBeceriKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; if (state) state.joy = null; }
+  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); kumandaKur(state); hoverKur(); mobilBeceriKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; kumanda?.(); kumanda = null; hover?.(); hover = null; mobilBeceriTemizle(); if (state) state.joy = null; }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
 
@@ -160,12 +160,27 @@ function kumandaKur(state) {
 }
 
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
-let mobilBeceri = null;
+let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null;
+function mobilBeceriTemizle() {
+  clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null;
+  if (mobilBeceriPageListener) removeEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
+  mobilBeceriPageListener = null;
+  // Yuvaları dock'a taşımadan önceki ebeveyn ve kardeş sırasına geri koy.
+  for (const item of [...mobilBeceriRestore].reverse()) {
+    const { slot, parent, next } = item;
+    if (parent?.isConnected) parent.insertBefore(slot, next?.parentNode === parent ? next : null);
+  }
+  mobilBeceriRestore = [];
+  mobilBeceri?.remove(); mobilBeceri = null;
+  document.querySelectorAll('.ko-hotkey').forEach((el) => el.classList.remove('ko-mobile-hotkey-hidden'));
+}
 function mobilBeceriKur() {
   if (mobilBeceri?.isConnected) return;
   // hud.js yuvaları #kohud içindeki KO layout'una taşır; #hud altında aramak yanlış katmandır.
   const slots = [...document.querySelectorAll('.slot[data-i]')].sort((a,b) => Number(a.dataset.i)-Number(b.dataset.i));
-  if (slots.length < 10 || !slots.every((slot, i) => Number(slot.dataset.i) === i + 1)) { setTimeout(mobilBeceriKur, 250); return; }
+  if (slots.length < 10 || !slots.every((slot, i) => Number(slot.dataset.i) === i + 1)) { clearTimeout(mobilBeceriTimer); mobilBeceriTimer = setTimeout(mobilBeceriKur, 250); return; }
+  mobilBeceriTimer = null;
+  mobilBeceriRestore = slots.map((slot) => ({ slot, parent: slot.parentNode, next: slot.nextSibling }));
   const dock = document.createElement('div'); dock.id = 'ko-mobile-skills';
   const pages = document.createElement('div'); pages.className = 'ko-mobile-pages';
   pages.innerHTML = '<button data-page="-1" aria-label="Önceki sayfa">‹</button><b>F1</b><button data-page="1" aria-label="Sonraki sayfa">›</button>';
@@ -184,7 +199,8 @@ function mobilBeceriKur() {
     page = ((page - 1 + d + 8) % 8) + 1;
     dispatchEvent(new CustomEvent('ko-kisayol-sayfa', { detail: page })); yaz();
   });
-  addEventListener('ko-kisayol-sayfa', (e) => { page = Math.max(1, Math.min(8, Number(e.detail) || 1)); yaz(); });
+  mobilBeceriPageListener = (e) => { page = Math.max(1, Math.min(8, Number(e.detail) || 1)); yaz(); };
+  addEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
   // Orijinal çerçeve ve boş yerleşim mobilde görünmez; gerçek slot düğümleri bu panelde çalışmaya devam eder.
   document.querySelectorAll('.ko-hotkey').forEach((el) => { el.classList.add('ko-mobile-hotkey-hidden'); });
   yaz();
