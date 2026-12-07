@@ -367,7 +367,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const s = sertifikaVerisi.SER.get(num);
     if (!s) return false;
     const { itemExchange } = await import('./esya-degis.js');
-    await itemExchange({ sb, character, hud, state: { ...state, inv: { ...state.inv, items } }, SER: sertifikaVerisi.SER, BON: sertifikaVerisi.BON, slot });
+    await itemExchange({ sb, character, hud, state, SER: sertifikaVerisi.SER, BON: sertifikaVerisi.BON, slot });
     return true;
   }
   async function sandikAcEnvanter(slot) {
