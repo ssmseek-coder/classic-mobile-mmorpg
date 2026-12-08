@@ -187,7 +187,7 @@ begin
   d := replace(d,
     '  tutar := birim * n;',
     '  tutar := birim * n;' || E'\n' ||
-    '  if _premium_modu(c.owner) = ''disc'' then tutar := floor(tutar * 1.5); end if;');
+    '  if _premium_modu(c.owner) is not null then tutar := floor(tutar * 1.5); end if;');
   if d not like '%floor(tutar * 1.5)%' then raise exception 'DISC NPC sale-price injection anchor missing in shop_sell'; end if;
   execute d;
 end $;
