@@ -52,4 +52,5 @@
 - Bu dosyalar main kaynak koduna eklenir; migration çalıştırılmaz, Edge Function deploy edilmez, cron kurulmaz ve bot satırı eklenmez.
 - Gerçek Realtime kanal izinleri ve botun zemin yüksekliği test projesinde doğrulanmalıdır.
 - Devriye hareketi basit dairesel patikadır; engelden kaçınma/terrain pathfinding sonraki adımdır.
+- Worker 10 saniyede bir konum yayınlar; istemci bot konumunu bu aralıkta en fazla 10 saniye doğrusal kestirir ve bot meta bilgisini 25 saniyeye kadar sessiz kalmada korur. İnsan oyuncuların normal 250 ms kestirim / 4 saniye sessizlik kuralları değişmez.
 - Savaş, mob saldırısı, drop, EXP, item taşıma, merchant veya PK hasarı yoktur. Bunları eklemek için mevcut server-authoritative combat ve PvP RPC'lerine bot kimlikleri için güvenli, servis taraflı bir kimlik modeli eklenmesi gerekir.
