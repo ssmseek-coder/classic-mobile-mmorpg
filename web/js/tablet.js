@@ -46,7 +46,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
   // GM tablet şeridi ve büyük arayüz yalnız tablet modu açıkken görünür.
   if (acik && state) {
-    state.camDist = Math.max(Number(state.camDist) || 10.8, 14);
+    state.camDist = Math.max(Number(state.camDist) || 16, 16);
     if (gm) seritKur(state); else { serit?.remove(); serit = null; }
   } else { serit?.remove(); serit = null; }
   // Dokunmatik oyun kontrolleri tablet modundan bağımsızdır: telefon/tablette joystick,
@@ -136,7 +136,7 @@ function jestKur(state) {
     p.x = e.clientX; p.y = e.clientY;
     if (P.size >= 2 && onceki) {
       const s = ozet();
-      if (onceki.d > 10 && s.d > 10) state.camDist = Math.max(3, Math.min(20, state.camDist * (onceki.d / s.d)));
+      if (onceki.d > 10 && s.d > 10) { state.camDist = Math.max(5, Math.min(24, state.camDist * (onceki.d / s.d))); try { localStorage.setItem('asgard-camera-distance', String(state.camDist)); } catch {} }
       state.camYaw += (s.x - onceki.x) * 0.006;
       state.camPitch = Math.max(0.05, Math.min(1.4, state.camPitch + (s.y - onceki.y) * 0.004));
       onceki = s; return;
