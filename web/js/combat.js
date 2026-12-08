@@ -1144,8 +1144,7 @@ export async function startCombat(ctx) {
       if (Math.hypot(hp.x - player.position.x, hp.z - player.position.z) > menzil) { hud.notice('Skill failed - Too far', 'hata'); return false; } }
     state.gorunmez?.korumaBitir?.();
     if (gorunmezBozar(s)) state.gorunmez?.boz?.('saldırdın');
-    skillBusy = true; state.target = null;   // oyuncuya saldırı yeteneği: önceden tıklanan yere yürüme iptal
-    if (s.tip1 === 2) state.okKilit = performance.now() + 450;   // yay gerilirken yürünmez; ok çıkınca kalkar
+    skillBusy = true;   // oyuncu hedefli yetenekler de hareketi kesmez
     state.yaw = Math.atan2(hp.x - player.position.x, hp.z - player.position.z); state.savasSon = performance.now();
     const clip = yetenekKlibi(s); const YH = (s.tip1 === 2 ? 1 : OMUZ_FX(s) && s.tip1 !== 1 && Number(s.id) % 1000 !== 820 ? 1.095 * 0.7 : Number(s.id) % 1000 === 820 ? 1.095 * 1.2 * 0.8 * 1.4 * 1.3 : 1.095) * (buyucuMu() ? 1.2 : 1);   // büyücü %20 hızlı
     let vuruldu = !clip, bekleyen = null;
@@ -1474,10 +1473,10 @@ export async function startCombat(ctx) {
     // döküm sürerken tekrar basılırsa işlem iptal olur (görünmezlik başlamaz)
     const gizlenme = s.tip1 === 9 && [645, 700].includes(Number(s.id) % 1000);
     if (gizlenme && gizDokum && performance.now() < gizDokum.bit) {
-      gizDokum.iptal = true; gizDokum = null; state.okKilit = 0; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now();
+      gizDokum.iptal = true; gizDokum = null; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now();
       hud.info?.(`Casting failed`, 'ben'); return false;
     }
-    if (gizlenme) { state.target = null; state.okKilit = performance.now() + 400; }   // dur (yürüme hedefi silinir, tuşlar kilitlenir)
+    if (gizlenme) { /* görünmezlik animasyonu hareketi kilitlemez */ }
     if (futbolYet(s) && !futbolAcik()) { hud.notice('Dribble and Shoot can only be used during the soccer event.', 'hata'); return false; }
     // Rogue: Cat's Eyes (x715) ile Lupine Eyes (x735) aynı anda kullanılamaz
     { const gz = (x) => [715, 735].includes(Number(x) % 1000), ak = state.gorunmez?.gozYetenegi?.() || 0;
@@ -1515,17 +1514,14 @@ export async function startCombat(ctx) {
       if (state.parti && !state.parti.uyeMi?.(sid)) { hud.notice('You can only summon members of your party.', 'hata'); return false; }
     }
     const buyucu = (([3, 9, 10].includes(Number(me.class) || 0) || buyucuYet) && s.tip1 === 3) || (buyucuYet && s.tip1 === 4 && Number(s.dokum) > 0) || cagirYet;
-    // KO: yürürken / basılı tutarken büyü basılırsa karakter olduğu yerde durur ve büyüyü döker (yürüme hedefi silinir, döküm bitene dek kıpırdamaz)
-    const durVeDok = () => { state.target = null; state.hedefTemizle?.(); state.okKilit = Math.max(state.okKilit || 0, performance.now() + 400); };
-    if (buyucu && s.hedef !== 10) durVeDok();
+    // Tüm sınıflar yetenek kullanırken yürüyebilir; büyü dökümü de hareketi kilitlemez.
     let alanP = null;
     if (s.hedef === 10 && Number(s.alan) > 0) {
       // Genie (otomatik av): çember açılmaz, yetenek seçili hedefin bulunduğu yere bırakılır
       if (state.genie?.acik && target && !isDead(target)) alanP = { x: target.pos.x, z: target.pos.z };
       else { alanP = await alanSec(s); if (!alanP) return false; }
       if (S.dead || skillBusy) return false;
-      durVeDok();
-      state.target = null; state.yaw = Math.atan2(alanP.x - player.position.x, alanP.z - player.position.z);
+      state.yaw = Math.atan2(alanP.x - player.position.x, alanP.z - player.position.z);
     }
     const hedefli = s.tip1 === 1 || s.tip1 === 2 || (s.tip1 === 3 && s.hedef === 7) || (s.tip1 === 4 && s.hedef === 7) || (s.tip1 === 7 && s.hedef === 7);   // (4.11) Binding: seçili mob   // tip 4 + hedef 7: düşmana zayıflatma (Illusion)
     // arenada hedef bir oyuncuysa (Z ile seçili ya da saldırılan) yetenek oyuncuya kullanılır (sunucu pvp_skill)
@@ -1561,8 +1557,7 @@ export async function startCombat(ctx) {
     }
     // KO: hasar / iyileştirme yeteneği görünmezliği kaldırır (efektler görünsün diye yayından önce); güçlendirmeler (Light Feet…) kaldırmaz
     if (gorunmezBozar(s)) state.gorunmez?.boz?.('yetenek kullandın');
-    skillBusy = true; if (s.tip1 !== 4 && s.tip1 !== 9 && !yuruyerek) state.target = null;   // saldırı yeteneği: önceden tıklanan yere yürüme iptal
-    if (s.tip1 === 2 && !yuruyerek) state.okKilit = performance.now() + 450;   // ok yeteneği: yay gerilirken (bırakma karesine dek, en geç 0,45 sn) yürünmez; oklar çıkınca kilit kalkar
+    skillBusy = true;   // skill sırasında mevcut hareket hedefi ve joystick girdisi korunur
     const clip = yetenekKlibi(s); if (s.tip1 === 1) state.savasSon = performance.now();
     // yetenek kol animasyonu 1,19 hızla oynar ve sonuna kadar sürer: R vuruşu klip bitmeden araya girmez
     let YET_HIZ = s.tip1 === 2 ? 1 : s.tip1 === 9 ? 1.095 * 0.6 : 1.095;   // 0,952 × 1,15 (kol animasyonu %15 hızlı); görünmezlik/görme (tip 9) %40 yavaş
@@ -1586,15 +1581,13 @@ export async function startCombat(ctx) {
     const klipBit = performance.now() + klipSure;
     state.yurYetBit = yuruyerek ? klipBit : 0;
     const dokum = gizlenme ? (gizDokum = { bit: klipBit, iptal: false }) : null;
-    if (dokum) state.okKilit = Math.max(state.okKilit || 0, klipBit);   // döküm bitene dek kıpırdamaz
+    // Stealth dökümü sırasında da hareket serbesttir.
     // Rogue Cure Curse / Cat's Eyes / Lupine Eyes: kol animasyonu bitene dek karakter yürümez; etkisi (+ efekt) animasyon bitince
     const sonraEtki = (([736, 748, 715, 735, 30, 610, 650, 802].includes(s.id % 1000) && [7, 8].includes(Math.floor(s.id / 1000) % 100)) || /^swift$/i.test(String(s.ad))) && klipSure > 0;   // + Strength of Wolf, Swift   // Cure Curse, Cat's / Lupine Eyes
-    if (sonraEtki) { state.target = null; state.okKilit = Math.max(state.okKilit || 0, klipBit); }
+    // Buff etkisi animasyon sonunda uygulanır; hareket devam eder.
     // Cat's Eyes (x715), Lupine Eyes (x735), Cure Curse (x736), Swift: hareket hâlinde basılınca karakter kendiliğinden durur, yetenek atılır
     //   (kol animasyonu boyunca yürümez)
-    const durdur = (([715, 735, 736, 748].includes(s.id % 1000) && [7, 8].includes(Math.floor(s.id / 1000) % 100)) || /^swift$/i.test(String(s.ad))) && klipSure > 0;
-    if (durdur) { state.target = null; state.okKilit = Math.max(state.okKilit || 0, klipBit); }
-    if (s.bicak && klipSure > 0) state.okKilit = Math.max(state.okKilit || 0, klipBit);   // Throwing Knife: atış animasyonu boyunca yürümez
+    // Swift, Cure, göz yetenekleri ve Throwing Knife hareket hâlinde kullanılabilir.
     const [fxSelf, fxFly, fxHedef] = s.fx || [];
     const v0 = new THREE.Vector3();
     // Evade/Safety/Scaled Skin: döküm topu (2701) yok; hedef efekti eksiksiz (ışık çubukları + zemin halkası), KO ölçeğinde
@@ -1619,7 +1612,7 @@ export async function startCombat(ctx) {
     const hedefFxSec = () => (cureKo(s) ? { boyut: 1, dir: ileri(), dy: +basYuk().toFixed(2) } : savasciYet(s) || sprintYet(s) || rogueKo(s) ? { boyut: 1, dir: ileri(), ...(Number(fxHedef) === 10029 ? { on: -0.6 } : {}), ...(Number(fxHedef) === 32038 ? { dy: +(basYuk() * 0.5).toFixed(2) } : {}), ...(Number(s.tp) >= 0 && Number(s.tp) < 200 ? { eklem: Number(s.tp) } : {}) } : koOlcek ? {} : sadeceZemin || TAM_FX.has(fxHedef) ? { boyut: 1 } : GOZ_FX.has(fxHedef) ? { boyut: 1, dy: basYuk() / 0.9 + 0.3, dir: ileri() } : { boyut: 0.8, enFazla: 3, ...omuzSecenek(s, true) });
     let onFx = false;
     if (!sonraEtki && !buyucu && !hedefli && fxHedef && [3, 4, 5, 9].includes(Number(s.tip1)) && !OMUZ_FX(s)) { onFx = true; onFxler.push(benFx(fxHedef, { ...hedefFxSec(), yayinKuyruk: onYayin })); }
-    const reddet = () => { if (s.tip1 === 2) state.okKilit = 0; for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) { gizDokum = null; state.okKilit = 0; } };
+    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; };
     // anlık geri bildirim: mana maliyeti yanıt beklenmeden düşülür (sunucu yanıtı kesin değeri yazar, başarısızsa geri alınır)
     const mpOnce = S.mp, mpDus = Number(s.mp) > 0 && S.mp >= Number(s.mp);
     // (8.11) mana ön düşülmez: başarısız yetenekte çubuk inip geri çıkmasın; sunucu onaylayınca kesin değer yazılır
@@ -1627,34 +1620,26 @@ export async function startCombat(ctx) {
     const mpGeri = () => {};   // (8.11) ön düşüm yok → geri verilecek mana yok
     let res;
     const okluYet = s.tip1 === 2 && n; if (okluYet) n.okBekle = performance.now() + 3000;   // ok yeteneği: mob ok değmeden ölmesin
-    // etki animasyon bitince. Animasyon sürerken başka yere tıklanırsa (dünya, NPC, arayüz) yetenek iptal olur:
-    // kol animasyonu kesilir, mana geri verilir, sunucuya istek gitmez (Cure Curse, Cat's / Lupine Eyes, Strength of Wolf, Swift)
+    // Etki animasyon bitince uygulanır; bu sırada hareket veya sahneye dokunmak yeteneği iptal etmez.
     if (sonraEtki) {
-      let iptal = false;
-      // yalnız sahneye (dünyaya) sol tık iptal eder — yürüme / hedef komutu. Arayüz tıklamaları (kısayol çubuğu, pencereler)
-      // ve sağ tuş (kamera döndürme) iptal etmez; yoksa dururken basılan Cat's / Lupine Eyes bazen kendiliğinden iptal oluyordu
-      const tik = (ev) => { if (ev.button === 0 && ev.target?.id === 'sahne') iptal = true; };
-      addEventListener('pointerdown', tik, true);
-      await new Promise((r) => { const t0 = performance.now(), bitis = Math.max(0, klipBit - t0); const bak = () => { if (iptal || performance.now() - t0 >= bitis) return r(); setTimeout(bak, 30); }; bak(); });
-      removeEventListener('pointerdown', tik, true);
-      if (iptal) { skillBusy = false; mpGeri(); reddet(); state.okKilit = 0; hud.info?.(`Casting failed`, 'ben'); return false; }
+      await new Promise((r) => {
+        const bekle = () => performance.now() >= klipBit || S.dead ? r() : setTimeout(bekle, 30);
+        bekle();
+      });
+      if (S.dead) { skillBusy = false; reddet(); return false; }
     }
-    // KO büyücü: büyü döküm süresi (dokum/10 sn) boyunca karakter kıpırdamaz; büyü döküm bitince çıkar (sunucuya o an gider)
-    // döküm sürerken sahneye sol tık (başka yere yürüme / hedef) ya da yeni bir WASD / ok tuşu basışı büyüyü anında iptal eder:
-    // kol animasyonu ve döküm topu kesilir, mana geri verilir, sunucuya istek gitmez, karakter hemen yürür
+    // Büyü döküm animasyonu sürerken de karakter hareket eder; yalnızca ölüm dökümü iptal eder.
     if (buyucu && !sonraEtki) {
       const dokumBit = performance.now() + dokumMs;
-      state.target = null; state.okKilit = Math.max(state.okKilit || 0, dokumBit);
-      let iptal = false;
-      const tik = (ev) => { if (ev.button === 0) iptal = true; };
-      const tus = (ev) => { if (!ev.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(ev.code) && !/^(INPUT|TEXTAREA)$/.test(ev.target?.tagName || '')) iptal = true; };
-      canvas.addEventListener('pointerdown', tik, true); addEventListener('keydown', tus, true);
-      // yürürken büyü basılırsa karakter kendiliğinden durur: büyüden ÖNCE basılı olan yön tuşu / fare yürümesi iptal ettirmez
-      // (döküm bitince yürüme sürer). Döküm başladıktan SONRA basılan yön tuşu (basılı tutulsa da) ya da sahneye tıklama iptal eder.
-      await new Promise((r) => { const bak = () => { if (iptal || S.dead || performance.now() >= dokumBit) return r(); setTimeout(bak, 15); }; bak(); });
-      canvas.removeEventListener('pointerdown', tik, true); removeEventListener('keydown', tus, true);
+      await new Promise((r) => {
+        const bak = () => {
+          if (S.dead || performance.now() >= dokumBit) return r();
+          setTimeout(bak, 15);
+        };
+        bak();
+      });
       dokumFx?.dispose?.();
-      if (iptal || S.dead) { skillBusy = false; mpGeri(); reddet(); state.okKilit = 0; if (!S.dead) hud.info?.(`Casting failed`, 'ben'); return false; }
+      if (S.dead) { skillBusy = false; mpGeri(); reddet(); return false; }
     }
     // KO: büyünün uçan efekti (Fire ball, Fire spear, burst'ler…) döküm biter bitmez elden çıkar — sunucu yanıtı beklenmez; hasar efekt varınca
     let ucus = null;
