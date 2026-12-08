@@ -732,12 +732,12 @@ on conflict (inum) do update set
 
 update public.pus_esya set item_num=900131000 where ad='Speed-Up Potion';
 update public.pus_esya set item_num=900132000 where ad='Scroll of Armor 350';
-update public.pus_esya set item_num=900133000 where ad='Scroll of 2000 HP';
+update public.pus_esya set item_num=900133000 where ad='Scroll of 2000HP Up';
 update public.pus_esya set item_num=900134000 where ad='Scroll of Attack';
 
 update public.pus_esya_standart set item_num=900131000 where ad='Speed-Up Potion';
 update public.pus_esya_standart set item_num=900132000 where ad='Scroll of Armor 350';
-update public.pus_esya_standart set item_num=900133000 where ad='Scroll of 2000 HP';
+update public.pus_esya_standart set item_num=900133000 where ad='Scroll of 2000HP Up';
 update public.pus_esya_standart set item_num=900134000 where ad='Scroll of Attack';
 
 -- Normalize the DISC name across the item and PUS catalog.
