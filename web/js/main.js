@@ -1279,7 +1279,7 @@ $('mini-dot').addEventListener('click', (e) => {
           adOf: (id) => remotes.get(String(id))?.meta?.name || remotes.get(Number(id))?.meta?.name, konum: () => player.position,
           posOf: (id) => (remotes.get(String(id)) || remotes.get(Number(id)))?.obj?.position || null }); }).catch((e) => console.warn('takas', e));
         import('./etkiler.js').then(({ initEtkiler }) => { state.etkiler = initEtkiler({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('etkiler', e));
-        import('./kisayol.js').then(({ initKisayol }) => { state.kisayol = initKisayol({ character: BOOT.character, state, hud }); }).catch((e) => console.warn('kısayol', e));
+        import('./kisayol.js').then(({ initKisayol }) => { state.kisayol = initKisayol({ sb: BOOT.sb, character: BOOT.character, state, hud }); }).catch((e) => console.warn('kısayol', e));
         import('./genie.js').then(({ initGenie }) => { state.genie = initGenie({ sb: BOOT.sb, character: BOOT.character, state, hud, world }); }).catch((e) => console.warn('genie', e));
         if (!state.takvim) import('./takvim.js').then(async ({ initTakvim }) => { state.takvim = await initTakvim({ hud, state, character: BOOT.character, sb: BOOT.sb }); state.geciciEsya = await import('./gecici-esya.js').then(({ initGeciciEsya }) => initGeciciEsya({ state })).catch((e) => console.warn('gecici-esya', e)); }).catch((e) => console.warn('takvim', e));   // KO sağ üst: ? + kum saati (Schedule)
         import('./pazar.js').then(({ initPazar }) => { state.pazar = initPazar({ sb: BOOT.sb, character: BOOT.character, state, hud }); }).catch((e) => console.warn('pazar', e));
