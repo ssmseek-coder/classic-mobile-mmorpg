@@ -44,7 +44,7 @@ for (const entry of await readdir(webRoot, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
   const file = path.join(webRoot, entry.name);
   let source = await readFile(file, 'utf8');
-  source = source.replace(/window\\.KO_SURUM\\s*=\\s*(['"])[^'"]*\\1/g, `window.KO_SURUM = '${buildId}'`);
+  source = source.replace(/window[.]KO_SURUM[^;]*;/g, `window.KO_SURUM = '${buildId}';`);
   source = source.replaceAll('mw83hhfw', buildId).replaceAll('skbar1209', buildId);
   await writeFile(file, source, 'utf8');
 }
