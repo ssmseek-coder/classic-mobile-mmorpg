@@ -82,6 +82,9 @@ function jestKur(state) {
   const tikla = (button, x, y, pointerId = -1) => state.mobileInput?.click(x, y, button, pointerId);
   const indir = (e) => {
     if (e.pointerType !== 'touch') return;
+    // Alan büyüsü hedefleme açıkken dokunmayı combat.js/alanSec yönetir.
+    // Burada stopImmediatePropagation yapılırsa büyü alanı parmakla seçilemez.
+    if (document.body.classList.contains('alan-secim')) return;
     e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
     // Sol başparmak joystick'i kullanırken sağ parmak bağımsız kamera kontrolü yapar.
     // Joystick parmağını kamera jestine dönüştürme; aksi halde hareket kesilir.
