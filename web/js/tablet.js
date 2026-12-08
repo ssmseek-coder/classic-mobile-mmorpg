@@ -14,15 +14,25 @@ export const dokunmatik = () => {
 let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
 
 
-// tam ekran (iPad Safari: webkit önekli)
-export const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// Tam ekran API'si olmayan iOS Safari için görünür alanı kullanan CSS geri dönüşü.
+export const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains('ko-css-tam-ekran'));
 export function tamEkranDegis() {
   const d = document, e = d.documentElement;
   try {
-    if (tamEkranda()) return (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
-    const r = (e.requestFullscreen || e.webkitRequestFullscreen)?.call(e, { navigationUI: 'hide' });
-    r?.catch?.(() => {});
-  } catch {}
+    if (tamEkranda()) {
+      const exit = d.exitFullscreen || d.webkitExitFullscreen;
+      if (exit) return Promise.resolve(exit.call(d)).catch(() => e.classList.remove('ko-css-tam-ekran'));
+      e.classList.remove('ko-css-tam-ekran');
+      return Promise.resolve();
+    }
+    const request = e.requestFullscreen || e.webkitRequestFullscreen;
+    if (request) return Promise.resolve(request.call(e, { navigationUI: 'hide' })).catch(() => e.classList.add('ko-css-tam-ekran'));
+    e.classList.add('ko-css-tam-ekran');
+    return Promise.resolve();
+  } catch {
+    e.classList.add('ko-css-tam-ekran');
+    return Promise.resolve();
+  }
 }
 
 // Dokunmatik kontroller tüm oyuncularda; GM düğme şeridi yalnız GM karakterinde görünür.
