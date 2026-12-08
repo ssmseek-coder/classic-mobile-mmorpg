@@ -29,6 +29,7 @@ export function tamEkranDegis() {
 export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost } = {}) {
   try { localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch {}
   document.documentElement.classList.toggle('ko-tablet', acik);
+  document.documentElement.classList.toggle('ko-dokunmatik', dokunmatik());
   // PWA hem yatay hem dikey kullanımı destekler; tablet modunda yön zorlaması gösterme.
   document.getElementById('ko-landscape-uyari')?.remove();
   const vp = document.querySelector('meta[name=viewport]');
@@ -186,7 +187,8 @@ function kumandaKur(state) {
       ? savedPos : { x: a.right - w - Math.max(10, a.right * 0.01), y: a.bottom - h - Math.max(12, a.bottom * 0.015) };
     const x = Math.max(a.left + 4, Math.min(a.right - w - 4, p.x));
     const y = Math.max(a.top + 28, Math.min(a.bottom - h - 4, p.y));
-    tuslar.style.left = x + 'px'; tuslar.style.top = y + 'px'; tuslar.style.right = 'auto'; tuslar.style.bottom = 'auto';
+    tuslar.style.setProperty('left', x + 'px', 'important'); tuslar.style.setProperty('top', y + 'px', 'important');
+    tuslar.style.setProperty('right', 'auto', 'important'); tuslar.style.setProperty('bottom', 'auto', 'important');
     if (!savedPos || !useSaved) { savedPos = { x, y }; try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch {} }
   };
   lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(LOCK_KEY, locked ? '1' : '0'); } catch {} lockYaz(); });
@@ -203,7 +205,7 @@ function kumandaKur(state) {
     const a = ekran(), r = tuslar.getBoundingClientRect();
     const x = Math.max(a.left + 4, Math.min(a.right - r.width - 4, moveState.left + e.clientX - moveState.x));
     const y = Math.max(a.top + 28, Math.min(a.bottom - r.height - 4, moveState.top + e.clientY - moveState.y));
-    tuslar.style.left = x + 'px'; tuslar.style.top = y + 'px';
+    tuslar.style.setProperty('left', x + 'px', 'important'); tuslar.style.setProperty('top', y + 'px', 'important');
   };
   const dragEnd = (e) => {
     if (!moveState || moveState.id !== e.pointerId) return;
