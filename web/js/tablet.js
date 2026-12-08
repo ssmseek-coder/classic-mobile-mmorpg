@@ -13,6 +13,64 @@ export const dokunmatik = () => {
 };
 let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
 
+// ── Mobil kontrol konumları (Z/R ve skill bar) ──
+// Konumlar ekran yönüne göre ayrı saklanır (dikeyde kaydedilen piksel konumu yatayda ekranın ortasına
+// düşüyordu) ve yalnız oyuncu sürüklediğinde kaydedilir. Kayıt yoksa varsayılan yer, sohbet / mesaj
+// kutularına, görev çubuğuna ve diğer kontrole çarpmayan en alttaki boş yer olarak hesaplanır.
+function ekranYonu() { return innerWidth > innerHeight ? 'yatay' : 'dikey'; }
+function konumOku(anahtar) {
+  try {
+    const p = JSON.parse(localStorage.getItem(anahtar + '-' + ekranYonu()) || 'null');
+    return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
+  } catch { return null; }
+}
+function konumYaz(anahtar, p) {
+  try { localStorage.setItem(anahtar + '-' + ekranYonu(), JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) })); } catch {}
+}
+const MOBIL_ENGEL = '.ko-chat, .ko-info, .ko-task, .ko-hp, .ko-mini, #ko-atak, #ko-mobile-skills';
+function mobilEngeller(haric) {
+  const out = [];
+  for (const n of document.querySelectorAll(MOBIL_ENGEL)) {
+    if (n === haric || haric.contains(n) || n.contains(haric) || n.closest('[hidden]')) continue;
+    const cs = getComputedStyle(n);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const r = n.getBoundingClientRect();
+    if (r.width >= 4 && r.height >= 4) out.push(r);
+  }
+  return out;
+}
+// tercih 'sag': sağ kenardan sola doğru (Z/R) · 'orta': alt ortadan iki yana doğru (skill bar).
+// Önce en alttaki satır denenir; yatayda kayarak sığıyorsa yukarı çıkılmaz.
+function bosYerBul(el, w, h, a, tercih) {
+  const E = mobilEngeller(el), m = 8, gen = a.right - a.left;
+  const xler = [];
+  if (tercih === 'sag') {
+    for (let d = 0; d <= gen * 0.45; d += 10) xler.push(a.right - w - m - d);
+  } else {
+    const orta = a.left + (gen - w) / 2;
+    xler.push(orta);
+    for (let d = 10; d <= gen / 2; d += 10) xler.push(orta + d, orta - d);
+  }
+  const sigar = (x) => x >= a.left + 4 && x + w <= a.right - 4;
+  const bos = (x, y) => sigar(x) && !E.some((r) => x < r.right && r.left < x + w && y < r.bottom && r.top < y + h);
+  if (tercih === 'sag') {
+    // Z/R başparmak altında kalsın: önce sağ kenarda yukarı (ekranın üst %25'ine kadar), sonra sola.
+    const tavan = a.top + Math.max(28, (a.bottom - a.top) * 0.25);
+    for (const x of xler) for (let y = a.bottom - h - m; y >= tavan; y -= 6) if (bos(x, y)) return { x, y };
+  } else {
+    // skill bar altta kalsın: her satırda önce yana kay, sığmazsa bir satır yukarı çık.
+    for (let y = a.bottom - h - m; y >= a.top + 28; y -= 6) for (const x of xler) if (bos(x, y)) return { x, y };
+  }
+  return { x: Math.max(a.left + 4, xler[0]), y: a.bottom - h - m };
+}
+// left/top ver; ölçeklenmiş (transform) öğede görünen sol-üst köşe istenen yere gelsin diye farkı düzelt.
+function mobilYerlestir(el, x, y, onemli = false) {
+  const set = (k, v) => (onemli ? el.style.setProperty(k, v, 'important') : el.style.setProperty(k, v));
+  set('left', x + 'px'); set('top', y + 'px'); set('right', 'auto'); set('bottom', 'auto');
+  const r = el.getBoundingClientRect(), dx = x - r.left, dy = y - r.top;
+  if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) { set('left', (x + dx) + 'px'); set('top', (y + dy) + 'px'); }
+}
+
 
 // Tam ekran API'si olmayan iOS Safari için görünür alanı kullanan CSS geri dönüşü.
 export const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains('ko-css-tam-ekran'));
@@ -182,24 +240,24 @@ function kumandaKur(state) {
   if (kumanda) return;
   const joy = document.createElement('div'); joy.id = 'ko-joy'; joy.innerHTML = '<i></i>';
   const tuslar = document.createElement('div'); tuslar.id = 'ko-atak';
-  const POS_KEY = 'asgard-mobile-combat-position-v1', LOCK_KEY = 'asgard-mobile-combat-lock-v1';
+  const POS_KEY = 'asgard-mobile-combat-position-v2', LOCK_KEY = 'asgard-mobile-combat-lock-v1';
   tuslar.innerHTML = '<div class="ko-atak-ust"><span class="ko-atak-tut" title="Z/R kontrollerini taşımak için sürükle">Z / R</span><button data-lock="1" aria-label="Z/R kilidini aç/kilitle" title="Z/R konum kilidi">🔒</button></div><button data-k="KeyZ" title="Hedef seç (Z)" aria-label="Hedef seç">Z</button><button data-k="KeyR" class="r" title="Saldır (R)" aria-label="Saldır">R</button>';
   const top = joy.firstChild; let mx = 0, my = 0;
-  let savedPos = null, moveState = null, locked = true;
-  try { savedPos = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); locked = localStorage.getItem(LOCK_KEY) !== '0'; } catch {}
+  let moveState = null, locked = true;
+  try { locked = localStorage.getItem(LOCK_KEY) !== '0'; } catch {}
   const lockBtn = tuslar.querySelector('[data-lock]');
   const handle = tuslar.querySelector('.ko-atak-tut');
   const lockYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Z/R kilitli · taşımak için kilidi aç' : 'Z/R kilidi açık · tutamaktan sürükle'; tuslar.classList.toggle('suruklenebilir', !locked); };
   const ekran = () => { const vv = window.visualViewport; const left = Math.max(0, vv?.offsetLeft || 0), top = Math.max(0, vv?.offsetTop || 0); return { left, top, right: left + (vv?.width || innerWidth), bottom: top + (vv?.height || innerHeight) }; };
+  // Bu ekran yönü için oyuncunun kaydettiği yer; yoksa sohbet / mesaj kutularına çarpmayan sağ alt boşluk.
+  // Varsayılan yer kaydedilmez: ekran dönünce ya da HUD yerleşince yeniden hesaplanır.
   const konumla = (useSaved = true) => {
+    if (moveState) return;
     const a = ekran(), r = tuslar.getBoundingClientRect(), w = r.width || 104, h = r.height || 214;
-    const p = useSaved && savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)
-      ? savedPos : { x: a.right - w - Math.max(10, a.right * 0.01), y: a.bottom - h - Math.max(12, a.bottom * 0.015) };
+    const p = (useSaved && konumOku(POS_KEY)) || bosYerBul(tuslar, w, h, a, 'sag');
     const x = Math.max(a.left + 4, Math.min(a.right - w - 4, p.x));
     const y = Math.max(a.top + 28, Math.min(a.bottom - h - 4, p.y));
-    tuslar.style.setProperty('left', x + 'px', 'important'); tuslar.style.setProperty('top', y + 'px', 'important');
-    tuslar.style.setProperty('right', 'auto', 'important'); tuslar.style.setProperty('bottom', 'auto', 'important');
-    if (!savedPos || !useSaved) { savedPos = { x, y }; try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch {} }
+    mobilYerlestir(tuslar, x, y, true);
   };
   lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(LOCK_KEY, locked ? '1' : '0'); } catch {} lockYaz(); });
   const dragDown = (e) => {
@@ -215,12 +273,12 @@ function kumandaKur(state) {
     const a = ekran(), r = tuslar.getBoundingClientRect();
     const x = Math.max(a.left + 4, Math.min(a.right - r.width - 4, moveState.left + e.clientX - moveState.x));
     const y = Math.max(a.top + 28, Math.min(a.bottom - r.height - 4, moveState.top + e.clientY - moveState.y));
-    tuslar.style.setProperty('left', x + 'px', 'important'); tuslar.style.setProperty('top', y + 'px', 'important');
+    mobilYerlestir(tuslar, x, y, true);
   };
   const dragEnd = (e) => {
     if (!moveState || moveState.id !== e.pointerId) return;
-    moveState = null; const r = tuslar.getBoundingClientRect(); savedPos = { x: r.left, y: r.top };
-    try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch {}
+    moveState = null; const r = tuslar.getBoundingClientRect();
+    konumYaz(POS_KEY, { x: r.left, y: r.top });   // yalnız bu ekran yönü için
   };
   handle.addEventListener('pointerdown', dragDown); handle.addEventListener('pointermove', dragMove);
   handle.addEventListener('pointerup', dragEnd); handle.addEventListener('pointercancel', dragEnd); handle.addEventListener('lostpointercapture', dragEnd);
@@ -263,7 +321,7 @@ function kumandaKur(state) {
 }
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
 let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilBeceriViewportCleanup = null, mobilUstObserver = null;
-const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v1', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
+const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v2', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
 function gorunenEkranAlani() {
   const vv = window.visualViewport;
   const left = Math.max(0, vv?.offsetLeft || 0), top = Math.max(0, vv?.offsetTop || 0);
@@ -335,12 +393,12 @@ function mobilBeceriKur(state) {
   slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
-   let savedPos = null; try { savedPos = JSON.parse(localStorage.getItem(MOBIL_BAR_POS) || 'null'); } catch {}
-   let stablePos = savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y) ? { x: savedPos.x, y: savedPos.y } : null;
+   // Oyuncunun bu ekran yönü için sürükleyip bıraktığı yer (yoksa null → çarpmayan varsayılan yer hesaplanır).
+   let stableYon = ekranYonu(), stablePos = konumOku(MOBIL_BAR_POS);
    let locked = true; try { locked = localStorage.getItem(MOBIL_BAR_LOCK) !== '0'; } catch {}
    const lockBtn = pages.querySelector('[data-lock]');
    const kilitYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Skill bar kilitli · taşımak için aç' : 'Skill bar kilidi açık · taşımak için sürükle'; dock.classList.toggle('suruklenebilir', !locked); };
-   if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) { dock.style.left = Math.max(4, Math.min(innerWidth - 80, savedPos.x)) + 'px'; dock.style.top = Math.max(4, Math.min(innerHeight - 80, savedPos.y)) + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; } else { const r = dock.getBoundingClientRect(); dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; }
+   if (stablePos) mobilYerlestir(dock, Math.max(4, Math.min(innerWidth - 80, stablePos.x)), Math.max(4, Math.min(innerHeight - 80, stablePos.y)));
    kilitYaz();
    lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(MOBIL_BAR_LOCK, locked ? '1' : '0'); } catch {} kilitYaz(); });
    let moveState = null;
@@ -355,32 +413,35 @@ function mobilBeceriKur(state) {
      e.preventDefault(); const r = dock.getBoundingClientRect();
      const x = Math.max(4, Math.min(innerWidth - r.width - 4, moveState.left + e.clientX - moveState.x));
      const y = Math.max(4, Math.min(innerHeight - r.height - 4, moveState.top + e.clientY - moveState.y));
-     dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto';
+     mobilYerlestir(dock, x, y);
    };
    const dragEnd = (e) => {
      if (!moveState || e.pointerId !== moveState.id) return;
      moveState = null; const r = dock.getBoundingClientRect();
-     stablePos = { x: r.left, y: r.top };
-     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify(stablePos)); } catch {}
+     stablePos = { x: r.left, y: r.top }; stableYon = ekranYonu();
+     konumYaz(MOBIL_BAR_POS, stablePos);   // yalnız bu ekran yönü için
    };
    pages.addEventListener('pointerdown', dragDown); pages.addEventListener('pointermove', dragMove); pages.addEventListener('pointerup', dragEnd); pages.addEventListener('pointercancel', dragEnd);
    mobilBeceriDragCleanup = () => { pages.removeEventListener('pointerdown', dragDown); pages.removeEventListener('pointermove', dragMove); pages.removeEventListener('pointerup', dragEnd); pages.removeEventListener('pointercancel', dragEnd); };
    const konumDuzelt = () => {
-     if (!dock.isConnected) return;
+     if (!dock.isConnected || moveState) return;
      // Klavye açıldığında visualViewport küçülür; skill bar yalnız layout viewport'a göre değil,
      // gerçekten görünen güvenli alana göre sınırlandırılır (iOS Safari dahil).
      const alan = gorunenEkranAlani(), vv = window.visualViewport, r = dock.getBoundingClientRect();
      const metinAlaniOdakta = !!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]');
      const klavyeAcik = !!vv && metinAlaniOdakta && vv.height < innerHeight * 0.85;
-     // Klavye kapanınca geçici yukarı taşınmış konumu değil, oyuncunun son sabit konumunu geri yükle.
-     const kaynak = !klavyeAcik && stablePos ? { left: stablePos.x, top: stablePos.y } : r;
+     // Ekran döndüyse o yönün kaydına geç. Klavye kapanınca geçici yukarı taşınmış konumu değil,
+     // oyuncunun kaydettiği yeri ya da çarpmayan varsayılan yeri kullan (varsayılan kaydedilmez).
+     const yon = ekranYonu();
+     if (yon !== stableYon) { stableYon = yon; stablePos = konumOku(MOBIL_BAR_POS); }
+     let kaynak = r;
+     if (!klavyeAcik) {
+       if (stablePos) kaynak = { left: stablePos.x, top: stablePos.y };
+       else { const b = bosYerBul(dock, r.width, r.height, alan, 'orta'); kaynak = { left: b.x, top: b.y }; }
+     }
      const x = Math.max(alan.left + 4, Math.min(Math.max(alan.left + 4, alan.right - r.width - 4), kaynak.left));
      const y = Math.max(alan.top + 4, Math.min(Math.max(alan.top + 4, alan.bottom - r.height - 4), kaynak.top));
-     dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto';
-     if (!klavyeAcik) {
-       stablePos = { x, y };
-       try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify(stablePos)); } catch {}
-     }
+     mobilYerlestir(dock, x, y);
    };
    const viewportDuzelt = () => requestAnimationFrame(konumDuzelt);
    addEventListener('resize', viewportDuzelt, { passive: true });
