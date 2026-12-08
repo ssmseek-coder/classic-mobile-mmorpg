@@ -455,5 +455,18 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   await Promise.all([load(), stats()]);
   // dışarıdan (tamir): yuvanın dayanıklılığını anında güncelle, açık ipucunu yenile
   const dayanikYaz = (slot, d) => { const e = items.get(Number(slot)); if (e) { e.row.durability = Number(d); tipYenile(); } };
-  return { tasi, reload: () => Promise.all([load(), stats()]).then((r) => { tipYenile(); return r; }), stats, kullan, kullanilir, dayanikYaz, tipYenile, get items() { return items; } };
+  async function premiumDurum() {
+    const { data, error } = await sb.rpc('premium_durum', { p_char: character.id });
+    if (error) { hud.notice?.(error.message, 'hata'); return null; }
+    return data;
+  }
+  async function premiumModDegistir(type) {
+    const { data, error } = await sb.rpc('premium_mod_degistir', { p_char: character.id, p_type: type });
+    if (error) { hud.notice?.(error.message, 'hata'); return false; }
+    if (!data?.ok) { hud.notice?.(data?.reason || 'Premium modu değiştirilemedi.', 'hata'); return false; }
+    hud.info?.(`Aktif Premium modu: ${({exp:'EXP',disc:'DISC',war:'WAR'})[data.active] || data.active}.`, 'beceri');
+    dispatchEvent(new CustomEvent('ko-premium-yenile'));
+    return true;
+  }
+  return { tasi, premiumDurum, premiumModDegistir, reload: () => Promise.all([load(), stats()]).then((r) => { tipYenile(); return r; }), stats, kullan, kullanilir, dayanikYaz, tipYenile, get items() { return items; } };
 }
