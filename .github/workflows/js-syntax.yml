@@ -19,6 +19,7 @@ jobs:
           while IFS= read -r -d '' file; do
             tmp="$(mktemp --suffix=.mjs)"
             cp "$file" "$tmp"
+            echo "Checking $file"
             node --check "$tmp"
             rm -f "$tmp"
           done < <(find web/js -type f -name '*.js' -print0)
