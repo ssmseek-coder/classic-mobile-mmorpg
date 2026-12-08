@@ -1,36 +1,42 @@
-# ASGARD — Cloud Development Workspace
+# ASGARD — Knight Online esintili MMORPG
 
-ASGARD is a browser-based, mobile-friendly MMORPG project. This repository's `asgard-cloud` branch is the isolated cloud workspace. The existing `main` branch is preserved and has not been modified.
+## Çalışma kuralı
 
-## Project status
+- `main` projenin tek ana geliştirme dalıdır.
+- Yeni özellikler ve düzeltmeler doğrudan `main` üzerinde yapılır; gereksiz kopya dallar ve taslak PR'lar açılmaz.
+- Canlı Cloudflare deploy'u ve üretim Supabase değişiklikleri açık onay olmadan yapılmaz.
 
-- The ASGARD WebKO source archive has been inspected: 7,668 files, approximately 283 MB uncompressed.
-- The Supabase ASGARD project is active and healthy.
-- The public Storage bucket `zones` currently contains 5,512 objects totaling approximately 1.54 GB.
-- The actual client source has not yet been imported into this repository. The `web/` directory is not yet a deployable game build.
-- Deployment is intentionally manual until the full client and asset routing are verified.
+## Mimari
 
-## Architecture
-
-| Layer | Service | Responsibility |
+| Katman | Servis | Görev |
 |---|---|---|
-| Source control | GitHub | Source history and cloud development |
-| Web client | Cloudflare Pages | Launcher and browser client |
-| Database / API | Supabase | Auth, PostgreSQL and application API |
-| Large game assets | Supabase Storage | Zone, NPC, item and other binary assets |
+| Kaynak kod | GitHub `main` | Tek geliştirme kaynağı |
+| Web istemcisi | Cloudflare Pages | Launcher ve tarayıcı oyun istemcisi |
+| Veritabanı / API | Supabase | Auth, PostgreSQL, RPC ve Realtime |
+| Büyük oyun varlıkları | Supabase Storage | Harita, NPC, eşya ve diğer ikili dosyalar |
 
-## Repository layout
+## Mevcut durum
 
-- `web/` — target location for the browser client
-- `docs/` — architecture, setup and source import notes
-- `.github/workflows/` — controlled deployment workflow
+- Web istemcisi ve mobil kontroller `web/` altında bulunur.
+- Premium temel migration'ı `supabase/migrations/20261208090000_account_premium.sql` dosyasındadır.
+- KO/PUS ortak Premium avantajları (NPC satış +%50, tamir −%50, EXP kaybı sınırları) `20261208100000_premium_shared_benefits.sql` dosyasında tamamlanmıştır.
+- Premium migration'ları kaynakta hazırdır; üretim Supabase veritabanına henüz uygulanmamıştır.
+- Sunucu bot altyapısı `bot_registry` ve `asgard-bot-tick` Edge Function ile kaynakta hazırdır. İlk aşama Moradon'da en fazla 10 görsel şehir/devriye botudur; savaş veya mob kesme yapmaz.
+- Bot migration'ı, Edge Function deploy'u ve cron zamanlayıcısı üretim projesinde etkinleştirilmemiştir.
+- Cloudflare canlı yayını kontrollü ve manuel kalır.
 
-## Safety rules
+## Güvenlik ve yayın kuralları
 
-1. Keep production Cloudflare deployment and Supabase data unchanged while importing and validating source.
-2. Keep privileged credentials out of browser code and Git history.
-3. Keep large binary assets in object storage; do not deploy files exceeding Cloudflare Pages per-file limits.
-4. Verify launcher, login, character creation, zone loading, NPC/item assets and touch controls before production release.
-5. Use the project's existing KO-inspired design decisions as the game rules baseline.
+1. Üretim veritabanına migration uygulamadan önce test/inceleme yapılır ve kullanıcı onayı alınır.
+2. Supabase service-role anahtarı ve bot worker secret istemci koduna veya Git'e yazılmaz.
+3. Botlar Auth kullanıcısı ya da `characters` satırı olarak oluşturulmaz.
+4. Büyük varlıklar Supabase Storage'da tutulur; Cloudflare Pages dosya sınırları aşılmaz.
+5. iPad Safari, mobil HUD, dokunmatik joystick ve beceri kullanımı yayın öncesi gerçek cihazda doğrulanır.
+6. KO 1299 isimlendirmesi ve onaylanmış ASGARD oyun kuralları korunur.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SETUP.md](docs/SETUP.md), and [docs/SOURCE_IMPORT.md](docs/SOURCE_IMPORT.md).
+## Geliştirme akışı
+
+1. Değişiklikleri doğrudan `main` üzerinde yap.
+2. İlgili dosya ve migration'ları statik olarak incele.
+3. Mümkün olan otomatik kontrolleri çalıştır; test ortamı yoksa bunu raporda açıkça belirt.
+4. Üretim veritabanı ve canlı yayın için ayrıca onay al.
