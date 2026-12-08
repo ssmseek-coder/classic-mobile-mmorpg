@@ -320,7 +320,7 @@ function kumandaKur(state) {
   };
 }
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
-let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilBeceriViewportCleanup = null, mobilUstObserver = null;
+let mobilBeceriNobet = 0, mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilBeceriViewportCleanup = null, mobilUstObserver = null;
 const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v2', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
 function gorunenEkranAlani() {
   const vv = window.visualViewport;
@@ -349,7 +349,7 @@ function mobilUstSeritTemizle() {
   if (!mobilUstObserver) { mobilUstObserver = new MutationObserver(planla); mobilUstObserver.observe(document.body, { childList:true, subtree:true, characterData:true }); }
 }
 function mobilBeceriTemizle() {
-  clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null;
+  clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null; clearInterval(mobilBeceriNobet); mobilBeceriNobet = 0;
   mobilBeceriDragCleanup?.(); mobilBeceriDragCleanup = null; mobilBeceriViewportCleanup?.(); mobilBeceriViewportCleanup = null;
   if (mobilBeceriPageListener) removeEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
   mobilBeceriPageListener = null;
@@ -389,8 +389,23 @@ function mobilBeceriKur(state) {
   // KO ekranındaki iki küçük 0 yuvası solda; 1–8 numaralı ana yuvalar 4x2 dizilir.
   // Referanstaki iki küçük sol yuva 9 ve 10; ana beceri alanı kesintisiz 1–8 sırasıdır.
   // Etiket gerçek kısayol tuşudur: 9. yuva "9", 10. yuva "0" (ikisine de "0" yazılıyordu).
-  [slots[8], slots[9]].forEach((slot) => { slot.classList.add('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); side.append(slot); });
-  slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
+  const diz = () => {
+    // Dock dışındaki yuvanın geri dönüş yeri, şu anki ebeveynidir (KO kısayol çubuğu yuvayı geri almış olabilir).
+    mobilBeceriRestore = slots.map((slot) => (dock.contains(slot) && mobilBeceriRestore.find((r) => r.slot === slot)) || { slot, parent: slot.parentNode, next: slot.nextSibling });
+    [slots[8], slots[9]].forEach((slot) => { slot.classList.add('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); side.append(slot); });
+    slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
+    document.querySelectorAll('.ko-hotkey').forEach((el) => el.classList.add('ko-mobile-hotkey-hidden'));
+  };
+  diz();
+  // Nöbetçi: KO arayüzü dock'tan sonra yüklenirse (az NPC'li haritalarda, ör. Luferson Castle) kendi kısayol
+  // çubuğunu kurarken yuvaları geri alır ve görünür olur; mobil bar boş kalırdı. Yuvaları geri al, çubuğu gizle.
+  clearInterval(mobilBeceriNobet);
+  mobilBeceriNobet = setInterval(() => {
+    if (!dock.isConnected) { clearInterval(mobilBeceriNobet); mobilBeceriNobet = 0; return; }
+    const kacak = slots.some((slot) => !dock.contains(slot));
+    const acikCubuk = [...document.querySelectorAll('.ko-hotkey')].some((el) => !el.classList.contains('ko-mobile-hotkey-hidden'));
+    if (kacak || acikCubuk) diz();
+  }, 400);
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
    // Oyuncunun bu ekran yönü için sürükleyip bıraktığı yer (yoksa null → çarpmayan varsayılan yer hesaplanır).

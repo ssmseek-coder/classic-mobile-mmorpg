@@ -6327,3 +6327,21 @@ html.ko-dokunmatik #ko-atak {
 
 /* Dokunmatik: yuvaya 0,6 sn basılı tutulunca yetenek taşınabilir hâle gelir (kisayol.js) */
 .slot.ks-tasiniyor { outline: 2px solid #f5c542 !important; outline-offset: 1px; filter: brightness(1.25); }
+
+/* Açılan pencereler (envanter, yetenek, tezgâh, NPC…) skill bar ve Z/R'nin üstünde kalsın (oyuncu isteği).
+   Bütün KO arayüzü #hud katmanında (z-index 3); pencerelerin 4050 gibi değerleri o katmanın içinde geçerli.
+   Mobil kontroller bu katmanın hemen altına, 3D sahnenin üstüne alınır. #hud dokunmaları geçirdiği için
+   kontroller pencere yokken normal çalışır. */
+html.ko-dokunmatik #ko-mobile-skills,
+html.ko-dokunmatik #ko-atak { z-index: 2 !important; }
+
+/* HUD kenar boşlukları (oyuncu isteği): HP/MP üst kenara, görev çubuğu / sohbet / mesaj kutusu alt kenara
+   yakın. Alt kenarda ana ekran çizgisi (home indicator) payının yalnız küçük bir kısmı bırakılır. */
+html.ko-dokunmatik { --asgard-alt-pay: max(0px, calc(env(safe-area-inset-bottom, 0px) - 14px)); }
+html.ko-dokunmatik .ko-hp,
+html.ko-dokunmatik .ko-target { top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1) + 2px) !important; }
+@media (orientation: landscape) {
+  html.ko-dokunmatik .ko-task { bottom: calc(var(--asgard-alt-pay) * var(--ko-hud-zoom-inverse, 1)) !important; }
+  html.ko-dokunmatik .ko-chat,
+  html.ko-dokunmatik .ko-info { bottom: calc((38px * var(--ui) + var(--asgard-alt-pay)) * var(--ko-hud-zoom-inverse, 1)) !important; }
+}
