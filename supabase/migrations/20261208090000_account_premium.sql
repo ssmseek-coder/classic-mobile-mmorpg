@@ -180,7 +180,7 @@ end $$;
 
 -- KO/PUS DISC: NPC sale value is 150%; all active EXP/DISC/WAR modes receive 50% repair discount.
 -- Death EXP loss: EXP Premium caps loss at 1%; DISC/WAR cap it at 2.5%, preserving safer-zone rules.
-do $
+do $$
 declare d text;
 begin
   select pg_get_functiondef('public.shop_sell(bigint,integer,integer,integer)'::regprocedure) into d;
@@ -190,9 +190,9 @@ begin
     '  if _premium_modu(c.owner) is not null then tutar := floor(tutar * 1.5); end if;');
   if d not like '%floor(tutar * 1.5)%' then raise exception 'DISC NPC sale-price injection anchor missing in shop_sell'; end if;
   execute d;
-end $;
+end $$;
 
-do $
+do $$
 declare d text;
 begin
   select pg_get_functiondef('public.npc_repair(bigint,integer,boolean)'::regprocedure) into d;
@@ -202,9 +202,9 @@ begin
     '  if adet = 0 then');
   if d not like '%ceil(tutar * 0.5)%' then raise exception 'Premium repair discount injection anchor missing in npc_repair'; end if;
   execute d;
-end $;
+end $$;
 
-do $
+do $$
 declare d text;
 begin
   select pg_get_functiondef('public.npc_repair_slot(bigint,integer,integer)'::regprocedure) into d;
@@ -214,9 +214,9 @@ begin
     '  if c.gold < tutar then');
   if d not like '%ceil(tutar * 0.5)%' then raise exception 'Premium repair-slot discount injection anchor missing in npc_repair_slot'; end if;
   execute d;
-end $;
+end $$;
 
-do $
+do $$
 declare d text;
 begin
   select pg_get_functiondef('public._karakter_seviye_kural()'::regprocedure) into d;
@@ -227,7 +227,7 @@ begin
       '(CASE _premium_modu(NEW.owner) WHEN ''exp'' THEN 100 WHEN ''disc'' THEN 40 WHEN ''war'' THEN 40 ELSE 20 END));');
   if d not like '%CASE _premium_modu(NEW.owner)%' then raise exception 'Premium death EXP-loss injection anchor missing in _karakter_seviye_kural'; end if;
   execute d;
-end $;
+end $$;
 
 revoke all on function public.premium_durum(bigint) from public, anon;
 revoke all on function public.premium_mod_degistir(bigint,text) from public, anon;
