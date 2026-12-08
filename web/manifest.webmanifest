@@ -4,7 +4,6 @@
   "start_url": "./oyun.html",
   "scope": "./",
   "display": "standalone",
-  "orientation": "landscape",
   "background_color": "#070b12",
   "theme_color": "#070b12"
 }
