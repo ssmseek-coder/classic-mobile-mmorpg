@@ -46,7 +46,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
   // GM tablet şeridi ve büyük arayüz yalnız tablet modu açıkken görünür.
   if (acik && state) {
-    state.camDist = Math.max(Number(state.camDist) || 16, 16);
+    state.camDist = Math.max(5, Math.min(24, Number(state.camDist) || 16));
     if (gm) seritKur(state); else { serit?.remove(); serit = null; }
   } else { serit?.remove(); serit = null; }
   // Dokunmatik oyun kontrolleri tablet modundan bağımsızdır: telefon/tablette joystick,
