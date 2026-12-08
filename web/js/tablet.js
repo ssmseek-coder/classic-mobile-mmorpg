@@ -99,7 +99,9 @@ function jestKur(state) {
       }
       return;
     }
-    if (!J && joyApi && !P.size && e.clientX < innerWidth * 0.4) {
+    // Joystick ikinci parmakla da başlatılabilir: önce sağ tarafta kamera dokunuşu
+    // başlamış olsa bile sol başparmak hareket kontrolünü devralabilsin.
+    if (!J && joyApi && e.clientX < innerWidth * 0.4) {
       J = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, oyna: false };
       yakala(e); joyApi.bas(e.clientX, e.clientY); return;
     }
@@ -169,9 +171,48 @@ function kumandaKur(state) {
   if (kumanda) return;
   const joy = document.createElement('div'); joy.id = 'ko-joy'; joy.innerHTML = '<i></i>';
   const tuslar = document.createElement('div'); tuslar.id = 'ko-atak';
-  // Z ve R sabit HUD düğmeleridir; oyuncu sürükleyemez, kilit/taşıma şeridi gösterilmez.
-  tuslar.innerHTML = '<button data-k="KeyZ" title="Hedef seç (Z)" aria-label="Hedef seç">Z</button><button data-k="KeyR" class="r" title="Saldır (R)" aria-label="Saldır">R</button>';
+  const POS_KEY = 'asgard-mobile-combat-position-v1', LOCK_KEY = 'asgard-mobile-combat-lock-v1';
+  tuslar.innerHTML = '<div class="ko-atak-ust"><span class="ko-atak-tut" title="Z/R kontrollerini taşımak için sürükle">Z / R</span><button data-lock="1" aria-label="Z/R kilidini aç/kilitle" title="Z/R konum kilidi">🔒</button></div><button data-k="KeyZ" title="Hedef seç (Z)" aria-label="Hedef seç">Z</button><button data-k="KeyR" class="r" title="Saldır (R)" aria-label="Saldır">R</button>';
   const top = joy.firstChild; let mx = 0, my = 0;
+  let savedPos = null, moveState = null, locked = true;
+  try { savedPos = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); locked = localStorage.getItem(LOCK_KEY) !== '0'; } catch {}
+  const lockBtn = tuslar.querySelector('[data-lock]');
+  const handle = tuslar.querySelector('.ko-atak-tut');
+  const lockYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Z/R kilitli · taşımak için kilidi aç' : 'Z/R kilidi açık · tutamaktan sürükle'; tuslar.classList.toggle('suruklenebilir', !locked); };
+  const ekran = () => { const vv = window.visualViewport; const left = Math.max(0, vv?.offsetLeft || 0), top = Math.max(0, vv?.offsetTop || 0); return { left, top, right: left + (vv?.width || innerWidth), bottom: top + (vv?.height || innerHeight) }; };
+  const konumla = (useSaved = true) => {
+    const a = ekran(), r = tuslar.getBoundingClientRect(), w = r.width || 104, h = r.height || 214;
+    const p = useSaved && savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)
+      ? savedPos : { x: a.right - w - Math.max(10, a.right * 0.01), y: a.bottom - h - Math.max(12, a.bottom * 0.015) };
+    const x = Math.max(a.left + 4, Math.min(a.right - w - 4, p.x));
+    const y = Math.max(a.top + 28, Math.min(a.bottom - h - 4, p.y));
+    tuslar.style.left = x + 'px'; tuslar.style.top = y + 'px'; tuslar.style.right = 'auto'; tuslar.style.bottom = 'auto';
+    if (!savedPos || !useSaved) { savedPos = { x, y }; try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch {} }
+  };
+  lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(LOCK_KEY, locked ? '1' : '0'); } catch {} lockYaz(); });
+  const dragDown = (e) => {
+    if (locked) return;
+    e.preventDefault(); e.stopPropagation();
+    const r = tuslar.getBoundingClientRect();
+    moveState = { id: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+    try { handle.setPointerCapture(e.pointerId); } catch {}
+  };
+  const dragMove = (e) => {
+    if (!moveState || moveState.id !== e.pointerId) return;
+    e.preventDefault(); e.stopPropagation();
+    const a = ekran(), r = tuslar.getBoundingClientRect();
+    const x = Math.max(a.left + 4, Math.min(a.right - r.width - 4, moveState.left + e.clientX - moveState.x));
+    const y = Math.max(a.top + 28, Math.min(a.bottom - r.height - 4, moveState.top + e.clientY - moveState.y));
+    tuslar.style.left = x + 'px'; tuslar.style.top = y + 'px';
+  };
+  const dragEnd = (e) => {
+    if (!moveState || moveState.id !== e.pointerId) return;
+    moveState = null; const r = tuslar.getBoundingClientRect(); savedPos = { x: r.left, y: r.top };
+    try { localStorage.setItem(POS_KEY, JSON.stringify(savedPos)); } catch {}
+  };
+  handle.addEventListener('pointerdown', dragDown); handle.addEventListener('pointermove', dragMove);
+  handle.addEventListener('pointerup', dragEnd); handle.addEventListener('pointercancel', dragEnd); handle.addEventListener('lostpointercapture', dragEnd);
+  lockYaz();
   const R = () => (joy.offsetWidth || 150) * 0.38;
   const birak = () => { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
   joyApi = {
@@ -193,14 +234,20 @@ function kumandaKur(state) {
   };
   tuslar.addEventListener('pointerdown', tus);
   tuslar.addEventListener('click', e => e.stopPropagation());
-  const sigdir = () => {
-    const r=tuslar.getBoundingClientRect();
-    const x=Math.max(4,Math.min(innerWidth-r.width-4,r.left)), y=Math.max(4,Math.min(innerHeight-r.height-4,r.top));
-    tuslar.style.left=x+'px'; tuslar.style.top=y+'px'; tuslar.style.right='auto'; tuslar.style.bottom='auto';
-  };
-  addEventListener('resize',sigdir);
+  const sigdir = () => konumla(true);
   document.body.append(joy, tuslar);
-  kumanda = () => { birak(); removeEventListener('resize',sigdir); joyApi = null; joy.remove(); tuslar.remove(); };
+  requestAnimationFrame(() => konumla(true));
+  addEventListener('resize', sigdir, { passive: true });
+  addEventListener('orientationchange', sigdir, { passive: true });
+  window.visualViewport?.addEventListener('resize', sigdir, { passive: true });
+  window.visualViewport?.addEventListener('scroll', sigdir, { passive: true });
+  kumanda = () => {
+    birak(); removeEventListener('resize', sigdir); removeEventListener('orientationchange', sigdir);
+    window.visualViewport?.removeEventListener('resize', sigdir); window.visualViewport?.removeEventListener('scroll', sigdir);
+    handle.removeEventListener('pointerdown', dragDown); handle.removeEventListener('pointermove', dragMove);
+    handle.removeEventListener('pointerup', dragEnd); handle.removeEventListener('pointercancel', dragEnd); handle.removeEventListener('lostpointercapture', dragEnd);
+    joyApi = null; joy.remove(); tuslar.remove();
+  };
 }
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
 let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilBeceriViewportCleanup = null, mobilUstObserver = null;
