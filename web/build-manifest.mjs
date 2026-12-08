@@ -44,8 +44,13 @@ for (const entry of await readdir(webRoot, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
   const file = path.join(webRoot, entry.name);
   let source = await readFile(file, 'utf8');
-  source = source.replace(/window[.]KO_SURUM[^;]*;/g, `window.KO_SURUM = '${buildId}';`);
+  // Yalnız atama satırı değişir (window.KO_SURUM = '...';). Önceki desen KO_V fonksiyonunun gövdesini de
+  // yakalıyordu; KO_V her adres için sürüm kimliğini döndürünce bütün ?v= ekli resimler 404 alıyordu.
+  source = source.replace(/window[.]KO_SURUM\s*=\s*(['"])[^'"]*\1\s*;/g, `window.KO_SURUM = '${buildId}';`);
   source = source.replaceAll('mw83hhfw', buildId).replaceAll('skbar1209', buildId);
+  if (/KO_V\s*=\s*function\s*\([^)]*\)\s*\{\s*return\s+window[.]KO_SURUM\s*=/.test(source)) {
+    throw new Error(`${entry.name}: KO_V bozuldu, yayın durduruldu`);
+  }
   await writeFile(file, source, 'utf8');
 }
 
