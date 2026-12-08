@@ -5933,3 +5933,34 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
   :root { --asgard-touch-scale: .78; }
   #ko-mobile-skills { transform-origin: bottom right; }
 }
+
+
+/* ASGARD: Z/R sabit, sade savaş kontrolleri. Taşıma/kilit başlığı yok. */
+#ko-atak {
+  position: fixed !important;
+  left: auto !important;
+  top: auto !important;
+  right: max(18px, env(safe-area-inset-right)) !important;
+  bottom: max(22px, env(safe-area-inset-bottom)) !important;
+  width: 154px !important;
+  height: 86px !important;
+  transform: none !important;
+  transform-origin: bottom right !important;
+  pointer-events: none !important;
+}
+#ko-atak .ko-atak-ust { display: none !important; }
+#ko-atak button[data-k="KeyZ"] {
+  left: 0 !important; right: auto !important; top: auto !important; bottom: 4px !important;
+  width: 62px !important; height: 62px !important; font-size: 23px !important;
+  background: radial-gradient(circle at 35% 30%, rgba(65,83,91,.96), rgba(15,24,30,.96)) !important;
+  border: 2px solid #b9c5c8 !important;
+}
+#ko-atak button[data-k="KeyR"] {
+  left: auto !important; right: 0 !important; top: auto !important; bottom: 0 !important;
+  width: 80px !important; height: 80px !important; font-size: 31px !important;
+  background: radial-gradient(circle at 35% 28%, rgba(190,55,35,.98), rgba(75,12,8,.98)) !important;
+  border: 2px solid #e2b85a !important;
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #ko-atak { right: max(12px, env(safe-area-inset-right)) !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; }
+}
