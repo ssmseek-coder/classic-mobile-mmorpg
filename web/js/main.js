@@ -530,6 +530,13 @@ function koPointerDown(e) {
   // KO: sol tık anında yürür; basılı tutunca imleci izler. NPC / mob / sandık tıklaması önceliklidir.
   if (e.button === 0) {
     const op = pickRemote(e);
+    // Sunucu botları oyuncu gibi görünür ancak PvP, ticaret veya hedef saldırısı yapılamaz.
+    if (op?.r?.meta?.bot) {
+      state.seciliOyuncu = { id: String(op.id), meta: op.r.meta };
+      state.combat?.clearTarget?.(); state.npcs?.select?.(null);
+      hud.target?.({ name: op.r.meta?.name || 'Asgard Bot', level: op.r.meta?.level, hp: 1, max_hp: 1, enemy: false, oyuncu: true, bot: true, id: String(op.id), nation: op.r.meta?.nation });
+      drag.surukle = true; return;
+    }
     // (2.11) arenada / Ardream'de düşmana tek tık → yalnız hedef seçilir; aynı oyuncuya çift tık → otomatik R saldırısı
     if (op && state.arena?.saldirabilir(op.id)) {
       state.towers?.anitBirak?.();
@@ -571,6 +578,11 @@ function koPointerMove(e) {
 const birak = () => { drag = null; };
 
 function koPointerUp(e) {
+  // Botlar oyuncu menüsüne, ticarete veya sağ tık yetenek hedeflemesine girmez.
+  if (drag && drag.btn === 2 && drag.moved <= 6) {
+    const op = pickRemote(e);
+    if (op?.r?.meta?.bot) { drag = null; try { canvas.releasePointerCapture(e.pointerId); } catch {} return; }
+  }
   // KO: sağ tık yeteneği (kısayolda mavi parlayan) — moba sağ tıklayınca hedefle ve kullan
   // KO: PvP bölgelerinde (Ardream, Ronark Land, Eslant, savaş / klan savaşı haritaları, arena) oyuncu sağ tık menüsü açılmaz
   if (drag && drag.btn === 2 && drag.moved <= 6 && state.takas && !PVP_BOLGE && !state.arena?.icinde?.()) {   // oyuncuya sağ tık → menü (ticaret, bilgi, arenada saldır)
@@ -1652,6 +1664,7 @@ function ustDugmeler() {
   let sv = ''; try { sv = sessionStorage.getItem('ko-sunucu') || localStorage.getItem('ko-sunucu') || ''; } catch {}
   if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) sv = sv.replace(/\d+\s*$/, '1');   // tek kanallı bölgeler
   { const m = /^(.*?)\s*-?\s*(\d+)\s*$/.exec(sv || ''); btns.push(['sunucu', m ? `${m[1].replace(/\s+/g, '').toUpperCase()} - ${m[2]}` : (sv || 'ARES - 1').toUpperCase()]); }
+  btns.push(['bonus', premium ? 'PREMIUM' : 'HESAP']);
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
     for (const [k, t] of btns) {
@@ -1688,6 +1701,7 @@ function ustDugmeler() {
       p.addEventListener('click', (ev) => ev.stopPropagation()); d.append(p); return;
     }
     if (k === 'genie') return state.genie?.ac();
+    if (k === 'bonus') return void premiumPencereAc();
     const c = BOOT?.character;
     const msg = {
       hosgeldin: ['Hoşgeldin', `<p><b>ASGARD</b>'a hoş geldin${c ? ', <b>' + c.name + '</b>' : ''}!</p><p>Oyun şu anda <b>geliştirme aşamasındadır</b>. Haritalar, NPC'ler, eşyalar, statü sistemi ve çok oyunculu mod çalışıyor; savaş, beceriler, parti ve klan sistemleri geliştiriliyor.</p><p>Sürüm: <b>${SURUM}</b> — bu bir <b>beta</b> sürümüdür; oyun verileri geliştirme sırasında sıfırlanabilir.</p><ul><li>Tarayıcıdan indirmesiz oynanış</li><li>KO haritaları, NPC'ler ve 150 bin+ eşya</li><li>KO EXP / statü tablosu, en yüksek seviye 59</li><li>Çok oyunculu: konum, animasyon, sohbet</li></ul><p>Karşılaştığın hataları GM'lere bildirebilirsin. İyi oyunlar!</p>`],
@@ -1708,6 +1722,34 @@ async function koMesaj(title, html) {
   const k = document.createElement('button'); k.className = 'ko-kapat'; k.dataset.k = 'tamam'; k.title = 'Kapat'; w.append(k);
   w.addEventListener('pointerdown', (e) => e.stopPropagation());
   w.addEventListener('click', (e) => { if (e.target.closest('[data-k=tamam]')) w.remove(); });
+  return w;
+}
+
+async function premiumPencereAc() {
+  const c = BOOT?.character;
+  if (!c) { await koMesaj('Premium', '<p>Premium üyeliklerini görmek için oyuna giriş yapmalısın.</p>'); return; }
+  const durum = await state.inv?.premiumDurum?.();
+  if (!durum) { await koMesaj('Premium', '<p>Premium bilgisi şu anda alınamadı. Biraz sonra tekrar dene.</p>'); return; }
+  const esc = (v) => String(v ?? '').replace(/[&<>\"']/g, (x) => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[x]));
+  const modlar = [
+    ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP'],
+    ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50'],
+    ['war','WAR Premium','+%100 EXP · +%30 Noah','+15 NP · tamir −%50'],
+  ];
+  const kartlar = modlar.map(([key,ad,bonus,ek]) => {
+    const bitis = durum[key] ? Date.parse(durum[key]) : 0;
+    const aktif = Number.isFinite(bitis) && bitis > Date.now();
+    const secili = aktif && durum.active === key;
+    const tarih = aktif ? new Date(bitis).toLocaleString('tr-TR') : 'Aktif değil';
+    return `<section class=\"ay-not\" style=\"margin:8px 0;padding:10px;border:1px solid #5555;border-radius:8px\"><b>${ad}${secili ? ' · AKTİF' : ''}</b><div>${bonus}</div><small>${ek}</small><div><small>Bitiş: ${tarih}</small></div><button class=\"ay-dugme\" data-premium-mode=\"${key}\" ${!aktif || secili ? 'disabled' : ''}>${secili ? 'Aktif mod' : aktif ? 'Bu moda geç' : 'Üyelik yok'}</button></section>`;
+  }).join('');
+  const w = await koMesaj('Hesap Premium üyelikleri', `<p><b>${esc(c.name)}</b> · Hesap bazlı üyelikler</p><p>Switching Premium, EXP, DISC ve WAR sürelerini birlikte tanımlar. Aktif bonusları aşağıdan değiştirebilirsin.</p>${kartlar}`);
+  w?.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-premium-mode]'); if (!b || b.disabled) return;
+    b.disabled = true;
+    const ok = await state.inv?.premiumModDegistir?.(b.dataset.premiumMode);
+    if (ok) { w.remove(); await premiumPencereAc(); } else b.disabled = false;
+  });
 }
 hud.beforeExit = async () => { await state.net?.save(); state.net?.ayril?.(); if (SESSION) await BOOT.sb.rpc('session_release', { p_token: SESSION.token }); };
 // sohbet komutları (/tp …)
