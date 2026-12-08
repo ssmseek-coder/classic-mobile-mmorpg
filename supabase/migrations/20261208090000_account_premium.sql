@@ -176,3 +176,12 @@ begin
   if d not like '%prem := _premium_modu(c.owner)%' then raise exception 'Premium rest-EXP injection anchor missing in dinlen_tick'; end if;
   execute d;
 end $$;
+
+
+revoke all on function public.premium_durum(bigint) from public, anon;
+revoke all on function public.premium_mod_degistir(bigint,text) from public, anon;
+revoke all on function public.premium_etkinlestir(bigint,integer) from public, anon;
+revoke all on function public._premium_modu(uuid) from public, anon;
+revoke all on function public._premium_exp_yuzde(uuid,integer) from public, anon;
+revoke all on function public._premium_noah_yuzde(uuid) from public, anon;
+revoke all on function public._premium_np_ek(uuid) from public, anon;
