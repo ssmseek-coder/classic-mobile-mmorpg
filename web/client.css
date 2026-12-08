@@ -6182,3 +6182,13 @@ html.ko-dokunmatik #ko-atak.suruklenebilir .ko-atak-tut {
 @media (max-height: 430px) and (orientation: landscape) {
   html.ko-dokunmatik { --asgard-touch-scale: .78; }
 }
+
+html.ko-dokunmatik #kohud .ko-pencere,
+html.ko-dokunmatik #kohud .ko-skill,
+html.ko-dokunmatik #kohud .ko-depo,
+html.ko-dokunmatik #kohud .ko-karakter,
+html.ko-dokunmatik #kohud .ko-tic,
+html.ko-dokunmatik #kohud .ko-pazar,
+html.ko-dokunmatik #kohud [role="dialog"] {
+  z-index: 4050 !important;
+}
