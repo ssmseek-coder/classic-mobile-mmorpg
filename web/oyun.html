@@ -9,8 +9,14 @@
   var root = document.documentElement;
   function guncelle() {
     var vv = window.visualViewport;
+    var genislik = vv && vv.width > 0 ? vv.width : window.innerWidth;
     var yukseklik = vv && vv.height > 0 ? vv.height : window.innerHeight;
+    var sol = vv ? vv.offsetLeft : 0;
+    var ust = vv ? vv.offsetTop : 0;
+    root.style.setProperty('--asgard-vw', Math.round(genislik) + 'px');
     root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
+    root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
+    root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
   }
   guncelle();
   window.addEventListener('resize', guncelle, { passive: true });
