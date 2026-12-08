@@ -1,0 +1,24 @@
+name: JavaScript syntax
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser JavaScript modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            tmp="$(mktemp --suffix=.mjs)"
+            cp "$file" "$tmp"
+            node --check "$tmp"
+            rm -f "$tmp"
+          done < <(find web/js -type f -name '*.js' -print0)
