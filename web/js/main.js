@@ -1730,7 +1730,7 @@ async function premiumPencereAc() {
   if (!c) { await koMesaj('Premium', '<p>Premium üyeliklerini görmek için oyuna giriş yapmalısın.</p>'); return; }
   const durum = await state.inv?.premiumDurum?.();
   if (!durum) { await koMesaj('Premium', '<p>Premium bilgisi şu anda alınamadı. Biraz sonra tekrar dene.</p>'); return; }
-  const esc = (v) => String(v ?? '').replace(/[&<>\"']/g, (x) => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[x]));
+  const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const modlar = [
     ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP'],
     ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50'],
