@@ -330,7 +330,8 @@ function mobilBeceriKur(state) {
   const grid = document.createElement('div'); grid.className = 'ko-mobile-skillgrid';
   // KO ekranındaki iki küçük 0 yuvası solda; 1–8 numaralı ana yuvalar 4x2 dizilir.
   // Referanstaki iki küçük sol yuva 9 ve 10; ana beceri alanı kesintisiz 1–8 sırasıdır.
-  [slots[8], slots[9]].forEach((slot) => { slot.classList.add('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = '0'; side.append(slot); });
+  // Etiket gerçek kısayol tuşudur: 9. yuva "9", 10. yuva "0" (ikisine de "0" yazılıyordu).
+  [slots[8], slots[9]].forEach((slot) => { slot.classList.add('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); side.append(slot); });
   slots.slice(0, 8).forEach((slot) => { slot.classList.remove('ko-mobile-orb'); const key = slot.querySelector('.tus'); if (key) key.textContent = String(Number(slot.dataset.i) % 10); grid.append(slot); });
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;

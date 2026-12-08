@@ -6,32 +6,48 @@
 <script>
 /* iOS Safari / Android: oyun sahnesini adres çubuğu ve ekran klavyesi sonrası görünen alana uyarla. */
 (function () {
-  var root = document.documentElement;
+  var root = document.documentElement, son = '', bekleyen = [];
   function guncelle() {
     var vv = window.visualViewport;
-    var genislik = vv && vv.width > 0 ? vv.width : window.innerWidth;
-    var yukseklik = vv && vv.height > 0 ? vv.height : window.innerHeight;
-    var sol = vv ? vv.offsetLeft : 0;
-    var ust = vv ? vv.offsetTop : 0;
-    root.style.setProperty('--asgard-vw', Math.round(genislik) + 'px');
-    root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
-    root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
-    root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
     var aktif = document.activeElement;
     var metinAlani = !!(aktif && (aktif.matches('input, textarea, select, [contenteditable="true"]')));
     var klavyeAcik = !!(metinAlani && vv && (window.innerHeight - vv.height - vv.offsetTop) > 110);
     var klavyePayi = klavyeAcik ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    // Oyunda yakınlaştırma kapalı: genişlik her zaman pencere genişliğidir. Yükseklik yalnız klavye açıkken
+    // görünen alana iner. iPad Safari döndürmede visualViewport'u bir süre eski yönün ölçüsüyle bildirdiği için
+    // ona tek başına güvenilmez (tuval kare kalıyordu).
+    var genislik = window.innerWidth || (vv && vv.width) || 0;
+    var yukseklik = klavyeAcik && vv ? vv.height : (window.innerHeight || (vv && vv.height) || 0);
+    var sol = klavyeAcik && vv ? vv.offsetLeft : 0;
+    var ust = klavyeAcik && vv ? vv.offsetTop : 0;
+    root.style.setProperty('--asgard-vw', Math.round(genislik) + 'px');
+    root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
+    root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
+    root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
     root.style.setProperty('--asgard-keyboard-inset', Math.round(klavyePayi) + 'px');
     root.classList.toggle('asgard-klavye-acik', klavyeAcik);
+    var once = son;
+    son = Math.round(genislik) + 'x' + Math.round(yukseklik) + '+' + Math.round(sol) + ',' + Math.round(ust);
+    return son !== once;
   }
-  document.addEventListener('focusin', guncelle, true);
-  document.addEventListener('focusout', function () { setTimeout(guncelle, 80); }, true);
+  // Döndürme / adres çubuğu animasyonu bitince yeniden ölç; ölçü değiştiyse oyunun geri kalanı da
+  // (3D tuval, skill bar, Z/R) yeni boyuta otursun diye resize olayı yayınla.
+  function sonraTekrar() {
+    for (var i = 0; i < bekleyen.length; i++) clearTimeout(bekleyen[i]);
+    bekleyen = [120, 350, 800].map(function (ms) {
+      return setTimeout(function () { if (guncelle()) window.dispatchEvent(new Event('resize')); }, ms);
+    });
+  }
+  function olay() { guncelle(); sonraTekrar(); }
+  document.addEventListener('focusin', olay, true);
+  document.addEventListener('focusout', function () { setTimeout(olay, 80); }, true);
   guncelle();
-  window.addEventListener('resize', guncelle, { passive: true });
-  window.addEventListener('orientationchange', guncelle, { passive: true });
+  window.addEventListener('resize', olay, { passive: true });
+  window.addEventListener('orientationchange', olay, { passive: true });
+  window.addEventListener('pageshow', olay, { passive: true });
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', guncelle, { passive: true });
-    window.visualViewport.addEventListener('scroll', guncelle, { passive: true });
+    window.visualViewport.addEventListener('resize', olay, { passive: true });
+    window.visualViewport.addEventListener('scroll', olay, { passive: true });
   }
 })();
 </script>
