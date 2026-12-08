@@ -6226,3 +6226,67 @@ html.ko-dokunmatik #ko-joy i {
 html.ko-dokunmatik #ko-atak {
   transform-origin: top left !important;
 }
+
+/* Compact EXP / DISC / WAR premium mode selector inside the KO inventory window. */
+.ko-premium-switcher {
+  position: absolute !important;
+  top: 7px !important;
+  right: 42px !important;
+  z-index: 4200 !important;
+  font: 11px Tahoma, Arial, sans-serif !important;
+  pointer-events: auto !important;
+}
+.ko-premium-toggle {
+  min-width: 42px !important;
+  height: 23px !important;
+  padding: 0 6px !important;
+  border: 1px solid #9b7a3a !important;
+  border-radius: 3px !important;
+  background: linear-gradient(#3d3425, #17130d) !important;
+  color: #f2d58e !important;
+  font: 700 10px Tahoma, Arial, sans-serif !important;
+  text-shadow: 1px 1px #000 !important;
+  cursor: pointer !important;
+}
+.ko-premium-pop {
+  display: none;
+  position: absolute !important;
+  top: 27px !important;
+  right: 0 !important;
+  width: 178px !important;
+  padding: 6px !important;
+  border: 1px solid #92743d !important;
+  border-radius: 4px !important;
+  background: rgba(15, 13, 10, .97) !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,.7) !important;
+  gap: 4px !important;
+  pointer-events: auto !important;
+}
+.ko-premium-switcher.acik .ko-premium-pop { display: grid !important; }
+.ko-premium-status {
+  padding: 2px 3px 5px !important;
+  border-bottom: 1px solid rgba(191,157,92,.35) !important;
+  color: #e7d6b1 !important;
+  font: 10px Tahoma, Arial, sans-serif !important;
+}
+.ko-premium-option {
+  width: 100% !important;
+  min-height: 25px !important;
+  padding: 3px 6px !important;
+  border: 1px solid #51452f !important;
+  border-radius: 3px !important;
+  background: #262117 !important;
+  color: #d8c69e !important;
+  text-align: left !important;
+  font: 10px Tahoma, Arial, sans-serif !important;
+  cursor: pointer !important;
+}
+.ko-premium-option.aktif {
+  border-color: #e1bd68 !important;
+  background: #4a3b1e !important;
+  color: #ffe5a4 !important;
+}
+.ko-premium-option:disabled {
+  opacity: .48 !important;
+  cursor: default !important;
+}
