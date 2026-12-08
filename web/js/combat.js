@@ -1519,7 +1519,7 @@ export async function startCombat(ctx) {
     const durVeDok = () => { state.target = null; state.hedefTemizle?.(); state.okKilit = Math.max(state.okKilit || 0, performance.now() + 400); };
     if (buyucu && s.hedef !== 10) durVeDok();
     let alanP = null;
-    if (buyucu && s.hedef === 10 && Number(s.alan) > 0) {
+    if (s.hedef === 10 && Number(s.alan) > 0) {
       // Genie (otomatik av): çember açılmaz, yetenek seçili hedefin bulunduğu yere bırakılır
       if (state.genie?.acik && target && !isDead(target)) alanP = { x: target.pos.x, z: target.pos.z };
       else { alanP = await alanSec(s); if (!alanP) return false; }
