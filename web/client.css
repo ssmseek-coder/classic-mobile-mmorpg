@@ -6107,3 +6107,18 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
     overscroll-behavior: contain;
   }
 }
+
+
+/* ASGARD mobile: opened inventory/skill/character panels must sit above the skill dock. */
+@media (max-width: 900px) {
+  #kohud .ko-pencere,
+  #kohud .ko-inv,
+  #kohud .ko-skill,
+  #kohud .ko-depo,
+  #kohud .ko-pazar,
+  #kohud .ko-tic,
+  #kohud .ko-karakter,
+  #kohud [role="dialog"] {
+    z-index: 2147482200 !important;
+  }
+}
