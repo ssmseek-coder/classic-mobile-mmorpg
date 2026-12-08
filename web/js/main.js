@@ -845,7 +845,7 @@ function tickIc() {
       x = a.x + (b.x - a.x) * k; y = a.y + (b.y - a.y) * k; z = a.z + (b.z - a.z) * k;
       const dy = ((b.yaw - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; yaw = a.yaw + dy * k; snap = a;
     } else {
-      const last = buf.at(-1), ex = Math.min(0.25, Math.max(0, (rNow - last.t) / 1000));
+      const last = buf.at(-1), ex = Math.min(r.meta?.bot ? 10 : 0.25, Math.max(0, (rNow - last.t) / 1000));
       x = last.x + last.vx * ex; y = last.y; z = last.z + last.vz * ex; yaw = last.yaw; snap = last;
     }
     // çok uzaksa (ışınlanma) doğrudan atla, değilse hafif yumuşat
