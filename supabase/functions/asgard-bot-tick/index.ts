@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   });
 
   // First rollout is deliberately limited to Moradon town/patrol bots and ten
-  // enabled identities. Combat roles stay disabled until server-authoritative
+  // enabled identities. This intentionally stays on the single mainline worker. Combat roles stay disabled until server-authoritative
   // mob, damage, loot, XP, PvP and inventory APIs accept bot identities safely.
   const { data, error } = await sb.from("bot_registry")
     .select("id,name,zone,channel,role,nation,race,cls,level,face,hair,sr,gear,origin_x,origin_y,origin_z,radius,speed,phase,state,last_tick")
