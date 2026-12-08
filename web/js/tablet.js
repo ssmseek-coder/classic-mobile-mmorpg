@@ -166,7 +166,8 @@ function kumandaKur(state) {
   if (kumanda) return;
   const joy = document.createElement('div'); joy.id = 'ko-joy'; joy.innerHTML = '<i></i>';
   const tuslar = document.createElement('div'); tuslar.id = 'ko-atak';
-  tuslar.innerHTML = '<div class="ko-atak-ust"><span class="ko-atak-tut">⠿ Z/R</span><button type="button" data-lock="1" aria-label="Z/R kilidi">🔒</button></div><button data-k="KeyZ" title="Target (Z)">Z</button><button data-k="KeyR" class="r" title="Attack (R)">R</button>';
+  // Z ve R sabit HUD düğmeleridir; oyuncu sürükleyemez, kilit/taşıma şeridi gösterilmez.
+  tuslar.innerHTML = '<button data-k="KeyZ" title="Hedef seç (Z)" aria-label="Hedef seç">Z</button><button data-k="KeyR" class="r" title="Saldır (R)" aria-label="Saldır">R</button>';
   const top = joy.firstChild; let mx = 0, my = 0;
   const R = () => (joy.offsetWidth || 150) * 0.38;
   const birak = () => { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
@@ -179,41 +180,6 @@ function kumandaKur(state) {
     },
     birak,
   };
-  const POS = 'asgard-mobile-attack-position-v1', LOCK = 'asgard-mobile-attack-lock-v1';
-  let locked = true, moving = null;
-  try { locked = localStorage.getItem(LOCK) !== '0'; } catch {}
-  try {
-    const p = JSON.parse(localStorage.getItem(POS) || 'null');
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) {
-      tuslar.style.left = Math.max(4, Math.min(innerWidth - 172, p.x)) + 'px';
-      tuslar.style.top = Math.max(4, Math.min(innerHeight - 154, p.y)) + 'px';
-      tuslar.style.right = 'auto'; tuslar.style.bottom = 'auto';
-    }
-  } catch {}
-  const lock = tuslar.querySelector('[data-lock]'), grip = tuslar.querySelector('.ko-atak-tut');
-  const lockYaz = () => { lock.textContent = locked ? '🔒' : '🔓'; lock.title = locked ? 'Z/R kilitli · taşımak için aç' : 'Z/R kilidi açık · tutamaktan sürükle'; tuslar.classList.toggle('suruklenebilir', !locked); };
-  lockYaz();
-  lock.addEventListener('click', e => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(LOCK, locked ? '1' : '0'); } catch {} lockYaz(); });
-  grip.addEventListener('pointerdown', e => {
-    if (locked) return;
-    e.preventDefault(); e.stopPropagation();
-    const r = tuslar.getBoundingClientRect(); moving = { id:e.pointerId, x:e.clientX, y:e.clientY, left:r.left, top:r.top };
-    try { grip.setPointerCapture(e.pointerId); } catch {}
-  });
-  grip.addEventListener('pointermove', e => {
-    if (!moving || moving.id !== e.pointerId) return;
-    e.preventDefault();
-    const r = tuslar.getBoundingClientRect();
-    tuslar.style.left = Math.max(4, Math.min(innerWidth-r.width-4, moving.left+e.clientX-moving.x))+'px';
-    tuslar.style.top = Math.max(4, Math.min(innerHeight-r.height-4, moving.top+e.clientY-moving.y))+'px';
-    tuslar.style.right='auto'; tuslar.style.bottom='auto';
-  });
-  const dragEnd = e => {
-    if (!moving || moving.id !== e.pointerId) return;
-    moving=null; const r=tuslar.getBoundingClientRect();
-    try { localStorage.setItem(POS, JSON.stringify({x:r.left,y:r.top})); } catch {}
-  };
-  grip.addEventListener('pointerup',dragEnd); grip.addEventListener('pointercancel',dragEnd);
   const tus = e => {
     const btn = e.target.closest('[data-k]'); if (!btn) return;
     e.stopPropagation(); e.preventDefault();
