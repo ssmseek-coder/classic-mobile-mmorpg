@@ -5905,3 +5905,31 @@ html, body { min-height: 100%; overscroll-behavior: none; }
 /* Touch area-skill aiming: prevent browser gestures while dragging the ground target. */
 body.alan-secim #sahne, body.alan-secim #sahne canvas { touch-action: none; }
 body.alan-surukle { user-select: none; -webkit-user-select: none; }
+
+
+/* ASGARD responsive touch sizing: adapt mobile controls to device width and short landscape viewports. */
+@media (max-width: 900px) {
+  :root { --asgard-touch-scale: clamp(.78, calc(100vw * .002325), 1.12); }
+  #ko-mobile-skills {
+    transform: scale(var(--asgard-touch-scale)) !important;
+    transform-origin: bottom right;
+  }
+  #ko-joy {
+    width: calc(150px * var(--asgard-touch-scale)) !important;
+    height: calc(150px * var(--asgard-touch-scale)) !important;
+    margin: calc(-75px * var(--asgard-touch-scale)) 0 0 calc(-75px * var(--asgard-touch-scale)) !important;
+  }
+  #ko-joy i {
+    width: calc(62px * var(--asgard-touch-scale)) !important;
+    height: calc(62px * var(--asgard-touch-scale)) !important;
+    margin: calc(-31px * var(--asgard-touch-scale)) 0 0 calc(-31px * var(--asgard-touch-scale)) !important;
+  }
+  #ko-atak {
+    transform: scale(var(--asgard-touch-scale)) !important;
+    transform-origin: bottom right;
+  }
+}
+@media (max-width: 900px) and (max-height: 430px) and (orientation: landscape) {
+  :root { --asgard-touch-scale: .78; }
+  #ko-mobile-skills { transform-origin: bottom right; }
+}
