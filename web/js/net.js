@@ -56,7 +56,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
       if (PVP) {
         if (sus > GIZLE && !kopuk.has(id)) { kopuk.add(id); onKopuk(id, true); }   // herkes anında görür: "bağlantı koptu"
         if (sus > GIZLE + PVP_AT) cik(id, 'pvp_dc');
-      } else if (sus > GIZLE) cik(id, 'sessiz');
+      } else if (sus > (known.get(id)?.bot ? 25000 : GIZLE)) cik(id, 'sessiz');
     }
     for (const [id] of bekleyen) if (now - (duyuldu.get(id) ?? 0) > 120000) bekleyen.delete(id);
   }, 1000);
