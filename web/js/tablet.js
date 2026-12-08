@@ -38,7 +38,7 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   } else if (!acik) yonUyari?.remove();
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; hover?.(); hover = null; if (state) state.joy = null; }
+  if (acik && state) { state.camDist = Math.max(Number(state.camDist) || 10.8, 14); if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; hover?.(); hover = null; if (state) state.joy = null; }
   // Dokunmatik cihazlarda skill bar ve Z/R kontrolleri tablet modundan bağımsız görünür.
   if (state && dokunmatik()) { kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle(); }
   else { kumanda?.(); kumanda = null; mobilBeceriTemizle(); }
@@ -115,7 +115,7 @@ function jestKur(state) {
     p.x = e.clientX; p.y = e.clientY;
     if (P.size >= 2 && onceki) {
       const s = ozet();
-      if (onceki.d > 10 && s.d > 10) state.camDist = Math.max(3, Math.min(12, state.camDist * (onceki.d / s.d)));
+      if (onceki.d > 10 && s.d > 10) state.camDist = Math.max(3, Math.min(20, state.camDist * (onceki.d / s.d)));
       state.camYaw += (s.x - onceki.x) * 0.006;
       state.camPitch = Math.max(0.05, Math.min(1.4, state.camPitch + (s.y - onceki.y) * 0.004));
       onceki = s; return;
@@ -147,9 +147,14 @@ function jestKur(state) {
     mod = null;
   };
   const dbl = (e) => { if (e.isTrusted && performance.now() - sonDokunus < 800) e.stopImmediatePropagation(); };
+  const disKaldir = (e) => { if (J?.id === e.pointerId || P.has(e.pointerId)) kaldir(e); };
+  const temizle = () => { uzunIptal(); J = null; P.clear(); onceki = null; mod = null; joyApi?.birak(); };
+  const gorunurluk = () => { if (document.hidden) temizle(); };
   const ac = [['pointerdown', indir], ['pointermove', oynat], ['pointerup', kaldir], ['pointercancel', kaldir], ['lostpointercapture', kaldir], ['dblclick', dbl]];
   for (const [t, f] of ac) cv.addEventListener(t, f, true);
-  jest = () => { uzunIptal(); J = null; joyApi?.birak(); for (const [t, f] of ac) cv.removeEventListener(t, f, true); };
+  addEventListener('pointerup', disKaldir); addEventListener('pointercancel', disKaldir);
+  addEventListener('blur', temizle); addEventListener('pagehide', temizle); document.addEventListener('visibilitychange', gorunurluk);
+  jest = () => { temizle(); for (const [t, f] of ac) cv.removeEventListener(t, f, true); removeEventListener('pointerup', disKaldir); removeEventListener('pointercancel', disKaldir); removeEventListener('blur', temizle); removeEventListener('pagehide', temizle); document.removeEventListener('visibilitychange', gorunurluk); };
 }
 // (7.11) sol altta joystick (kameraya göre yön: yukarı = kameradan ileri; main.js state.joy), sağ altta Z (en yakın hedef) ve R (vuruş)
 function kumandaKur(state) {
