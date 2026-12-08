@@ -6222,3 +6222,7 @@ html.ko-dokunmatik #ko-joy i {
   height: 44% !important;
   margin: -22% 0 0 -22% !important;
 }
+
+html.ko-dokunmatik #ko-atak {
+  transform-origin: top left !important;
+}
