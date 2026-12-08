@@ -6,6 +6,9 @@ import path from 'node:path';
 const webRoot = path.resolve('web');
 const buildId = (process.env.GITHUB_SHA || Date.now().toString(36)).slice(0, 12);
 const files = {};
+// Launcher'ın oyuncu cihazına önceden indirmediği klasörler: oyunda gerektiğinde tek tek yüklenir.
+// assets/dunya-kutup: GM dünya editörünün obje kütüphanesi (~3.900 dosya, ~100 MB); eski listede de yoktu.
+const ONBELLEK_DISI = ['assets/dunya-kutup/'];
 
 async function digest(file) {
   const hash = createHash('sha256');
@@ -21,6 +24,7 @@ async function walk(relativeDir) {
     if (entry.isDirectory()) {
       await walk(relativePath);
     } else if (entry.isFile()) {
+      if (ONBELLEK_DISI.some((onek) => relativePath.startsWith(onek))) continue;
       const info = await stat(absolutePath);
       files[relativePath] = [info.size, await digest(absolutePath)];
     }
