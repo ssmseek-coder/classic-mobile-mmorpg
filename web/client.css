@@ -5882,3 +5882,25 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
   #ko-atak { transform:scale(.84); transform-origin:bottom right; }
   #sohbet { bottom:max(18px,calc(env(safe-area-inset-bottom) + 8px)); }
 }
+
+/* Dynamic viewport and responsive HUD for mobile browsers. */
+:root { --asgard-vh: 100dvh; }
+#sahne { height: var(--asgard-vh, 100dvh); }
+html, body { min-height: 100%; overscroll-behavior: none; }
+@supports not (height: 100dvh) { #sahne { height: 100vh; } }
+@media (max-width: 760px) {
+  #mini { width: clamp(76px, 19vw, 132px); height: clamp(76px, 19vw, 132px); }
+  #ust { max-width: calc(100vw - 150px); flex-wrap: wrap; justify-content:center; }
+  #ko-mobile-skills { max-width: calc(100vw - 12px); }
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  #ko-mobile-skills { transform: scale(.82); transform-origin: bottom center; }
+  #ko-joy { width: 126px; height: 126px; }
+  #ko-atak { transform: scale(.82); transform-origin: bottom right; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #mini { width: 82px; height: 82px; }
+  #ust { top: max(3px, env(safe-area-inset-top)); }
+  #ko-mobile-skills { transform: scale(.78); transform-origin: bottom center; }
+  #ko-joy { width: 118px; height: 118px; }
+}
