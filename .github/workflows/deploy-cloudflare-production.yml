@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Check out main
         uses: actions/checkout@v4
+      - name: Build current asset hashes and cache version
+        run: node web/build-manifest.mjs
       - name: Deploy production
         uses: cloudflare/wrangler-action@v3
         with:
