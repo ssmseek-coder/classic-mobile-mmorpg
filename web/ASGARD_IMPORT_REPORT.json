@@ -1,0 +1,17 @@
+{
+  "base_archive": "ASGARD_WEBKO_CACHE_FIX.zip",
+  "patch_archive": "ASGARD_WebKO_new_supabase_connection_patch (1).zip",
+  "base_files_extracted": 7667,
+  "patch_files_overlaid": 11,
+  "total_files": 7668,
+  "total_bytes": 255795515,
+  "pages_over_25_mib": [],
+  "sha256": {
+    "index.html": "49a94787fd19785a0fdbae5087dbf8d789f85bcc098c7c181fa07a7ad238d5f1",
+    "launcher.html": "67cc151b6147d9e275abb81523377643297e80116e4ff7a007edd6bbc07a6c0f",
+    "oyun.html": "0e16b53054c06bda3b0515aeefa4e88243dc1ded93ed65abd7b1067d16d03297",
+    "js/config.js": "bd483c9bae6b68b6c7c0f58ebaf37f05be24249a7328725b1735d6c04f525bf8",
+    "ko-manifest.json": "163d5c809a880cefc759ebb081065905e78c10acc2557fe59fcd0c05d6563af2"
+  },
+  "note": "Import only; no Cloudflare deployment or Supabase mutation was performed."
+}
