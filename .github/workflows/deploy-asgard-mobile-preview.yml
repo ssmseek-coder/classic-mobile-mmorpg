@@ -3,6 +3,7 @@ name: ASGARD mobile HUD preview
 on:
   push:
     branches:
+      - main
       - asgard-mobile-hud-stability
     paths:
       - "web/**"
