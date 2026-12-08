@@ -781,7 +781,7 @@ function tickIc() {
   // kilit bittikten sonra yürümeye başlanırsa ok atma animasyonu hızla kesilir
   if (p.x !== before.x || p.z !== before.z) state.sonHareket = performance.now();   // "hareket hâlinde" denetimi (Cat's / Lupine Eyes, Cure Curse)
   // KO ok kombosu (ör. 3'lü ok → W → 5'li ok): ok çıktıktan sonra yürünürse yay animasyonu kesilir ve sıradaki ok yeteneği beklemeden atılabilir
-  if (state.avatar && !okKilidi && (p.x !== before.x || p.z !== before.z) && !(performance.now() < (state.yurYetBit || 0)) && (['a26', 'atk_bow', 'a28'].includes(state.avatar.clip) || (!state.wSaldiri && (state.avatar.clip === 'attack' || /^atkb?_/.test(state.avatar.clip || ''))))) { state.avatar.stopOnce?.(); state.yetenekKlipBit = Math.min(state.yetenekKlipBit || 0, performance.now()); }   // (4.11) düz R vuruşu animasyonu da: bitmeden yürünürse kesilir
+  if (state.avatar && !okKilidi && (p.x !== before.x || p.z !== before.z) && !(performance.now() < (state.yurYetBit || 0)) && !(performance.now() < (state.yetenekKlipBit || 0)) && (['a26', 'atk_bow', 'a28'].includes(state.avatar.clip) || (!state.wSaldiri && (state.avatar.clip === 'attack' || /^atkb?_/.test(state.avatar.clip || ''))))) { state.avatar.stopOnce?.(); state.yetenekKlipBit = Math.min(state.yetenekKlipBit || 0, performance.now()); }   // (4.11) düz R vuruşu animasyonu da: bitmeden yürünürse kesilir
   if (state.avatar) {
     const moved = Math.hypot(p.x - before.x, p.z - before.z) / Math.max(dt, 1e-3);
     const back = (k.has('KeyS') || k.has('ArrowDown')) && !(k.has('KeyW') || k.has('ArrowUp'));
