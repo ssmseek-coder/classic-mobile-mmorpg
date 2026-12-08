@@ -297,6 +297,7 @@ function mobilBeceriKur(state) {
   layout.append(side, grid);
   dock.append(pages, layout); document.body.append(dock); mobilBeceri = dock;
    let savedPos = null; try { savedPos = JSON.parse(localStorage.getItem(MOBIL_BAR_POS) || 'null'); } catch {}
+   let stablePos = savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y) ? { x: savedPos.x, y: savedPos.y } : null;
    let locked = true; try { locked = localStorage.getItem(MOBIL_BAR_LOCK) !== '0'; } catch {}
    const lockBtn = pages.querySelector('[data-lock]');
    const kilitYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Skill bar kilitli · taşımak için aç' : 'Skill bar kilidi açık · taşımak için sürükle'; dock.classList.toggle('suruklenebilir', !locked); };
@@ -320,7 +321,8 @@ function mobilBeceriKur(state) {
    const dragEnd = (e) => {
      if (!moveState || e.pointerId !== moveState.id) return;
      moveState = null; const r = dock.getBoundingClientRect();
-     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify({ x:r.left, y:r.top })); } catch {}
+     stablePos = { x: r.left, y: r.top };
+     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify(stablePos)); } catch {}
    };
    pages.addEventListener('pointerdown', dragDown); pages.addEventListener('pointermove', dragMove); pages.addEventListener('pointerup', dragEnd); pages.addEventListener('pointercancel', dragEnd);
    mobilBeceriDragCleanup = () => { pages.removeEventListener('pointerdown', dragDown); pages.removeEventListener('pointermove', dragMove); pages.removeEventListener('pointerup', dragEnd); pages.removeEventListener('pointercancel', dragEnd); };
@@ -328,11 +330,18 @@ function mobilBeceriKur(state) {
      if (!dock.isConnected) return;
      // Klavye açıldığında visualViewport küçülür; skill bar yalnız layout viewport'a göre değil,
      // gerçekten görünen güvenli alana göre sınırlandırılır (iOS Safari dahil).
-     const alan = gorunenEkranAlani(), r = dock.getBoundingClientRect();
-     const x = Math.max(alan.left + 4, Math.min(Math.max(alan.left + 4, alan.right - r.width - 4), r.left));
-     const y = Math.max(alan.top + 4, Math.min(Math.max(alan.top + 4, alan.bottom - r.height - 4), r.top));
+     const alan = gorunenEkranAlani(), vv = window.visualViewport, r = dock.getBoundingClientRect();
+     const metinAlaniOdakta = !!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]');
+     const klavyeAcik = !!vv && metinAlaniOdakta && vv.height < innerHeight * 0.85;
+     // Klavye kapanınca geçici yukarı taşınmış konumu değil, oyuncunun son sabit konumunu geri yükle.
+     const kaynak = !klavyeAcik && stablePos ? { left: stablePos.x, top: stablePos.y } : r;
+     const x = Math.max(alan.left + 4, Math.min(Math.max(alan.left + 4, alan.right - r.width - 4), kaynak.left));
+     const y = Math.max(alan.top + 4, Math.min(Math.max(alan.top + 4, alan.bottom - r.height - 4), kaynak.top));
      dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto';
-     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify({ x, y })); } catch {}
+     if (!klavyeAcik) {
+       stablePos = { x, y };
+       try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify(stablePos)); } catch {}
+     }
    };
    const viewportDuzelt = () => requestAnimationFrame(konumDuzelt);
    addEventListener('resize', viewportDuzelt, { passive: true });
