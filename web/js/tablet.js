@@ -339,7 +339,7 @@ function mobilBeceriKur(state) {
    let locked = true; try { locked = localStorage.getItem(MOBIL_BAR_LOCK) !== '0'; } catch {}
    const lockBtn = pages.querySelector('[data-lock]');
    const kilitYaz = () => { lockBtn.textContent = locked ? '🔒' : '🔓'; lockBtn.title = locked ? 'Skill bar kilitli · taşımak için aç' : 'Skill bar kilidi açık · taşımak için sürükle'; dock.classList.toggle('suruklenebilir', !locked); };
-   if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) { dock.style.left = Math.max(4, Math.min(innerWidth - 80, savedPos.x)) + 'px'; dock.style.top = Math.max(4, Math.min(innerHeight - 80, savedPos.y)) + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; }
+   if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) { dock.style.left = Math.max(4, Math.min(innerWidth - 80, savedPos.x)) + 'px'; dock.style.top = Math.max(4, Math.min(innerHeight - 80, savedPos.y)) + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; } else { const r = dock.getBoundingClientRect(); dock.style.left = r.left + 'px'; dock.style.top = r.top + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto'; }
    kilitYaz();
    lockBtn.addEventListener('click', (e) => { e.stopPropagation(); locked = !locked; try { localStorage.setItem(MOBIL_BAR_LOCK, locked ? '1' : '0'); } catch {} kilitYaz(); });
    let moveState = null;
