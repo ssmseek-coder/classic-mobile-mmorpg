@@ -1,7 +1,7 @@
 :root { --gold: #e8b84a; --ink: #f2ead9; --panel: rgba(12, 10, 8, 0.72); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0e0d0c; color: var(--ink); font: 13px/1.4 system-ui, "Segoe UI", sans-serif; user-select: none; }
-#sahne { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+#sahne { position: fixed; inset: auto; left: var(--asgard-vleft, 0px); top: var(--asgard-vtop, 0px); width: var(--asgard-vw, 100vw); height: var(--asgard-vh, 100dvh); display: block; touch-action: none; }
 
 #yukleniyor { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(800px 400px at 50% 40%, #2a1f12, #0e0d0c); z-index: 10; transition: opacity .6s; }
 #yukleniyor.bitti { opacity: 0; pointer-events: none; }
@@ -5563,10 +5563,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   }
 }
-@media (orientation: portrait) {
-  html.ko-tablet #ko-mobile-skills, html.ko-tablet #ko-atak { display: none !important; }
-  html.ko-tablet #ko-landscape-uyari { display: flex; }
-}
+/* Portre ekranlarda mobil HUD gizlenmez; tablet modu artık yatay ekran zorlamaz. */
 #ko-landscape-uyari {
   display: none; position: fixed; inset: 0; z-index: 2147483647;
   align-items: center; justify-content: center; padding: 28px;
@@ -5904,3 +5901,7 @@ html, body { min-height: 100%; overscroll-behavior: none; }
   #ko-mobile-skills { transform: scale(.78); transform-origin: bottom center; }
   #ko-joy { width: 118px; height: 118px; }
 }
+
+/* Touch area-skill aiming: prevent browser gestures while dragging the ground target. */
+body.alan-secim #sahne, body.alan-secim #sahne canvas { touch-action: none; }
+body.alan-surukle { user-select: none; -webkit-user-select: none; }

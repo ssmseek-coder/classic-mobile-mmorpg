@@ -33,10 +33,20 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   document.getElementById('ko-landscape-uyari')?.remove();
   const vp = document.querySelector('meta[name=viewport]');
   if (vp) vp.content = acik ? 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover' : 'width=device-width,initial-scale=1';
-  if (acik && state) { state.camDist = Math.max(Number(state.camDist) || 10.8, 14); if (gm) seritKur(state); else { serit?.remove(); serit = null; } jestKur(state); hoverKur(); } else if (!acik) { serit?.remove(); serit = null; jest?.(); jest = null; hover?.(); hover = null; if (state) state.joy = null; }
-  // Dokunmatik cihazlarda skill bar ve Z/R kontrolleri tablet modundan bağımsız görünür.
-  if (state && dokunmatik()) { kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle(); }
-  else { kumanda?.(); kumanda = null; mobilBeceriTemizle(); }
+  // GM tablet şeridi ve büyük arayüz yalnız tablet modu açıkken görünür.
+  if (acik && state) {
+    state.camDist = Math.max(Number(state.camDist) || 10.8, 14);
+    if (gm) seritKur(state); else { serit?.remove(); serit = null; }
+  } else { serit?.remove(); serit = null; }
+  // Dokunmatik oyun kontrolleri tablet modundan bağımsızdır: telefon/tablette joystick,
+  // kamera jestleri, Z/R ve skill bar her zaman çalışır; tablet modu yalnız GM şeridini etkiler.
+  if (state && dokunmatik()) {
+    jestKur(state); hoverKur(); kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle();
+  } else {
+    jest?.(); jest = null; hover?.(); hover = null;
+    kumanda?.(); kumanda = null; mobilBeceriTemizle();
+    if (state) state.joy = null;
+  }
   dispatchEvent(new CustomEvent('ko-tablet', { detail: acik }));
 }
 

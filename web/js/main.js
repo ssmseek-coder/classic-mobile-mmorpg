@@ -661,11 +661,16 @@ function clickMove(e, sessiz = false) {
 
 // ---------------- döngü
 function resize() {
-  const w = innerWidth, h = innerHeight; if (!w || !h) return;
+  // Canvas CSS ölçüsü visualViewport ile değişebilir (özellikle iOS klavyesi açıldığında).
+  const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+  if (!w || !h) return;
   if (w === tuval.w && h === tuval.h) return;   // yapay / değişmeyen resize olayları tuvale dokunmaz
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize);
+window.visualViewport?.addEventListener('resize', resize, { passive: true });
+window.visualViewport?.addEventListener('scroll', resize, { passive: true });
+resize();
 // (sekme değiştirince çıkan "Oyundan çık" sorusu kaldırıldı — oyun arkada sürer, arkaplan.js)
 
 let post = null;

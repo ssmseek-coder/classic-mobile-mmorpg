@@ -3,6 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+/* iOS Safari / Android: oyun sahnesini adres çubuğu ve ekran klavyesi sonrası görünen alana uyarla. */
+(function () {
+  var root = document.documentElement;
+  function guncelle() {
+    var vv = window.visualViewport;
+    var genislik = vv && vv.width > 0 ? vv.width : window.innerWidth;
+    var yukseklik = vv && vv.height > 0 ? vv.height : window.innerHeight;
+    var sol = vv ? vv.offsetLeft : 0;
+    var ust = vv ? vv.offsetTop : 0;
+    root.style.setProperty('--asgard-vw', Math.round(genislik) + 'px');
+    root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
+    root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
+    root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
+  }
+  guncelle();
+  window.addEventListener('resize', guncelle, { passive: true });
+  window.addEventListener('orientationchange', guncelle, { passive: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', guncelle, { passive: true });
+    window.visualViewport.addEventListener('scroll', guncelle, { passive: true });
+  }
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
