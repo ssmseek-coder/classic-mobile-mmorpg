@@ -93,3 +93,68 @@ end $$;
 grant execute on function public.premium_durum(bigint) to authenticated;
 grant execute on function public.premium_mod_degistir(bigint,text) to authenticated;
 grant execute on function public.premium_etkinlestir(bigint,integer) to authenticated;
+
+-- KO/PUS Premium bonuses are evaluated server-side from the account's active mode.
+create or replace function public._premium_modu(p_owner uuid)
+returns text language sql stable security definer set search_path=public as $$
+  select s.active_type
+  from account_premium_settings s
+  join account_premium p on p.owner=s.owner and p.premium_type=s.active_type and p.expires_at>now()
+  where s.owner=p_owner
+$$;
+create or replace function public._premium_exp_yuzde(p_owner uuid,p_level integer)
+returns integer language plpgsql stable security definer set search_path=public as $$
+declare m text := _premium_modu(p_owner);
+begin
+  if m='exp' then
+    return case when p_level<=50 then 400 when p_level<=60 then 300 when p_level<=70 then 200 else 120 end;
+  elsif m='disc' then return 30;
+  elsif m='war' then return 100;
+  end if;
+  return 0;
+end $$;
+create or replace function public._premium_noah_yuzde(p_owner uuid)
+returns integer language sql stable security definer set search_path=public as $$
+  select case _premium_modu(p_owner) when 'exp' then 100 when 'disc' then 100 when 'war' then 30 else 0 end
+$$;
+create or replace function public._premium_np_ek(p_owner uuid)
+returns integer language sql stable security definer set search_path=public as $$
+  select case _premium_modu(p_owner) when 'exp' then 12 when 'disc' then 12 when 'war' then 15 else 0 end
+$$;
+
+-- Preserve the existing combat implementation and inject Premium multipliers.
+do $$
+declare d text;
+begin
+  select pg_get_functiondef('public._mob_hit(bigint,bigint,real,real,real,real,numeric,numeric,numeric,boolean,boolean)'::regprocedure) into d;
+  d := replace(d,
+    'floor(m.exp::numeric * (100 + coalesce((c.ability->''kostum''->>''exp_yuzde'')::int, 0)) / 100.0 * (100 + _kral_exp(c.nation)) / 100.0 * (100 + _etkinlik_oran(''exp'', c.server_id)) / 100.0 * (100 + _logos_ek(c.buffs, ''exp_yuzde'')) / 100.0)',
+    'floor(m.exp::numeric * (100 + coalesce((c.ability->''kostum''->>''exp_yuzde'')::int, 0)) / 100.0 * (100 + _premium_exp_yuzde(c.owner,c.level)) / 100.0 * (100 + _kral_exp(c.nation)) / 100.0 * (100 + _etkinlik_oran(''exp'', c.server_id)) / 100.0 * (100 + _logos_ek(c.buffs, ''exp_yuzde'')) / 100.0)');
+  d := replace(d,
+    '(100 + coalesce((c.ability->''kostum''->>''noah_yuzde'')::int, 0)) / 100.0 * (100 + _etkinlik_oran(''noah'', c.server_id))',
+    '(100 + coalesce((c.ability->''kostum''->>''noah_yuzde'')::int, 0)) / 100.0 * (100 + _premium_noah_yuzde(c.owner)) / 100.0 * (100 + _etkinlik_oran(''noah'', c.server_id))');
+  d := replace(d,
+    'random() * 100 < md.chance + _kral_drop(c.nation)',
+    'random() * 100 < least(100, md.chance * case when _premium_modu(c.owner) = ''disc'' then 1.15 else 1 end + _kral_drop(c.nation))');
+  if d not like '%_premium_exp_yuzde(c.owner,c.level)%' then raise exception 'Premium EXP injection anchor missing in _mob_hit'; end if;
+  if d not like '%_premium_noah_yuzde(c.owner)%' then raise exception 'Premium Noah injection anchor missing in _mob_hit'; end if;
+  if d not like '%_premium_modu(c.owner)%' then raise exception 'Premium drop injection anchor missing in _mob_hit'; end if;
+  execute d;
+end $$;
+
+-- Add the active Premium's KO NP bonus without replacing the base LoyaltyChange formula.
+do $$
+declare d text;
+begin
+  select pg_get_functiondef('public._pvp_oldurme(bigint,characters)'::regprocedure) into d;
+  d := replace(d,
+    'kazanc := floor(kazanc * (100 + _etkinlik_oran(''np'', k.server_id)) / 100.0) + _logos_ek(k.buffs, ''np_ek'')::int;',
+    'kazanc := floor(kazanc * (100 + _etkinlik_oran(''np'', k.server_id)) / 100.0) + _logos_ek(k.buffs, ''np_ek'')::int + _premium_np_ek(k.owner);');
+  if d not like '%_premium_np_ek(k.owner)%' then raise exception 'Premium NP injection anchor missing in _pvp_oldurme'; end if;
+  execute d;
+end $$;
+
+grant execute on function public._premium_modu(uuid) to authenticated;
+grant execute on function public._premium_exp_yuzde(uuid,integer) to authenticated;
+grant execute on function public._premium_noah_yuzde(uuid) to authenticated;
+grant execute on function public._premium_np_ek(uuid) to authenticated;
