@@ -667,35 +667,10 @@ function resize() {
   if (w === tuval.w && h === tuval.h) return;   // yapay / değişmeyen resize olayları tuvale dokunmaz
   renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
 }
-addEventListener('resize', resize, { passive: true });
+addEventListener('resize', resize);
 window.visualViewport?.addEventListener('resize', resize, { passive: true });
 window.visualViewport?.addEventListener('scroll', resize, { passive: true });
-
-// iOS / Android virtual keyboard: keep the canvas and chat panel inside the visible viewport.
-// The CSS keyboard state is driven here (not by device-UA guesses), so focus and viewport
-// changes stay synchronized when the browser address bar or software keyboard moves.
-const visibleViewportSync = () => {
-  const vv = window.visualViewport;
-  const width = Math.max(1, vv?.width || innerWidth);
-  const height = Math.max(1, vv?.height || innerHeight);
-  const left = Number(vv?.offsetLeft) || 0;
-  const top = Number(vv?.offsetTop) || 0;
-  const root = document.documentElement;
-  root.style.setProperty('--asgard-vw', width + 'px');
-  root.style.setProperty('--asgard-vh', height + 'px');
-  root.style.setProperty('--asgard-vleft', left + 'px');
-  root.style.setProperty('--asgard-vtop', top + 'px');
-  const textFocused = !!document.activeElement?.matches?.('input, textarea, [contenteditable="true"]');
-  const keyboardOpen = !!vv && textFocused && height < innerHeight * 0.85;
-  root.classList.toggle('asgard-klavye-acik', keyboardOpen);
-  root.style.setProperty('--asgard-keyboard-inset', Math.max(0, innerHeight - height) + 'px');
-  requestAnimationFrame(resize);
-};
-document.addEventListener('focusin', visibleViewportSync, true);
-document.addEventListener('focusout', () => requestAnimationFrame(visibleViewportSync), true);
-window.visualViewport?.addEventListener('resize', visibleViewportSync, { passive: true });
-window.visualViewport?.addEventListener('scroll', visibleViewportSync, { passive: true });
-visibleViewportSync();
+resize();
 // (sekme değiştirince çıkan "Oyundan çık" sorusu kaldırıldı — oyun arkada sürer, arkaplan.js)
 
 let post = null;
