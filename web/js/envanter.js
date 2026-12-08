@@ -61,9 +61,60 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   const areas = new Map();   // yuva → alan öğesi
   let items = new Map();     // yuva → { row, it }
   let tip = null;
+  let premiumUiKuruldu = false, premiumUiBusy = false;
+  function premiumUi(root) {
+    if (premiumUiKuruldu || root.querySelector('.ko-premium-switcher')) { premiumUiKuruldu = true; return; }
+    const wrap = document.createElement('div'); wrap.className = 'ko-premium-switcher';
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'ko-premium-toggle'; toggle.textContent = 'PRE'; toggle.title = 'EXP / DISC / WAR Premium modu';
+    const pop = document.createElement('div'); pop.className = 'ko-premium-pop';
+    const status = document.createElement('div'); status.className = 'ko-premium-status'; status.textContent = 'Premium durumu yükleniyor…';
+    const options = new Map();
+    for (const type of ['exp', 'disc', 'war']) {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'ko-premium-option'; button.dataset.type = type;
+      button.addEventListener('click', async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (button.disabled || premiumUiBusy) return;
+        premiumUiBusy = true;
+        try { if (await premiumModDegistir(type)) await premiumUiYenile(); }
+        finally { premiumUiBusy = false; }
+      });
+      options.set(type, button); pop.appendChild(button);
+    }
+    pop.prepend(status); wrap.append(toggle, pop); root.appendChild(wrap);
+    const premiumUiYenile = async () => {
+      if (premiumUiBusy) return;
+      premiumUiBusy = true;
+      try {
+        const data = await premiumDurum();
+        if (!data) { status.textContent = 'Premium durumu alınamadı'; return; }
+        const now = Date.now(), active = String(data.active || 'exp');
+        let activeLabel = '';
+        for (const [type, button] of options) {
+          const expiry = data[type] ? new Date(data[type]) : null;
+          const valid = !!expiry && Number.isFinite(expiry.getTime()) && expiry.getTime() > now;
+          const label = type.toUpperCase();
+          button.disabled = !valid;
+          button.classList.toggle('aktif', valid && active === type);
+          button.textContent = valid ? `${label} · ${expiry.toLocaleDateString('tr-TR')}` : `${label} · Yok`;
+          if (valid && active === type) activeLabel = `${label} · ${expiry.toLocaleDateString('tr-TR')}`;
+        }
+        status.textContent = activeLabel ? `Aktif Premium: ${activeLabel}` : 'Aktif Premium yok';
+        toggle.textContent = activeLabel ? `PRE · ${active.toUpperCase()}` : 'PRE';
+      } finally { premiumUiBusy = false; }
+    };
+    toggle.addEventListener('click', async (e) => {
+      e.preventDefault(); e.stopPropagation();
+      wrap.classList.toggle('acik');
+      if (wrap.classList.contains('acik')) await premiumUiYenile();
+    });
+    addEventListener('ko-premium-yenile', premiumUiYenile);
+    premiumUiKuruldu = true;
+    void premiumUiYenile();
+  }
 
   function mapAreas() {
     const root = hud.invEl(); if (!root) return false;
+    premiumUi(root);
     if (areas.size) return true;
     for (const a of root.querySelectorAll(':scope > .kui-ar')) {
       if (!/^\d+$/.test(a.dataset.id || '')) continue;
@@ -364,6 +415,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     if (MS_ESYA.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-monster-stone', { detail: { slot, num: Number(e.row.item_num) } })); return true; }
     if (PAZAR_GOZ.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-pazar-goz', { detail: { num: Number(e.row.item_num) } })); return true; }
     if (CASH_SERTIFIKA.has(Number(e.row.item_num))) { await cashSertifika(slot); return true; }
+    if (PREMIUM_ESYA.has(Number(e.row.item_num))) { await premiumEtkinlestir(slot); return true; }
     if (onPet?.esyaMi?.(e.it)) { await onPet.kullan(slot, e.it); return true; }   // Familiar Summon (kısayol çubuğundan)   // KO: totem/parşömen → dönüşüm listesi
     bekleyen.add(slot); sessiz = performance.now() + 2500;
     try {
