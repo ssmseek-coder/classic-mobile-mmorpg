@@ -1,0 +1,2 @@
+[functions.asgard-bot-tick]
+verify_jwt = false
