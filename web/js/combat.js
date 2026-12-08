@@ -1312,19 +1312,43 @@ export async function startCombat(ctx) {
         coz(sonuc);
       };
       const izle = (e) => { const n = pick(e); if (n?.pos) { cx = n.pos.x; cz = n.pos.z; return; } const p = yer(e); if (p) { cx = p.x; cz = p.z; } };   // KO: imleç canavarın üstündeyse daire onun ayağına (OPMgr Pick)
+      let dokunmaHedef = null;
       const bas = (e) => {
         if (e.button === 0) {
           e.stopImmediatePropagation(); e.preventDefault(); izle(e);
           if (S.dead) return kapat(null);
+          // Mobilde alanı parmakla basılı tutup sürükleyerek taşı; skill yalnız parmak bırakılınca çıkar.
+          if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+            dokunmaHedef = e.pointerId;
+            try { canvas.setPointerCapture(e.pointerId); } catch {}
+            document.body.classList.add('alan-surukle');
+            return;
+          }
           if (!ici) { hud.notice('The target area is out of range.', 'hata'); return; }
           kapat({ x: cx, z: cz });
         } else if (e.button === 2) sagBas = { x: e.clientX, y: e.clientY };
       };
-      const birak = (e) => { if (e.button === 2 && sagBas && Math.hypot(e.clientX - sagBas.x, e.clientY - sagBas.y) <= 6) { e.stopImmediatePropagation(); kapat(null); } sagBas = null; };
+      const birak = (e) => {
+        if (dokunmaHedef != null && e.pointerId === dokunmaHedef) {
+          e.stopImmediatePropagation(); e.preventDefault();
+          dokunmaHedef = null; document.body.classList.remove('alan-surukle');
+          izle(e);
+          if (S.dead) return kapat(null);
+          if (!ici) { hud.notice('The target area is out of range.', 'hata'); return; }
+          return kapat({ x: cx, z: cz });
+        }
+        if (e.button === 2 && sagBas && Math.hypot(e.clientX - sagBas.x, e.clientY - sagBas.y) <= 6) { e.stopImmediatePropagation(); kapat(null); }
+        sagBas = null;
+      };
+      const iptalDokunma = (e) => {
+        if (dokunmaHedef != null && e.pointerId === dokunmaHedef) {
+          dokunmaHedef = null; document.body.classList.remove('alan-surukle'); kapat(null);
+        }
+      };
       const tus = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); kapat(null); } };
       const api = { iptal: () => kapat(null) };
       alanAktif = api; state.alanSecim = api;
-      canvas.addEventListener('pointermove', izle, true); canvas.addEventListener('pointerdown', bas, true); canvas.addEventListener('pointerup', birak, true);
+      canvas.addEventListener('pointermove', izle, true); canvas.addEventListener('pointerdown', bas, true); canvas.addEventListener('pointerup', birak, true); canvas.addEventListener('pointercancel', iptalDokunma, true);
       addEventListener('keydown', tus, true); document.body.classList.add('alan-secim');
       if (state.sonImlec) izle(state.sonImlec);
       dongu();
