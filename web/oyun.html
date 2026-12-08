@@ -17,7 +17,15 @@
     root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
     root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
     root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
+    var aktif = document.activeElement;
+    var metinAlani = !!(aktif && (aktif.matches('input, textarea, select, [contenteditable="true"]')));
+    var klavyeAcik = !!(metinAlani && vv && (window.innerHeight - vv.height - vv.offsetTop) > 110);
+    var klavyePayi = klavyeAcik ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    root.style.setProperty('--asgard-keyboard-inset', Math.round(klavyePayi) + 'px');
+    root.classList.toggle('asgard-klavye-acik', klavyeAcik);
   }
+  document.addEventListener('focusin', guncelle, true);
+  document.addEventListener('focusout', function () { setTimeout(guncelle, 80); }, true);
   guncelle();
   window.addEventListener('resize', guncelle, { passive: true });
   window.addEventListener('orientationchange', guncelle, { passive: true });
