@@ -154,10 +154,10 @@ begin
   execute d;
 end $$;
 
-grant execute on function public._premium_modu(uuid) to authenticated;
-grant execute on function public._premium_exp_yuzde(uuid,integer) to authenticated;
-grant execute on function public._premium_noah_yuzde(uuid) to authenticated;
-grant execute on function public._premium_np_ek(uuid) to authenticated;
+revoke all on function public._premium_modu(uuid) from public, anon, authenticated;
+revoke all on function public._premium_exp_yuzde(uuid,integer) from public, anon, authenticated;
+revoke all on function public._premium_noah_yuzde(uuid) from public, anon, authenticated;
+revoke all on function public._premium_np_ek(uuid) from public, anon, authenticated;
 
 -- Keep existing character info and rested-EXP paths consistent with account-wide Premium.
 do $$
