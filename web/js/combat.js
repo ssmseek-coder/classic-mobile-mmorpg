@@ -1169,16 +1169,10 @@ export async function startCombat(ctx) {
     const mpGeri = () => {};   // (8.11) ön düşüm yok → geri verilecek mana yok
     let ucus = null;
     if (buyucu) {
-      const dokumBit = performance.now() + dokumMs;
-      await new Promise((r) => {
-        const bak = () => {
-          if (S.dead || performance.now() >= dokumBit) return r();
-          setTimeout(bak, 15);
-        };
-        bak();
-      });
+      // KO: oyuncuya büyüde de karakter döküm bitene dek durur; yeniden hareket komutu büyüyü iptal eder (dokumBekle)
+      const iptal = await dokumBekle(performance.now() + dokumMs);
       pvFx?.dispose?.();
-      if (S.dead) { skillBusy = false; mpGeri(); if (clip) state.avatar?.stopOnce?.(); return false; }
+      if (iptal || S.dead) { skillBusy = false; mpGeri(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } if (!S.dead) hud.info?.('Casting failed', 'ben'); return false; }
       if (fxFly) { const hv = new THREE.Vector3(); ucus = ucur(fxFly, () => { const k = state.arena?.konum?.(pid) || hp; return hv.set(k.x, k.y + 1.1, k.z); }, null, koOlcek); }
     }
     // (7.11) Blood Drain / Vampiric Touch: kol animasyonu bitmeden rakibe uygulanmaz (sunucu isteği ve emme efekti animasyon sonunda)
@@ -1256,6 +1250,27 @@ export async function startCombat(ctx) {
     state.net?.fx?.({ k: 'u', id, x: +h0.x.toFixed(2), y: +h0.y.toFixed(2), z: +h0.z.toFixed(2), m: mob?.id ?? null, ms, ...(ko ? { ko: 1 } : {}) });
     let bitti = false; const var_ = new Promise((r) => setTimeout(() => { if (!bitti) b?.stop?.(); r(); }, ms));
     return { var: var_, iptal: () => { bitti = true; b?.dispose?.(); } };
+  }
+  // KO büyü dökümü: döküm bitene dek karakter kıpırdamaz (yürüme hedefi silinir, joystick onu döndürmez).
+  // Döküm başladıktan SONRA sahneye sol tık, yeni bir WASD / ok tuşu basışı ya da joystick'e yeniden basıp itmek dökümü iptal eder
+  // (true döner). Büyüden ÖNCE basılı olan yön tuşu / joystick iptal ettirmez: karakter durur, büyü çıkınca yürüme sürer.
+  function dokumBekle(bit) {
+    const t0 = performance.now();
+    state.target = null; state.okKilit = Math.max(state.okKilit || 0, bit); state.dokumBit = Math.max(state.dokumBit || 0, bit);
+    let iptal = false;
+    const tik = (ev) => { if (ev.button === 0) iptal = true; };
+    const tus = (ev) => { if (!ev.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(ev.code) && !/^(INPUT|TEXTAREA)$/.test(ev.target?.tagName || '')) iptal = true; };
+    canvas.addEventListener('pointerdown', tik, true); addEventListener('keydown', tus, true);
+    return new Promise((r) => {
+      const bak = () => {
+        if (state.joy && (state.joyBasT || 0) > t0) iptal = true;   // mobil: döküm sırasında joystick'e yeniden basılıp itildi
+        if (!iptal && !S.dead && performance.now() < bit) { setTimeout(bak, 15); return; }
+        canvas.removeEventListener('pointerdown', tik, true); removeEventListener('keydown', tus, true);
+        if (iptal) { state.okKilit = 0; state.dokumBit = 0; }
+        r(iptal);
+      };
+      bak();
+    });
   }
   let alanAktif = null; const alanDoku = {};
   const _alanRay = new THREE.Raycaster();
@@ -1346,7 +1361,13 @@ export async function startCombat(ctx) {
         }
       };
       const tus = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); kapat(null); } };
-      const api = { iptal: () => kapat(null) };
+      // dokun: mobilde joystick bölgesine (sol taraf) sürüklemeden dokunulunca alan oraya bırakılır (tablet.js)
+      const api = { iptal: () => kapat(null), dokun: (x, y) => {
+        if (alanAktif !== api) return; izle({ clientX: x, clientY: y });
+        if (S.dead) return kapat(null);
+        if (!ici) { hud.notice('The target area is out of range.', 'hata'); return; }
+        kapat({ x: cx, z: cz });
+      } };
       alanAktif = api; state.alanSecim = api;
       canvas.addEventListener('pointermove', izle, true); canvas.addEventListener('pointerdown', bas, true); canvas.addEventListener('pointerup', birak, true); canvas.addEventListener('pointercancel', iptalDokunma, true);
       addEventListener('keydown', tus, true); document.body.classList.add('alan-secim');
@@ -1514,13 +1535,20 @@ export async function startCombat(ctx) {
       if (state.parti && !state.parti.uyeMi?.(sid)) { hud.notice('You can only summon members of your party.', 'hata'); return false; }
     }
     const buyucu = (([3, 9, 10].includes(Number(me.class) || 0) || buyucuYet) && s.tip1 === 3) || (buyucuYet && s.tip1 === 4 && Number(s.dokum) > 0) || cagirYet;
-    // Tüm sınıflar yetenek kullanırken yürüyebilir; büyü dökümü de hareketi kilitlemez.
+    // KO: büyücü büyüsü, rahibin döküm süreli yetenekleri (iyileştirme, güçlendirme, Torment…) ve tüm alan yetenekleri yürürken
+    // basılırsa karakter olduğu yerde durur ve döker (yürüme hedefi silinir, döküm / kol animasyonu bitene dek kıpırdamaz).
+    // Savaşçı ve suikastçının hedefli yetenekleri hareketi kesmez.
+    const rahipDokum = [4, 11, 12].includes(Math.floor(Number(s.id) / 1000) % 100) && Number(s.dokum) > 0 && s.tip1 !== 1;
+    const durVeDok = () => { state.target = null; state.hedefTemizle?.(); state.okKilit = Math.max(state.okKilit || 0, performance.now() + 400); };
+    if ((buyucu || rahipDokum) && s.hedef !== 10) durVeDok();
     let alanP = null;
     if (s.hedef === 10 && Number(s.alan) > 0) {
       // Genie (otomatik av): çember açılmaz, yetenek seçili hedefin bulunduğu yere bırakılır
+      // Çember açıkken karakter joystick / WASD ile yürüyebilir; alan seçilince durur ve döker.
       if (state.genie?.acik && target && !isDead(target)) alanP = { x: target.pos.x, z: target.pos.z };
       else { alanP = await alanSec(s); if (!alanP) return false; }
       if (S.dead || skillBusy) return false;
+      durVeDok();
       state.yaw = Math.atan2(alanP.x - player.position.x, alanP.z - player.position.z);
     }
     const hedefli = s.tip1 === 1 || s.tip1 === 2 || (s.tip1 === 3 && s.hedef === 7) || (s.tip1 === 4 && s.hedef === 7) || (s.tip1 === 7 && s.hedef === 7);   // (4.11) Binding: seçili mob   // tip 4 + hedef 7: düşmana zayıflatma (Illusion)
@@ -1580,6 +1608,10 @@ export async function startCombat(ctx) {
     if (savasciYet(s) && s.tip1 === 1 && state.avatar) state.avatar._izKomboBekle = performance.now() + klipSure + 1500;   // (4.11) KO: yetenek sırasında / hemen ardından gelen R vuruşunun silah izi kırmızı
     const klipBit = performance.now() + klipSure;
     state.yurYetBit = yuruyerek ? klipBit : 0;
+    // alan yeteneği (tüm sınıflar) ve rahip dökümü: kol animasyonu bitene dek karakter yerinde kalır, joystick yönünü çevirmez
+    // (büyücü dökümü aşağıda dokumBekle ile ayrıca beklenir ve iptal edilebilir)
+    const animKilit = !buyucu && (!!alanP || rahipDokum) && klipSure > 0;
+    if (animKilit) { state.okKilit = Math.max(state.okKilit || 0, klipBit); state.dokumBit = Math.max(state.dokumBit || 0, klipBit); }
     const dokum = gizlenme ? (gizDokum = { bit: klipBit }) : null;
     // Stealth dökümü sırasında da hareket serbesttir.
     // Rogue Cure Curse / Cat's Eyes / Lupine Eyes: etki animasyon sonunda uygulanır, hareket sürer.
@@ -1611,7 +1643,7 @@ export async function startCombat(ctx) {
     const hedefFxSec = () => (cureKo(s) ? { boyut: 1, dir: ileri(), dy: +basYuk().toFixed(2) } : savasciYet(s) || sprintYet(s) || rogueKo(s) ? { boyut: 1, dir: ileri(), ...(Number(fxHedef) === 10029 ? { on: -0.6 } : {}), ...(Number(fxHedef) === 32038 ? { dy: +(basYuk() * 0.5).toFixed(2) } : {}), ...(Number(s.tp) >= 0 && Number(s.tp) < 200 ? { eklem: Number(s.tp) } : {}) } : koOlcek ? {} : sadeceZemin || TAM_FX.has(fxHedef) ? { boyut: 1 } : GOZ_FX.has(fxHedef) ? { boyut: 1, dy: basYuk() / 0.9 + 0.3, dir: ileri() } : { boyut: 0.8, enFazla: 3, ...omuzSecenek(s, true) });
     let onFx = false;
     if (!sonraEtki && !buyucu && !hedefli && fxHedef && [3, 4, 5, 9].includes(Number(s.tip1)) && !OMUZ_FX(s)) { onFx = true; onFxler.push(benFx(fxHedef, { ...hedefFxSec(), yayinKuyruk: onYayin })); }
-    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; };
+    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; if (animKilit) { state.okKilit = 0; state.dokumBit = 0; } };   // sunucu reddetti: karakter boşuna beklemez
     // anlık geri bildirim: mana maliyeti yanıt beklenmeden düşülür (sunucu yanıtı kesin değeri yazar, başarısızsa geri alınır)
     const mpOnce = S.mp, mpDus = Number(s.mp) > 0 && S.mp >= Number(s.mp);
     // (8.11) mana ön düşülmez: başarısız yetenekte çubuk inip geri çıkmasın; sunucu onaylayınca kesin değer yazılır
@@ -1627,18 +1659,13 @@ export async function startCombat(ctx) {
       });
       if (S.dead) { skillBusy = false; reddet(); return false; }
     }
-    // Büyü döküm animasyonu sürerken de karakter hareket eder; yalnızca ölüm dökümü iptal eder.
+    // KO büyücü: büyü döküm süresi boyunca karakter kıpırdamaz; büyü döküm bitince çıkar (sunucuya o an gider).
+    // Döküm sürerken yeniden hareket komutu (sahneye tık, yeni WASD / ok tuşu, joystick'e yeniden basma) büyüyü iptal eder:
+    // kol animasyonu ve döküm topu kesilir, sunucuya istek gitmez, karakter hemen yürür.
     if (buyucu && !sonraEtki) {
-      const dokumBit = performance.now() + dokumMs;
-      await new Promise((r) => {
-        const bak = () => {
-          if (S.dead || performance.now() >= dokumBit) return r();
-          setTimeout(bak, 15);
-        };
-        bak();
-      });
+      const iptal = await dokumBekle(performance.now() + dokumMs);
       dokumFx?.dispose?.();
-      if (S.dead) { skillBusy = false; mpGeri(); reddet(); return false; }
+      if (iptal || S.dead) { skillBusy = false; mpGeri(); reddet(); if (!S.dead) hud.info?.(`Casting failed`, 'ben'); return false; }
     }
     // KO: büyünün uçan efekti (Fire ball, Fire spear, burst'ler…) döküm biter bitmez elden çıkar — sunucu yanıtı beklenmez; hasar efekt varınca
     let ucus = null;

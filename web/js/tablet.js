@@ -151,9 +151,17 @@ function jestKur(state) {
   const tikla = (button, x, y, pointerId = -1) => state.mobileInput?.click(x, y, button, pointerId);
   const indir = (e) => {
     if (e.pointerType !== 'touch') return;
-    // Alan büyüsü hedefleme açıkken dokunmayı combat.js/alanSec yönetir.
-    // Burada stopImmediatePropagation yapılırsa büyü alanı parmakla seçilemez.
-    if (document.body.classList.contains('alan-secim')) return;
+    // Alan büyüsü çemberi açıkken: ekranın sol tarafındaki yeni dokunuş joystick olur (karakter yürümeye devam eder);
+    // diğer dokunuşlar alanı parmakla seçmek için combat.js/alanSec'e bırakılır (burada durdurulmaz).
+    // Sol tarafa sürüklemeden dokunulursa (kaldir) alan oraya bırakılır.
+    if (document.body.classList.contains('alan-secim')) {
+      if (!J && joyApi && e.clientX < innerWidth * 0.4) {
+        e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
+        J = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, oyna: false };
+        yakala(e); joyApi.bas(e.clientX, e.clientY);
+      }
+      return;
+    }
     e.stopImmediatePropagation(); e.preventDefault(); sonDokunus = performance.now();
     // Sol başparmak joystick'i kullanırken sağ parmak bağımsız kamera kontrolü yapar.
     // Joystick parmağını kamera jestine dönüştürme; aksi halde hareket kesilir.
@@ -209,7 +217,10 @@ function jestKur(state) {
   const kaldir = (e) => {
     if (J && e.pointerId === J.id) {
       e.stopImmediatePropagation(); const j = J; J = null; joyApi?.birak();
-      if (!j.oyna && e.type === 'pointerup') tikla(0, j.x0, j.y0, e.pointerId);
+      if (!j.oyna && e.type === 'pointerup') {
+        if (document.body.classList.contains('alan-secim') && state.alanSecim?.dokun) state.alanSecim.dokun(j.x0, j.y0);
+        else tikla(0, j.x0, j.y0, e.pointerId);
+      }
       return;
     }
     const p = P.get(e.pointerId); if (!p) return;
@@ -286,7 +297,7 @@ function kumandaKur(state) {
   const R = () => (joy.offsetWidth || 150) * 0.38;
   const birak = () => { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
   joyApi = {
-    bas(x, y) { mx = x; my = y; joy.style.left = x + 'px'; joy.style.top = y + 'px'; top.style.transform = ''; joy.classList.add('aktif'); },
+    bas(x, y) { state.joyBasT = performance.now(); mx = x; my = y; joy.style.left = x + 'px'; joy.style.top = y + 'px'; top.style.transform = ''; joy.classList.add('aktif'); },
     it(x, y) {
       const dx = x - mx, dy = y - my, r = R(), L = Math.hypot(dx, dy), k = L > r ? r / L : 1;
       top.style.transform = `translate(${dx * k}px, ${dy * k}px)`;

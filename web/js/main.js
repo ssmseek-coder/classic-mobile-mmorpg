@@ -717,7 +717,8 @@ function tickIc() {
     const wx = -sy * J.y - cy0 * J.x, wz = -cy0 * J.y + sy * J.x;   // ekran sağı oyun koordinatında (-cos, sin): sahne z ekseni ters (toThree)
     if (Math.hypot(wx, wz) > 0.05) {
       const want = Math.atan2(wx, wz), diff = ((want - state.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      if (!state.otur && !state.frozen) state.yaw += diff * Math.min(1, dt * 14);
+      // büyü dökümü sürerken (combat.js state.dokumBit) karakter büyünün yönüne bakar; joystick onu döndürmez
+      if (!state.otur && !state.frozen && !(performance.now() < (state.dokumBit || 0))) state.yaw += diff * Math.min(1, dt * 14);
       fwd = 1;
     }
   }
