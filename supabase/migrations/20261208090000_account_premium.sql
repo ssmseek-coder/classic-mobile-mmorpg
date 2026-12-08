@@ -158,3 +158,21 @@ grant execute on function public._premium_modu(uuid) to authenticated;
 grant execute on function public._premium_exp_yuzde(uuid,integer) to authenticated;
 grant execute on function public._premium_noah_yuzde(uuid) to authenticated;
 grant execute on function public._premium_np_ek(uuid) to authenticated;
+
+-- Keep existing character info and rested-EXP paths consistent with account-wide Premium.
+do $$
+declare d text;
+begin
+  select pg_get_functiondef('public.oyuncu_bilgi(bigint,bigint)'::regprocedure) into d;
+  d := replace(d, 'coalesce(h.premium_bitis > now(), false)', '(_premium_modu(h.owner) is not null)');
+  if d not like '%_premium_modu(h.owner)%' then raise exception 'Premium status injection anchor missing in oyuncu_bilgi'; end if;
+  execute d;
+end $$;
+do $$
+declare d text;
+begin
+  select pg_get_functiondef('public.dinlen_tick(bigint)'::regprocedure) into d;
+  d := replace(d, 'prem := c.premium_bitis is not null and c.premium_bitis > now();', 'prem := _premium_modu(c.owner) is not null;');
+  if d not like '%prem := _premium_modu(c.owner)%' then raise exception 'Premium rest-EXP injection anchor missing in dinlen_tick'; end if;
+  execute d;
+end $$;
