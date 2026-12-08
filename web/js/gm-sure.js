@@ -20,7 +20,8 @@ export function sureAc({ sb, character, say }) {
       <div class="gs-dugmeler"><button class="ay-dugme" data-k="tamam">Tamam</button><button class="ay-dugme" data-k="iptal">İptal</button></div>
     </div>`;
   (document.getElementById('kohud') || document.body).append(el);
-  mobilPencereSigdir(el);\n  W = { el, slot: null };
+  mobilPencereSigdir(el);
+  W = { el, slot: null };
   const yuva = el.querySelector('.gs-yuva'), ad = el.querySelector('.gs-ad');
   const temizle = () => { W.slot = null; yuva.innerHTML = ''; ad.textContent = 'Çantandan eşyayı yuvaya sürükle.'; };
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(el); });
