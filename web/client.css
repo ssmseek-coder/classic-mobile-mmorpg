@@ -6211,3 +6211,14 @@ html.ko-css-tam-ekran #sahne {
   max-width: none !important;
   max-height: none !important;
 }
+
+html.ko-dokunmatik #ko-joy {
+  width: clamp(118px, 19vmin, 160px) !important;
+  height: clamp(118px, 19vmin, 160px) !important;
+  margin: calc(clamp(118px, 19vmin, 160px) / -2) 0 0 calc(clamp(118px, 19vmin, 160px) / -2) !important;
+}
+html.ko-dokunmatik #ko-joy i {
+  width: 44% !important;
+  height: 44% !important;
+  margin: -22% 0 0 -22% !important;
+}
