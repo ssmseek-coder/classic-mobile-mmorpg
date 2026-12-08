@@ -1169,27 +1169,28 @@ export async function startCombat(ctx) {
     const mpGeri = () => {};   // (8.11) ön düşüm yok → geri verilecek mana yok
     let ucus = null;
     if (buyucu) {
-      const dokumBit = performance.now() + dokumMs; state.okKilit = Math.max(state.okKilit || 0, dokumBit);
-      let iptal = false;
-      const tik = (ev) => { if (ev.button === 0) iptal = true; };
-      const tus = (ev) => { if (!ev.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(ev.code) && !/^(INPUT|TEXTAREA)$/.test(ev.target?.tagName || '')) iptal = true; };
-      canvas.addEventListener('pointerdown', tik, true); addEventListener('keydown', tus, true);
-      await new Promise((r) => { const bak = () => { if (iptal || S.dead || performance.now() >= dokumBit) return r(); setTimeout(bak, 15); }; bak(); });
-      canvas.removeEventListener('pointerdown', tik, true); removeEventListener('keydown', tus, true);
+      const dokumBit = performance.now() + dokumMs;
+      await new Promise((r) => {
+        const bak = () => {
+          if (S.dead || performance.now() >= dokumBit) return r();
+          setTimeout(bak, 15);
+        };
+        bak();
+      });
       pvFx?.dispose?.();
-      if (iptal || S.dead) { skillBusy = false; mpGeri(); state.okKilit = 0; if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } if (!S.dead) hud.info?.('Casting failed', 'ben'); return false; }
+      if (S.dead) { skillBusy = false; mpGeri(); if (clip) state.avatar?.stopOnce?.(); return false; }
       if (fxFly) { const hv = new THREE.Vector3(); ucus = ucur(fxFly, () => { const k = state.arena?.konum?.(pid) || hp; return hv.set(k.x, k.y + 1.1, k.z); }, null, koOlcek); }
     }
     // (7.11) Blood Drain / Vampiric Touch: kol animasyonu bitmeden rakibe uygulanmaz (sunucu isteği ve emme efekti animasyon sonunda)
     if (!buyucu && [610, 650].includes(Number(s.id) % 1000) && OMUZ_FX(s) && klipSure > 0) {
-      const bit = performance.now() + klipSure; state.okKilit = Math.max(state.okKilit || 0, bit);
+      const bit = performance.now() + klipSure;
       await new Promise((r) => { const bak = () => { if (S.dead || performance.now() >= bit) return r(); setTimeout(bak, 20); }; bak(); });
       if (S.dead) { skillBusy = false; mpGeri(); return false; }
     }
     let res;
     try { res = await sb.rpc('pvp_skill', { p_char: me.id, p_skill: s.id, p_hedef: Number(pid), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z }); }
     finally { skillBusy = false; }
-    const animDur = () => { if (s.tip1 === 2) state.okKilit = 0; pvFx?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } };   // sunucu reddetti (uzak, bekleme…): kol animasyonu kesilir
+    const animDur = () => { pvFx?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } };   // sunucu reddetti (uzak, bekleme…): kol animasyonu kesilir
     if (res.error) { ucus?.iptal(); mpGeri(); animDur(); hud.notice(res.error.message, 'hata'); return false; }
     const d = res.data;
     if (!d?.ok) { ucus?.iptal(); mpGeri(); animDur(); if (d?.hazir == null) hud.notice(d?.reason === 'ölü' ? 'The target is already dead.' : d?.reason || 'Casting failed', 'hata'); if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
