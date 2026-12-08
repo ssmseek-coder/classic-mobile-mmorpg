@@ -3,6 +3,27 @@ import { MODES } from './post.js';
 import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
 import { KO_VARSAYILAN } from './secenek-ko.js';
 
+function tamEkranDegistir() {
+  const root = document.documentElement;
+  const active = !!(document.fullscreenElement || document.webkitFullscreenElement || root.classList.contains('ko-css-tam-ekran'));
+  if (active) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) { try { return Promise.resolve(exit.call(document)).catch(() => root.classList.remove('ko-css-tam-ekran')); } catch {} }
+    root.classList.remove('ko-css-tam-ekran');
+    return Promise.resolve();
+  }
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  if (request) {
+    try { return Promise.resolve(request.call(root, { navigationUI: 'hide' })).catch(() => root.classList.add('ko-css-tam-ekran')); }
+    catch {}
+  }
+  root.classList.add('ko-css-tam-ekran');
+  return Promise.resolve();
+}
+document.addEventListener('fullscreenchange', () => {
+  if (document.fullscreenElement || document.webkitFullscreenElement) document.documentElement.classList.remove('ko-css-tam-ekran');
+});
+
 export const DEFAULTS = {
   ui: 100,            // arayüz ölçeği % (50–150): tüm arayüz tek parça (çubuklar, sohbet, işlem bilgileri, pencereler)
   quality: 'yuksek',  // görüntü kalitesi
@@ -106,7 +127,7 @@ export function initSettings(ctx) {
         if (ctx.character?.name === 'AugusteRodin' && Object.keys(patch || {}).some((k) => STANDART_ANAHTAR.includes(k))) { STANDART = standartOf(s); try { localStorage.setItem('ko-ayar-standart2', JSON.stringify(STANDART)); } catch {} ctx.sb?.rpc('ayar_standart_kaydet', { p_char: ctx.character.id, p_ayar: STANDART }).then(() => {}, () => {}); }
         standartUygula(s); save(s); apply(); koUygula();
         if (eskiMz[0] !== s.muzik || eskiMz[1] !== s.muzikAcik) import('./muzik.js').then((Mz) => Mz.muzikAyarla()).catch(() => {});
-        if ('pencere' in patch) { if (!s.pencere) document.documentElement.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.(); }
+        if ('pencere' in patch) { if (!s.pencere) tamEkranDegistir(); else if (document.fullscreenElement || document.documentElement.classList.contains('ko-css-tam-ekran')) tamEkranDegistir(); }
         if ('mobBalon' in patch) { s.fx.monsterNames = !!s.mobBalon; save(s); apply(); } } });
   }).catch(() => null));
 
@@ -194,7 +215,7 @@ export function initSettings(ctx) {
     }
     if (t.dataset.yap === 'standart') { s = structuredClone(DEFAULTS); changed(); import('./muzik.js').then((M) => M.muzikAyarla()).catch(() => {}); }
     if (t.dataset.yap === 'rgb') { s.r = s.g = s.b = 100; changed(); }
-    if (t.dataset.yap === 'tamekran') { if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+    if (t.dataset.yap === 'tamekran') tamEkranDegistir();
     if (t.dataset.yap === 'kisayol') { try { localStorage.removeItem('ko-kisayol'); } catch {} ctx.resetHotkey?.(); }
   });
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
