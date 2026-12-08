@@ -75,8 +75,10 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
         e.preventDefault(); e.stopPropagation();
         if (button.disabled || premiumUiBusy) return;
         premiumUiBusy = true;
-        try { if (await premiumModDegistir(type)) await premiumUiYenile(); }
+        let changed = false;
+        try { changed = await premiumModDegistir(type); }
         finally { premiumUiBusy = false; }
+        if (changed) await premiumUiYenile();
       });
       options.set(type, button); pop.appendChild(button);
     }
