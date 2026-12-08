@@ -6192,3 +6192,22 @@ html.ko-dokunmatik #kohud .ko-pazar,
 html.ko-dokunmatik #kohud [role="dialog"] {
   z-index: 4050 !important;
 }
+
+/* iOS Safari fallback when the Fullscreen API is unavailable. */
+html.ko-css-tam-ekran,
+html.ko-css-tam-ekran body {
+  width: 100% !important;
+  height: var(--asgard-vh, 100dvh) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+html.ko-css-tam-ekran #sahne {
+  position: fixed !important;
+  left: var(--asgard-vleft, 0px) !important;
+  top: var(--asgard-vtop, 0px) !important;
+  width: var(--asgard-vw, 100vw) !important;
+  height: var(--asgard-vh, 100dvh) !important;
+  max-width: none !important;
+  max-height: none !important;
+}
