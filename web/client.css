@@ -5901,3 +5901,7 @@ html, body { min-height: 100%; overscroll-behavior: none; }
   #ko-mobile-skills { transform: scale(.78); transform-origin: bottom center; }
   #ko-joy { width: 118px; height: 118px; }
 }
+
+/* Touch area-skill aiming: prevent browser gestures while dragging the ground target. */
+body.alan-secim #sahne, body.alan-secim #sahne canvas { touch-action: none; }
+body.alan-surukle { user-select: none; -webkit-user-select: none; }
