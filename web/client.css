@@ -6324,3 +6324,6 @@ html.ko-dokunmatik #ko-atak {
   transform: scale(calc(var(--asgard-touch-scale, 1) * var(--asgard-zr-olcek, .85))) !important;
   transform-origin: top left !important;
 }
+
+/* Dokunmatik: yuvaya 0,6 sn basılı tutulunca yetenek taşınabilir hâle gelir (kisayol.js) */
+.slot.ks-tasiniyor { outline: 2px solid #f5c542 !important; outline-offset: 1px; filter: brightness(1.25); }

@@ -243,9 +243,16 @@ export function initKisayol({ character, state, hud, sb }) {
       if (e.button !== 0 || !idOf(k0.pg, k0.i)) return;
       e.stopPropagation();   // çubuğun kendisi sürüklenmesin
       if (kilitli()) return;   // kilit kapalı: kısayoldaki yetenek / eşya sürüklenemez (tıklayıp kullanmak serbest)
-      const bas = { x: e.clientX, y: e.clientY };
+      const bas = { x: e.clientX, y: e.clientY }, pid = e.pointerId;
+      // Dokunmatikte yetenek yerinden yalnız 0,6 sn basılı tutunca oynar: savaşta parmak kayınca yuvadan çıkmaz.
+      // Yuvaya yeni yetenek / eşya bırakmak (yetenek penceresi, çanta) her zaman çalışır.
+      const dokunma = e.pointerType === 'touch' || e.pointerType === 'pen';
+      let serbest = !dokunma, uzunT = 0;
+      if (dokunma) uzunT = setTimeout(() => { serbest = true; el.classList.add('ks-tasiniyor'); navigator.vibrate?.(15); }, 600);
       let g = null;
       const mv = (ev) => {
+        if (ev.pointerId !== pid) return;   // başka parmak (joystick) bu yuvayı sürüklemez
+        if (!serbest) { if (Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) >= 12) clearTimeout(uzunT); return; }
         if (!g && Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) >= 8) {
           g = document.createElement('div'); g.className = 'ks-hayalet';
           const id0 = idOf(k0.pg, k0.i), s0 = yetenekVerisi()?.yetenekler?.[id0], E0 = esyaOf(id0);
@@ -255,8 +262,17 @@ export function initKisayol({ character, state, hud, sb }) {
         if (g) { g.style.left = ev.clientX - 18 + 'px'; g.style.top = ev.clientY - 18 + 'px'; }
       };
       addEventListener('pointermove', mv, true);
+      const bitir = () => {
+        clearTimeout(uzunT); el.classList.remove('ks-tasiniyor');
+        removeEventListener('pointerup', up, true); removeEventListener('pointercancel', iptal, true); removeEventListener('pointermove', mv, true); g?.remove();
+      };
+      const iptal = (ev) => { if (ev.pointerId === pid) bitir(); };   // iOS hareketi kesince yuva olduğu gibi kalır
       const up = (ev) => {
-        removeEventListener('pointerup', up, true); removeEventListener('pointermove', mv, true); g?.remove();
+        if (ev.pointerId !== pid) return;   // joystick parmağının bırakılması yuvayı değiştirmez
+        const uzunBasti = dokunma && serbest;
+        bitir();
+        if (uzunBasti) surukT = performance.now();   // uzun basış yeteneği kullanmasın
+        if (!serbest || !g) return;   // sürükleme başlamadı → yuvalar değişmez
         if (Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) < 8) return;
         surukT = performance.now();   // ardından gelen tıklama yeteneği kullanmasın
         const h = document.elementsFromPoint(ev.clientX, ev.clientY).map((x) => hedefOf(x)).find(Boolean);
@@ -270,6 +286,7 @@ export function initKisayol({ character, state, hud, sb }) {
         kaydet(); ciz();
       };
       addEventListener('pointerup', up, true);
+      addEventListener('pointercancel', iptal, true);
     });
     // çantadan eşya bırakma (iksir vb.)
     el.addEventListener('ko-esya-birak', (e) => {
