@@ -365,7 +365,8 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const el = ev.target.closest?.('.inv-esya'); if (!el || !hud.invOpen) return;
     ev.preventDefault(); ev.stopPropagation(); hideTip();
     const from = Number(el.dataset.slot), e = items.get(from); if (!e) return;
-    if (PREMIUM_ESYA.has(Number(e.row.item_num))) return void premiumEtkinlestir(from);\n    if (kusanili(from)) {
+    if (PREMIUM_ESYA.has(Number(e.row.item_num))) return void premiumEtkinlestir(from);
+    if (kusanili(from)) {
       let to = null; for (let i = 14; i <= 41; i++) if (!items.has(i)) { to = i; break; }
       if (to == null) return hud.notice?.('Insufficient space in your inventory.', 'hata');
       return tasi(from, to);
