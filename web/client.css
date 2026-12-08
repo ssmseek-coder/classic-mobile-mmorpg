@@ -5964,3 +5964,103 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
 @media (max-height: 430px) and (orientation: landscape) {
   #ko-atak { right: max(12px, env(safe-area-inset-right)) !important; bottom: max(12px, env(safe-area-inset-bottom)) !important; }
 }
+
+
+/* ASGARD Z/R combat buttons — reference HUD: ornate vertical elemental orbs. */
+#ko-atak {
+  position: fixed !important;
+  left: auto !important;
+  top: auto !important;
+  right: max(10px, env(safe-area-inset-right)) !important;
+  bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  width: 104px !important;
+  height: 214px !important;
+  transform: none !important;
+  transform-origin: bottom right !important;
+  pointer-events: none !important;
+}
+#ko-atak .ko-atak-ust { display: none !important; }
+#ko-atak button {
+  position: absolute !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 94px !important;
+  height: 94px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  overflow: visible !important;
+  color: #fff4ce !important;
+  font: 900 34px Georgia, serif !important;
+  letter-spacing: -1px !important;
+  text-shadow: 0 2px 2px #180900, 0 0 8px currentColor, 0 0 16px currentColor !important;
+  -webkit-text-stroke: .5px rgba(255,230,160,.75);
+  pointer-events: auto !important;
+  touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  box-shadow: 0 0 0 2px #241608, 0 0 0 4px #c18a32, 0 0 12px 5px rgba(245,166,38,.65), inset 0 0 0 3px rgba(255,230,150,.8), inset 0 0 18px rgba(0,0,0,.85) !important;
+}
+#ko-atak button::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 3px double #e5b957;
+  box-shadow: 0 0 0 2px rgba(30,17,7,.95), 0 0 12px rgba(255,190,65,.75), inset 0 0 8px rgba(255,225,150,.55);
+  pointer-events: none;
+}
+#ko-atak button::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,239,185,.65);
+  box-shadow: inset 0 0 16px rgba(0,0,0,.7);
+  pointer-events: none;
+}
+#ko-atak button[data-k="KeyZ"] {
+  left: 5px !important;
+  right: auto !important;
+  top: 2px !important;
+  bottom: auto !important;
+  background:
+    radial-gradient(ellipse at 50% 72%, rgba(255,238,132,.95) 0 7%, transparent 23%),
+    radial-gradient(ellipse at 45% 42%, #ffdf4d 0%, #f68b13 28%, #8c3109 58%, #210d08 78%, #080707 100%) !important;
+  border: 3px solid #f5c75c !important;
+  color: #fff1ad !important;
+  box-shadow: 0 0 0 2px #291707, 0 0 0 4px #d79a35, 0 0 16px 7px rgba(255,151,25,.78), inset 0 0 18px #1b0903 !important;
+}
+#ko-atak button[data-k="KeyZ"]::before {
+  border-color: #ffe18a;
+  box-shadow: 0 0 0 2px #4b2107, 0 0 17px rgba(255,153,25,.95), inset 0 0 12px rgba(255,222,119,.8);
+}
+#ko-atak button[data-k="KeyR"] {
+  left: 5px !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: 2px !important;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(225,204,255,.95) 0 6%, transparent 23%),
+    radial-gradient(ellipse at 48% 48%, #b77aff 0%, #6431c4 32%, #28105f 62%, #080611 84%, #050409 100%) !important;
+  border: 3px solid #c7a0ff !important;
+  color: #f0ddff !important;
+  box-shadow: 0 0 0 2px #160d29, 0 0 0 4px #a77ae8, 0 0 17px 7px rgba(139,79,255,.85), inset 0 0 18px #080411 !important;
+}
+#ko-atak button[data-k="KeyR"]::before {
+  border-color: #d9baff;
+  box-shadow: 0 0 0 2px #21103d, 0 0 17px rgba(166,112,255,.95), inset 0 0 12px rgba(218,190,255,.75);
+}
+#ko-atak button.basili {
+  transform: scale(.94) !important;
+  filter: brightness(1.35) saturate(1.15) !important;
+}
+@media (max-width: 900px) {
+  #ko-atak { transform: scale(var(--asgard-touch-scale, 1)) !important; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  #ko-atak {
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    transform: scale(.78) !important;
+  }
+}
