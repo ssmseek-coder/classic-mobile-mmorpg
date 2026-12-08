@@ -1657,13 +1657,12 @@ const SURUM = 'BETA-V.1.0';
 function ustDugmeler() {
   let bar = document.getElementById('ust-dugmeler');
   if (!bar) { bar = document.createElement('div'); bar.id = 'ust-dugmeler'; document.body.append(bar); }
-  const premium = !!BOOT?.character?.premium;
-  const btns = [];   // (31.10) sağ üstte yalnız sunucu düğmesi: "ARES - 1" (GM paneli /gm komutuyla açılır)
+  const btns = [];   // Sunucu ve hesap Premium pencereleri
   // sunucu + kanal düğmesi (KO: "ROSETTA1")
   let sv = ''; try { sv = sessionStorage.getItem('ko-sunucu') || localStorage.getItem('ko-sunucu') || ''; } catch {}
   if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) sv = sv.replace(/\d+\s*$/, '1');   // tek kanallı bölgeler
   { const m = /^(.*?)\s*-?\s*(\d+)\s*$/.exec(sv || ''); btns.push(['sunucu', m ? `${m[1].replace(/\s+/g, '').toUpperCase()} - ${m[2]}` : (sv || 'ARES - 1').toUpperCase()]); }
-  btns.push(['bonus', premium ? 'PREMIUM' : 'HESAP']);
+  btns.push(['bonus', 'PREMIUM']);
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
     for (const [k, t] of btns) {
