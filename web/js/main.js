@@ -1732,9 +1732,9 @@ async function premiumPencereAc() {
   if (!durum) { await koMesaj('Premium', '<p>Premium bilgisi şu anda alınamadı. Biraz sonra tekrar dene.</p>'); return; }
   const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const modlar = [
-    ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP'],
-    ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50'],
-    ['war','WAR Premium','+%100 EXP · +%30 Noah','+15 NP · tamir −%50'],
+    ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %1 EXP kaybı'],
+    ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
+    ['war','WAR Premium','+%100 EXP · +%30 Noah','+15 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
   ];
   const kartlar = modlar.map(([key,ad,bonus,ek]) => {
     const bitis = durum[key] ? Date.parse(durum[key]) : 0;
