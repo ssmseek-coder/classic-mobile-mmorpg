@@ -617,7 +617,7 @@ function kenarKaydir(dt) {
   if (kenar.x <= E) state.camYaw -= 1.8 * dt;
   else if (kenar.x >= innerWidth - 1 - E) state.camYaw += 1.8 * dt;
 }
-canvas.addEventListener('wheel', (e) => { state.camDist = THREE.MathUtils.clamp(state.camDist * (1 + Math.sign(e.deltaY) * 0.1), 3, 20); e.preventDefault(); }, { passive: false });   // uzaklık en fazla 12 m (14 → 2 m yakın)
+canvas.addEventListener('wheel', (e) => { state.camDist = THREE.MathUtils.clamp(state.camDist * (1 + Math.sign(e.deltaY) * 0.1), 3, 20); e.preventDefault(); }, { passive: false });   // uzaklık en fazla 20 m
 
 const ray = new THREE.Raycaster();
 const camLocal = new THREE.Vector3();
