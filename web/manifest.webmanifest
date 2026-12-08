@@ -1,9 +1,19 @@
 {
   "name": "ASGARD",
   "short_name": "ASGARD",
-  "start_url": "./oyun.html",
+  "description": "ASGARD — tarayıcıdan oynanan çevrimiçi rol yapma oyunu.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#070b12",
-  "theme_color": "#070b12"
+  "theme_color": "#070b12",
+  "icons": [
+    {
+      "src": "asgard-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
 }
