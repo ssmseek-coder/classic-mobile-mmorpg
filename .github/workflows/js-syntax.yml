@@ -12,6 +12,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Check deployment manifest builder
+        run: node --check web/build-manifest.mjs
       - name: Check browser JavaScript modules
         shell: bash
         run: |
