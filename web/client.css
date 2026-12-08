@@ -6308,3 +6308,19 @@ html.ko-dokunmatik #ko-atak {
     }
   }
 }
+
+/* Dokunmatik ölçek bir SAYI olmalı. Önceki formül (min(100vw,100dvh) * .0013) uzunluk üretiyordu;
+   clamp(sayı, uzunluk, sayı) geçersiz olduğundan dikey telefonda ve tablette ölçek hiç uygulanmıyordu
+   (Z/R, skill bar ve joystick ölçeksiz/bozuk kalıyordu). Aynı hedef değerler ekranın kısa kenarına göre: */
+html.ko-dokunmatik { --asgard-touch-scale: 1.12; }
+@media (max-width: 900px), (max-height: 900px) { html.ko-dokunmatik { --asgard-touch-scale: 1.05; } }
+@media (max-width: 760px), (max-height: 760px) { html.ko-dokunmatik { --asgard-touch-scale: .9; } }
+@media (max-width: 600px), (max-height: 600px) { html.ko-dokunmatik { --asgard-touch-scale: .78; } }
+
+/* Z/R biraz daha küçük (oyuncu isteği): dokunmatik ölçeğin %85'i. Telefonda Z ≈ 41px, R ≈ 53px;
+   iPad'de Z ≈ 55px, R ≈ 71px. Değiştirmek için yalnız --asgard-zr-olcek ayarlanır (1 = önceki boyut). */
+html.ko-dokunmatik { --asgard-zr-olcek: .85; }
+html.ko-dokunmatik #ko-atak {
+  transform: scale(calc(var(--asgard-touch-scale, 1) * var(--asgard-zr-olcek, .85))) !important;
+  transform-origin: top left !important;
+}
