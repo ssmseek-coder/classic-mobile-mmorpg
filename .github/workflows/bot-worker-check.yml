@@ -33,7 +33,7 @@ jobs:
           node --check web/js/tablet.js
           node --check web/js/kisayol.js
       - name: Type-check server bot worker
-        run: deno check supabase/functions/asgard-bot-tick/index.ts
+        run: deno check --config supabase/functions/asgard-bot-tick/deno.json supabase/functions/asgard-bot-tick/index.ts
       - name: Check browser module syntax
         run: |
           node --input-type=module --check < web/js/main.js
