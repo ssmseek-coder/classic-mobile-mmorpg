@@ -70,7 +70,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const status = document.createElement('div'); status.className = 'ko-premium-status'; status.textContent = 'Premium durumu yükleniyor…';
     const options = new Map();
     for (const type of ['exp', 'disc', 'war']) {
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'ko-premium-option'; button.dataset.type = type;
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'ko-premium-option'; button.dataset.type = type; button.disabled = true;
       button.addEventListener('click', async (e) => {
         e.preventDefault(); e.stopPropagation();
         if (button.disabled || premiumUiBusy) return;
