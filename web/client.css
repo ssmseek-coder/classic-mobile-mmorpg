@@ -6064,3 +6064,46 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
     transform: scale(.78) !important;
   }
 }
+
+
+/* Mobile keyboard: keep the rendered scene and focused chat controls inside the visible viewport. */
+:root { --asgard-keyboard-inset: 0px; }
+#sahne {
+  left: var(--asgard-vleft, 0px);
+  top: var(--asgard-vtop, 0px);
+  width: var(--asgard-vw, 100vw);
+  height: var(--asgard-vh, 100dvh);
+}
+.asgard-klavye-acik #sohbet {
+  bottom: calc(var(--asgard-keyboard-inset) + max(8px, env(safe-area-inset-bottom))) !important;
+  max-height: calc(var(--asgard-vh, 100dvh) - 16px);
+}
+.asgard-klavye-acik #sohbet-mesajlar {
+  max-height: min(12dvh, 92px);
+}
+.asgard-klavye-acik #sohbet-giris {
+  scroll-margin-bottom: calc(var(--asgard-keyboard-inset) + 12px);
+}
+.asgard-klavye-acik #ko-mobile-skills,
+.asgard-klavye-acik #ko-joy,
+.asgard-klavye-acik #ko-atak {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.asgard-klavye-acik #hud,
+.asgard-klavye-acik #kohud {
+  max-height: var(--asgard-vh, 100dvh);
+}
+@media (max-width: 900px) {
+  .asgard-klavye-acik #kohud .ko-pencere,
+  .asgard-klavye-acik #kohud .ko-inv,
+  .asgard-klavye-acik #kohud .ko-skill,
+  .asgard-klavye-acik #kohud .ko-depo,
+  .asgard-klavye-acik #kohud .ko-pazar,
+  .asgard-klavye-acik #kohud .ko-tic,
+  .asgard-klavye-acik #kohud .ko-karakter {
+    max-height: calc(var(--asgard-vh, 100dvh) - 12px - env(safe-area-inset-top)) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+  }
+}
