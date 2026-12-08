@@ -5563,10 +5563,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
     bottom: max(16px, calc(env(safe-area-inset-bottom) + 12px));
   }
 }
-@media (orientation: portrait) {
-  html.ko-tablet #ko-mobile-skills, html.ko-tablet #ko-atak { display: none !important; }
-  html.ko-tablet #ko-landscape-uyari { display: flex; }
-}
+/* Portre ekranlarda mobil HUD gizlenmez; tablet modu artık yatay ekran zorlamaz. */
 #ko-landscape-uyari {
   display: none; position: fixed; inset: 0; z-index: 2147483647;
   align-items: center; justify-content: center; padding: 28px;
