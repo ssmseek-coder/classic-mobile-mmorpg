@@ -229,7 +229,7 @@ function kumandaKur(state) {
   kumanda = () => { birak(); removeEventListener('resize',sigdir); joyApi = null; joy.remove(); tuslar.remove(); };
 }
 // Mobil beceri yuvaları: mevcut .slot düğümlerini taşır; kisayol.js tıklama, atama ve bekleme davranışları korunur.
-let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilUstObserver = null;
+let mobilBeceri = null, mobilBeceriRestore = [], mobilBeceriPageListener = null, mobilBeceriTimer = null, mobilBeceriDragCleanup = null, mobilBeceriViewportCleanup = null, mobilUstObserver = null;
 const MOBIL_BAR_POS = 'asgard-mobile-skillbar-position-v1', MOBIL_BAR_LOCK = 'asgard-mobile-skillbar-lock-v1';
 function mobilUstSeritTemizle() {
   let attempts = 0, pending = false;
@@ -253,7 +253,7 @@ function mobilUstSeritTemizle() {
 }
 function mobilBeceriTemizle() {
   clearTimeout(mobilBeceriTimer); mobilBeceriTimer = null;
-  mobilBeceriDragCleanup?.(); mobilBeceriDragCleanup = null;
+  mobilBeceriDragCleanup?.(); mobilBeceriDragCleanup = null; mobilBeceriViewportCleanup?.(); mobilBeceriViewportCleanup = null;
   if (mobilBeceriPageListener) removeEventListener('ko-kisayol-sayfa', mobilBeceriPageListener);
   mobilBeceriPageListener = null;
   // Yuvaları dock'a taşımadan önceki ebeveyn ve kardeş sırasına geri koy.
@@ -323,6 +323,24 @@ function mobilBeceriKur(state) {
    };
    pages.addEventListener('pointerdown', dragDown); pages.addEventListener('pointermove', dragMove); pages.addEventListener('pointerup', dragEnd); pages.addEventListener('pointercancel', dragEnd);
    mobilBeceriDragCleanup = () => { pages.removeEventListener('pointerdown', dragDown); pages.removeEventListener('pointermove', dragMove); pages.removeEventListener('pointerup', dragEnd); pages.removeEventListener('pointercancel', dragEnd); };
+   const konumDuzelt = () => {
+     if (!dock.isConnected) return;
+     const r = dock.getBoundingClientRect();
+     const x = Math.max(4, Math.min(Math.max(4, innerWidth - r.width - 4), r.left));
+     const y = Math.max(4, Math.min(Math.max(4, innerHeight - r.height - 4), r.top));
+     dock.style.left = x + 'px'; dock.style.top = y + 'px'; dock.style.right = 'auto'; dock.style.bottom = 'auto';
+     try { localStorage.setItem(MOBIL_BAR_POS, JSON.stringify({ x, y })); } catch {}
+   };
+   const viewportDuzelt = () => requestAnimationFrame(konumDuzelt);
+   addEventListener('resize', viewportDuzelt);
+   addEventListener('orientationchange', viewportDuzelt);
+   window.visualViewport?.addEventListener('resize', viewportDuzelt);
+   mobilBeceriViewportCleanup = () => {
+     removeEventListener('resize', viewportDuzelt);
+     removeEventListener('orientationchange', viewportDuzelt);
+     window.visualViewport?.removeEventListener('resize', viewportDuzelt);
+   };
+   viewportDuzelt();
   let page = 1;
   const yaz = () => { pages.querySelector('b').textContent = 'F' + page; };
   pages.addEventListener('click', (e) => {
