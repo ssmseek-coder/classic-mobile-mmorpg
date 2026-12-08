@@ -6126,7 +6126,12 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
 
 /* ASGARD touch HUD final overrides: device-size scaling, window priority and movable Z/R controls. */
 html.ko-dokunmatik {
-  --asgard-touch-scale: clamp(.78, calc(min(100vw, 100dvh) * .0013), 1.12);
+  --asgard-touch-scale: clamp(.78, calc(min(100vw, 100vh) * .0013), 1.12);
+}
+@supports (height: 100dvh) {
+  html.ko-dokunmatik {
+    --asgard-touch-scale: clamp(.78, calc(min(100vw, 100dvh) * .0013), 1.12);
+  }
 }
 html.ko-dokunmatik #ko-mobile-skills {
   z-index: 4000 !important;
@@ -6293,6 +6298,13 @@ html.ko-dokunmatik #ko-atak {
 
 @media (min-width: 901px) {
   html.ko-dokunmatik {
-    --ui: clamp(.88, calc(min(100vw, 100dvh) * .00115), 1);
+    --ui: clamp(.88, calc(min(100vw, 100vh) * .00115), 1);
+  }
+}
+@supports (height: 100dvh) {
+  @media (min-width: 901px) {
+    html.ko-dokunmatik {
+      --ui: clamp(.88, calc(min(100vw, 100dvh) * .00115), 1);
+    }
   }
 }
