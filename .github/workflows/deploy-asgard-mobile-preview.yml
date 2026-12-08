@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Build current asset hashes and cache version
+        run: node web/build-manifest.mjs
       - name: Check mobile client JavaScript syntax
         run: |
           node --input-type=module --check < web/js/tablet.js
