@@ -1657,6 +1657,7 @@ const SURUM = 'BETA-V.1.0';
 function ustDugmeler() {
   let bar = document.getElementById('ust-dugmeler');
   if (!bar) { bar = document.createElement('div'); bar.id = 'ust-dugmeler'; document.body.append(bar); }
+  const premium = !!BOOT?.character?.premium;
   const btns = [];   // Sunucu ve hesap Premium pencereleri
   // sunucu + kanal düğmesi (KO: "ROSETTA1")
   let sv = ''; try { sv = sessionStorage.getItem('ko-sunucu') || localStorage.getItem('ko-sunucu') || ''; } catch {}
