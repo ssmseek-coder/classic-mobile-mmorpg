@@ -722,7 +722,11 @@ insert into public.esya_buyu(inum,ad,tip1,fx,bekleme,veri) values
   (500030,'Scroll of Armor 300',4,13037,16,'{"b":{"ac":300,"bt":2,"sure":1800}}'::jsonb),
   (500033,'Scroll of 1500HP Up',4,602,16,'{"b":{"bt":21,"mhp":1500,"sure":1800}}'::jsonb),
   (500054,'HP Scroll 60%',3,602,20,'{"h":[1,0,0,0],"hp_pct":60}'::jsonb),
-  (500056,'Scroll of Armor 400',4,13037,16,'{"b":{"ac":400,"bt":2,"sure":1800}}'::jsonb)
+  (500056,'Scroll of Armor 400',4,13037,16,'{"b":{"ac":400,"bt":2,"sure":1800}}'::jsonb),
+  (510526,'Speed-Up Potion',4,702,16,'{"b":{"bt":6,"hiz":150,"sure":1800}}'::jsonb),
+  (510527,'Scroll of Armor 350',4,13037,16,'{"b":{"ac":350,"bt":2,"sure":1800}}'::jsonb),
+  (510528,'Scroll of 2000HP Up',4,602,16,'{"b":{"bt":21,"mhp":2000,"sure":1800}}'::jsonb),
+  (510529,'Scroll of Attack',4,13033,16,'{"b":{"bt":4,"atk":110,"sure":1800}}'::jsonb)
 on conflict (inum) do update set
   ad=excluded.ad,tip1=excluded.tip1,fx=excluded.fx,bekleme=excluded.bekleme,veri=excluded.veri;
 
