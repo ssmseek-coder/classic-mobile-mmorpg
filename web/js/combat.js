@@ -1470,11 +1470,10 @@ export async function startCombat(ctx) {
     // KO: başka sınıfın yeteneği (kimliğin ilk 3 hanesi = ulus·100 + sınıf) kullanılamaz — animasyon / efekt hiç oynamaz
     { const k = Math.floor(Number(s.id) / 1000), c = k % 100, grp = (x) => ([1, 5, 6].includes(x) ? 1 : [2, 7, 8].includes(x) ? 2 : [3, 9, 10].includes(x) ? 3 : [4, 11, 12].includes(x) ? 4 : [13, 14, 15].includes(x) ? 13 : 0);
       if (k >= 100 && k < 300 && grp(c) && grp(c) !== grp(Number(me.class) || 0)) { hud.notice('This skill does not belong to your class.', 'hata'); return false; } }
-    // KO: Stealth / Hide durarak basılır — hareket hâlinde basılırsa karakter durur ve yetenek döküm animasyonuyla çıkar;
-    // döküm sürerken tekrar basılırsa işlem iptal olur (görünmezlik başlamaz)
+    // Stealth / Hide dökümü sırasında hareket serbesttir; döküm bitmeden tekrar basılırsa iptal edilir.
     const gizlenme = s.tip1 === 9 && [645, 700].includes(Number(s.id) % 1000);
     if (gizlenme && gizDokum && performance.now() < gizDokum.bit) {
-      gizDokum.iptal = true; gizDokum = null; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now();
+      gizDokum = null; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now();
       hud.info?.(`Casting failed`, 'ben'); return false;
     }
     if (gizlenme) { /* görünmezlik animasyonu hareketi kilitlemez */ }
@@ -1499,11 +1498,11 @@ export async function startCombat(ctx) {
       if (!takiliYay()) { hud.notice('You must equip a bow to use this skill.', 'hata'); return false; }
       if (okSayisi() < 1) { okYokUyari(); return false; }
     }
-    // KO büyücü: büyü (tip 3) hareket hâlinde yapılamaz; döküm süresince karakter kıpırdamaz
+    // Büyü döküm süresi korunur; karakter bu süre boyunca da hareket edebilir.
     const buyucuYet = [3, 9, 10].includes(Math.floor(Number(s.id) / 1000) % 100);   // yetenek büyücü sınıfının (yakın vuruşlar dahil)
     // büyücü ateş ağacı (x5xx): efektler KO'daki ölçekte — döküm / uçan / hedef efekti boyut 1, kırpma yok; dependScale demetleri hedefin boyuna göre (size / 100)
     const koOlcek = buyucuYet && Number(s.id) % 1000 >= 500 && Number(s.id) % 1000 < 600;
-    // büyücü güçlendirmeleri (Resist / Endure Fire · Cold · Lightning …, döküm süreli tip 4) de büyü gibi: yürürken basılırsa karakter durur, döküm bitince çıkar
+    // Döküm süreli büyücü güçlendirmeleri de hareket hâlinde kullanılabilir.
     const cagirYet = buyucuYet && s.tip1 === 8 && Number(s.id) % 1000 === 4;   // (3.11) Summon Friend: KO'da büyü gibi dökülür (kol animasyonu 16, göğüste move_cast 2401), hedef parti üyesinde move_target 401
     if (savasciYet(s) && Number(s.id) % 1000 === 660) {   // (4.11) Sacrifice: parti üyesi seçilmeli (kendin olamaz)
       const sid = Number(state.seciliOyuncu?.id) || 0;
@@ -1581,13 +1580,12 @@ export async function startCombat(ctx) {
     if (savasciYet(s) && s.tip1 === 1 && state.avatar) state.avatar._izKomboBekle = performance.now() + klipSure + 1500;   // (4.11) KO: yetenek sırasında / hemen ardından gelen R vuruşunun silah izi kırmızı
     const klipBit = performance.now() + klipSure;
     state.yurYetBit = yuruyerek ? klipBit : 0;
-    const dokum = gizlenme ? (gizDokum = { bit: klipBit, iptal: false }) : null;
+    const dokum = gizlenme ? (gizDokum = { bit: klipBit }) : null;
     // Stealth dökümü sırasında da hareket serbesttir.
-    // Rogue Cure Curse / Cat's Eyes / Lupine Eyes: kol animasyonu bitene dek karakter yürümez; etkisi (+ efekt) animasyon bitince
+    // Rogue Cure Curse / Cat's Eyes / Lupine Eyes: etki animasyon sonunda uygulanır, hareket sürer.
     const sonraEtki = (([736, 748, 715, 735, 30, 610, 650, 802].includes(s.id % 1000) && [7, 8].includes(Math.floor(s.id / 1000) % 100)) || /^swift$/i.test(String(s.ad))) && klipSure > 0;   // + Strength of Wolf, Swift   // Cure Curse, Cat's / Lupine Eyes
     // Buff etkisi animasyon sonunda uygulanır; hareket devam eder.
-    // Cat's Eyes (x715), Lupine Eyes (x735), Cure Curse (x736), Swift: hareket hâlinde basılınca karakter kendiliğinden durur, yetenek atılır
-    //   (kol animasyonu boyunca yürümez)
+    // Cat's Eyes, Lupine Eyes, Cure Curse ve Swift animasyonları hareketi kesmez.
     // Swift, Cure, göz yetenekleri ve Throwing Knife hareket hâlinde kullanılabilir.
     const [fxSelf, fxFly, fxHedef] = s.fx || [];
     const v0 = new THREE.Vector3();
