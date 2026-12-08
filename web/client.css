@@ -6290,3 +6290,9 @@ html.ko-dokunmatik #ko-atak {
   opacity: .48 !important;
   cursor: default !important;
 }
+
+@media (min-width: 901px) {
+  html.ko-dokunmatik {
+    --ui: clamp(.88, calc(min(100vw, 100dvh) * .00115), 1);
+  }
+}
