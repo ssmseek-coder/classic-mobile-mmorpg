@@ -24,10 +24,13 @@ export function initKisayol({ character, state, hud, sb }) {
     if (!sb) { bulutHazir = true; return; }
     const { data, error } = await sb.from('character_hotkeys').select('assignments').eq('char_id', character.id).maybeSingle();
     if (error) { console.warn('beceri çubuğu sunucudan okunamadı', error.message); bulutHazir = true; return; }
-    if (data?.assignments && typeof data.assignments === 'object' && !Array.isArray(data.assignments)) {
-      atama = data.assignments;
+    const sunucuAtama = data?.assignments && typeof data.assignments === 'object' && !Array.isArray(data.assignments)
+      ? data.assignments : null;
+    if (sunucuAtama && Object.keys(sunucuAtama).length) {
+      atama = sunucuAtama;
       try { localStorage.setItem(KEY, JSON.stringify(atama)); } catch {}
     } else if (Object.keys(atama).length) {
+      // Boş sunucu kaydı, bu cihazdaki eski ve dolu kısayol dizilimini ezmemeli.
       const { error: saveError } = await sb.from('character_hotkeys').upsert({ char_id: character.id, assignments: atama }, { onConflict: 'char_id' });
       if (saveError) console.warn('beceri çubuğu ilk sunucu kaydı', saveError.message);
     }
