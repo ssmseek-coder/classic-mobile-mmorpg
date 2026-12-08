@@ -6131,7 +6131,7 @@ html.ko-dokunmatik {
 html.ko-dokunmatik #ko-mobile-skills {
   z-index: 4000 !important;
   transform: scale(var(--asgard-touch-scale)) !important;
-  transform-origin: bottom right !important;
+  transform-origin: top left !important;
 }
 html.ko-dokunmatik #ko-atak {
   z-index: 2147482000 !important;
