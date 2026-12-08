@@ -461,7 +461,7 @@ function yurIsaretGuncelle() {
 const state = {
   heightAt: () => 0, world: 1024, terrain: null,
   yaw: 0,                 // oyuncunun baktığı yön
-  camYaw: Math.PI, camPitch: 0.4, camDist: 14,   // varsayılan bakış: daha geriden (uzaklık 3–20 m)
+  camYaw: Math.PI, camPitch: 0.4, camDist: (() => { try { const v = Number(localStorage.getItem('asgard-camera-distance')); return Number.isFinite(v) && v >= 5 ? Math.min(24, v) : 16; } catch { return 16; } })(),   // varsayılan bakış daha geriden; zoom tercihi cihazda saklanır
   target: null, speed: 5.25, run: true,   // KO'dan %30 yavaş (istek)
   keys: new Set(),
 };
@@ -628,7 +628,7 @@ function kenarKaydir(dt) {
   if (kenar.x <= E) state.camYaw -= 1.8 * dt;
   else if (kenar.x >= innerWidth - 1 - E) state.camYaw += 1.8 * dt;
 }
-canvas.addEventListener('wheel', (e) => { state.camDist = THREE.MathUtils.clamp(state.camDist * (1 + Math.sign(e.deltaY) * 0.1), 3, 20); e.preventDefault(); }, { passive: false });   // uzaklık en fazla 20 m
+canvas.addEventListener('wheel', (e) => { state.camDist = THREE.MathUtils.clamp(state.camDist * (1 + Math.sign(e.deltaY) * 0.1), 5, 24); try { localStorage.setItem('asgard-camera-distance', String(state.camDist)); } catch {} e.preventDefault(); }, { passive: false });   // uzaklık 5–24 m
 
 const ray = new THREE.Raycaster();
 const camLocal = new THREE.Vector3();
