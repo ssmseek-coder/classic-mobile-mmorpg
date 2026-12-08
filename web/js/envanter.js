@@ -325,6 +325,20 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   const MS_ESYA = new Set([900144023, 300144036, 300145037, 300145039]);   // Monster Stone (yetenek çubuğundan kullanılır)
   const IRK_ESYA = new Set([810096000, 800016000]);   // Nation Transfer → ulus değiştirme (irk-degistir.js)
   const kullanilir = (it) => IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
+  const PREMIUM_ESYA = new Set([399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
+  async function premiumEtkinlestir(slot) {
+    if (bekleyen.has(slot)) return;
+    bekleyen.add(slot); sessiz = performance.now() + 2500;
+    try {
+      const { data, error } = await sb.rpc('premium_etkinlestir', { p_char: character.id, p_slot: slot });
+      if (error) { hud.notice?.(error.message, 'hata'); return; }
+      if (!data?.ok) { hud.notice?.(data?.reason || 'Premium etkinleştirilemedi.', 'hata'); return; }
+      await load();
+      const ad = data.premium === 'switch' ? 'Switching Premium' : ({exp:'EXP Premium',disc:'DISC Premium',war:'WAR Premium'}[data.premium] || 'Premium');
+      hud.info?.(data.premium === 'switch' ? 'EXP, DISC ve WAR Premium üyelikleri etkinleştirildi. Aktif modu Premium menüsünden değiştirebilirsin.' : `${ad} ${data.days} gün etkinleştirildi.`, 'beceri');
+      dispatchEvent(new CustomEvent('ko-premium-yenile'));
+    } finally { bekleyen.delete(slot); }
+  }
   const bekleyen = new Set();
   // Slave Merchant Scroll (deadsoft 751730000) / Merchant's Eye: tüm pazarların listesi (harcanmaz). Knight Cash sertifikaları: sağ tık → cash
   const PAZAR_GOZ = new Set([751730000, 810168000]);
@@ -419,6 +433,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const el = ev.target.closest?.('.inv-esya'); if (!el || !hud.invOpen) return;
     ev.preventDefault(); ev.stopPropagation(); hideTip();
     const from = Number(el.dataset.slot), e = items.get(from); if (!e) return;
+    if (PREMIUM_ESYA.has(Number(e.row.item_num))) return void premiumEtkinlestir(from);
     if (!kusanili(from) && (await sertifikaAc(from))) return;
     if (!kusanili(from) && (await sandikAcEnvanter(from))) return;
     if (kusanili(from)) {
@@ -512,5 +527,18 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   await Promise.all([load(), stats()]);
   // dışarıdan (tamir): yuvanın dayanıklılığını anında güncelle, açık ipucunu yenile
   const dayanikYaz = (slot, d) => { const e = items.get(Number(slot)); if (e) { e.row.durability = Number(d); tipYenile(); } };
-  return { tasi, reload: () => Promise.all([load(), stats()]).then((r) => { tipYenile(); return r; }), stats, kullan, kullanilir, dayanikYaz, tipYenile, get items() { return items; } };
+  async function premiumDurum() {
+    const { data, error } = await sb.rpc('premium_durum', { p_char: character.id });
+    if (error) { hud.notice?.(error.message, 'hata'); return null; }
+    return data;
+  }
+  async function premiumModDegistir(type) {
+    const { data, error } = await sb.rpc('premium_mod_degistir', { p_char: character.id, p_type: type });
+    if (error) { hud.notice?.(error.message, 'hata'); return false; }
+    if (!data?.ok) { hud.notice?.(data?.reason || 'Premium modu değiştirilemedi.', 'hata'); return false; }
+    hud.info?.(`Aktif Premium modu: ${({exp:'EXP',disc:'DISC',war:'WAR'})[data.active] || data.active}.`, 'beceri');
+    dispatchEvent(new CustomEvent('ko-premium-yenile'));
+    return true;
+  }
+  return { tasi, premiumDurum, premiumModDegistir, reload: () => Promise.all([load(), stats()]).then((r) => { tipYenile(); return r; }), stats, kullan, kullanilir, dayanikYaz, tipYenile, get items() { return items; } };
 }
