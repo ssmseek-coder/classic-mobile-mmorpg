@@ -1799,10 +1799,10 @@ async function startMultiplayer({ sb, character }) {
       const obj = makeAvatar(meta.nation, meta.race, { face: meta.face, hair: meta.hair, sacRenk: meta.sr ?? null }, meta.gear);
       // PvP bölgeleri (Ardream, Ronark Land, Ronark Land Base): düşman ulus isimleri her iki taraf için kırmızı
       const adRenk = Number(meta.nation) === Number(character.nation) ? AD_RENK.dost : AD_RENK.dusman;   // KO: kendi adın açık mavi, aynı ulus mavi, karşı ulus kırmızı
-      obj.userData.nameTag = nameSprite(`${meta.name}`, adRenk, { gm: GMS.has(Number(id)) }); obj.add(obj.userData.nameTag); state.rutbe?.isaretle(obj.userData.nameTag.userData.el, id);
+      obj.userData.nameTag = nameSprite(`${meta.name}`, adRenk, { gm: GMS.has(Number(id)) }); obj.add(obj.userData.nameTag); if (!meta.bot) state.rutbe?.isaretle(obj.userData.nameTag.userData.el, id);
       if (meta.klan) klanEtiketi(obj.userData.nameTag, meta.klan, !!meta.kl);
       if (meta.un) unvanEtiketi(obj.userData.nameTag, meta.un);
-      obj.userData.pel = kralPel(id, meta.nation, meta.pel || null); obj.userData.pelHam = meta.pel || null; if (obj.userData.chr && obj.userData.pel) pelerinUygula(BOOT.sb, obj.userData.chr, meta.race, obj.userData.pel).catch(() => {});
+      obj.userData.pel = meta.bot ? null : kralPel(id, meta.nation, meta.pel || null); obj.userData.pelHam = meta.bot ? null : (meta.pel || null); if (!meta.bot && obj.userData.chr && obj.userData.pel) pelerinUygula(BOOT.sb, obj.userData.chr, meta.race, obj.userData.pel).catch(() => {});
       obj.userData.bo = meta.bo || 100; obj.userData.don = meta.don || null;
       if (obj.userData.chr) fitName(obj, obj.userData.chr.group, obj.userData.nameTag);
       obj.visible = false; world.add(obj); remotes.set(id, { obj, target: null, meta });
