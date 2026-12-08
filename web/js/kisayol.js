@@ -6,11 +6,33 @@ import { loadYetenekler, yetenekVerisi, futbolYet, futbolAcik, pasifYet } from '
 import { iconHtml, hakli } from './esya.js';
 import { hasLayout, buildLayout } from './kui.js';
 
-export function initKisayol({ character, state, hud }) {
+export function initKisayol({ character, state, hud, sb }) {
   const KEY = 'ko-kisayol-yetenek-' + character.id, EK_KEY = 'ko-kisayol-ek-' + character.id;
   let atama = {}; try { atama = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+  let bulutHazir = false, bulutKayitTimer = null;
   const kilitli = () => !!document.querySelector('.ko-hotkey.kilitli');   // çubuğun altındaki kilit (btn_lock)
-  const kaydet = () => { try { localStorage.setItem(KEY, JSON.stringify(atama)); } catch {} };
+  const kaydet = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(atama)); } catch {}
+    if (!sb || !bulutHazir) return;
+    clearTimeout(bulutKayitTimer);
+    bulutKayitTimer = setTimeout(() => {
+      sb.from('character_hotkeys').upsert({ char_id: character.id, assignments: atama, updated_at: new Date().toISOString() }, { onConflict: 'char_id' })
+        .then(({ error }) => { if (error) console.warn('beceri çubuğu sunucu kaydı', error.message); });
+    }, 250);
+  };
+  const buluttanYukle = async () => {
+    if (!sb) { bulutHazir = true; return; }
+    const { data, error } = await sb.from('character_hotkeys').select('assignments').eq('char_id', character.id).maybeSingle();
+    if (error) { console.warn('beceri çubuğu sunucudan okunamadı', error.message); bulutHazir = true; return; }
+    if (data?.assignments && typeof data.assignments === 'object' && !Array.isArray(data.assignments)) {
+      atama = data.assignments;
+      try { localStorage.setItem(KEY, JSON.stringify(atama)); } catch {}
+    } else if (Object.keys(atama).length) {
+      const { error: saveError } = await sb.from('character_hotkeys').upsert({ char_id: character.id, assignments: atama }, { onConflict: 'char_id' });
+      if (saveError) console.warn('beceri çubuğu ilk sunucu kaydı', saveError.message);
+    }
+    bulutHazir = true;
+  };
   let sayfa = 1;
   const bekleme = new Map();   // yetenek → bitiş (ms)
   const slot = (i) => document.querySelector(`.slot[data-i="${i}"]`);
@@ -99,7 +121,7 @@ export function initKisayol({ character, state, hud }) {
   const esyaliSayfa = (pg) => Object.values(atama[pg] || {}).some((v) => String(v).startsWith('e:') || esyaliYet(v));
   setInterval(() => { if (esyaliSayfa(sayfa) || ekler.some((b) => esyaliSayfa(b.page))) ciz(); }, 1000);
   addEventListener('ko-esya-kullanildi', () => setTimeout(ciz, 50));
-  loadYetenekler().then(() => {
+  Promise.all([loadYetenekler(), buluttanYukle()]).then(() => {
     // önceden çubuğa konmuş pasif yetenekler (Valor, Absoluteness, Matchless…) kaldırılır
     const Y = yetenekVerisi()?.yetenekler; let d = false;
     for (const pg of Object.keys(atama)) for (const i of Object.keys(atama[pg] || {})) if (pasifYet(Y?.[atama[pg][i]])) { delete atama[pg][i]; d = true; }
