@@ -1,4 +1,5 @@
 // KO Web Client — v0: bölge yükleme, arazi, yürüme, kamera, mini harita
+import { tamEkranTik } from './tamekran-dugme.js';
 import { emoYaz } from './emoticon.js';
 import { kurOyunSaati, gmSaat, oyunSaatiDegisti, koSaat } from './oyun-saati.js';
 import './arkaplan.js';   // gizli sekmede oyun sürer (worker zamanlayıcı) — ilk yüklenmeli
@@ -1701,6 +1702,7 @@ function ustDugmeler() {
   if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) sv = sv.replace(/\d+\s*$/, '1');   // tek kanallı bölgeler
   { const m = /^(.*?)\s*-?\s*(\d+)\s*$/.exec(sv || ''); btns.push(['sunucu', m ? `${m[1].replace(/\s+/g, '').toUpperCase()} - ${m[2]}` : (sv || 'ARES - 1').toUpperCase()]); }
   btns.push(['bonus', 'PREMIUM']);
+  btns.push(['tamekran', 'FULLSCREEN']);   // herkes için tam ekran aç / kapat
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
     for (const [k, t] of btns) {
@@ -1736,6 +1738,7 @@ function ustDugmeler() {
       yaz(); d._saatT = setInterval(() => { if (!p.isConnected) clearInterval(d._saatT); else yaz(); }, 1000);
       p.addEventListener('click', (ev) => ev.stopPropagation()); d.append(p); return;
     }
+    if (k === 'tamekran') { tamEkranTik(); return; }
     if (k === 'genie') return state.genie?.ac();
     if (k === 'bonus') return void premiumPencereAc();
     const c = BOOT?.character;

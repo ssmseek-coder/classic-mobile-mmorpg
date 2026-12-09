@@ -14,9 +14,13 @@ function tamEkranIste() {
   return Promise.resolve();
 }
 
+let elle = false;   // tam ekrandan düğmeyle bilerek çıkıldı → otomatik dönüş zorlamaz
+// Düğmelerin ortak tıklaması (sağ üst düğme + oyun içi ARES / PREMIUM yanındaki FULLSCREEN düğmesi)
+export function tamEkranTik() { elle = tamEkranda(); return tamEkranDegis(); }
+
 export function tamEkranDugme() {
   if (document.getElementById('ko-tam-btn')) return;
-  let elle = false, kurulu = false, donme = 0;
+  let donme = 0;
 
   const b = document.createElement('button');
   b.id = 'ko-tam-btn'; b.type = 'button'; b.title = 'Fullscreen'; b.setAttribute('aria-label', 'Fullscreen');
@@ -31,20 +35,17 @@ export function tamEkranDugme() {
     b.style.display = gm && gm.getClientRects().length ? 'none' : 'grid';   // GM şeridi gerçekten görünüyorsa çift düğme olmasın
   };
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
-  b.addEventListener('click', (e) => { e.stopPropagation(); if (tamEkranda()) elle = true; else elle = false; tamEkranDegis(); setTimeout(durum, 150); });
+  b.addEventListener('click', (e) => { e.stopPropagation(); tamEkranTik(); setTimeout(durum, 150); });
 
-  // ilk dokunuşta tam ekrana dön (tarayıcılar tam ekranı yalnız kullanıcı dokunuşuyla açar)
-  const donusKur = () => {
-    if (kurulu || elle || pencereMi() || tamEkranda()) return;
-    kurulu = true;
-    const ac = () => {
-      for (const ev of ['pointerup', 'touchend', 'mouseup']) removeEventListener(ev, ac, true);
-      kurulu = false;
-      if (!elle && !pencereMi() && !tamEkranda()) tamEkranIste();
-      setTimeout(durum, 200);
-    };
-    for (const ev of ['pointerup', 'touchend', 'mouseup']) addEventListener(ev, ac, { capture: true, passive: true });
+  // ilk dokunuşta tam ekrana dön (tarayıcılar tam ekranı yalnız kullanıcı dokunuşuyla açar).
+  // Dinleyici açılışta BİR KEZ ve herkesten önce (window, capture) kurulur: oyunun kendi dokunuş işleyicileri olayı durdursa da çalışır.
+  const dokunus = () => {
+    if (elle || pencereMi() || tamEkranda() || document.visibilityState !== 'visible') return;
+    tamEkranIste();
+    setTimeout(durum, 200);
   };
+  for (const ev of ['touchend', 'pointerup', 'mouseup', 'click']) addEventListener(ev, dokunus, { capture: true, passive: true });
+  const donusKur = () => {};   // eski çağrılar: dinleyici zaten kalıcı
 
   const fsDegisti = () => {
     durum();
