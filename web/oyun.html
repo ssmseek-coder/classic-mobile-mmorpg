@@ -22,6 +22,8 @@
     var ust = klavyeAcik && vv ? vv.offsetTop : 0;
     root.style.setProperty('--asgard-vw', Math.round(genislik) + 'px');
     root.style.setProperty('--asgard-vh', Math.round(yukseklik) + 'px');
+    // 3D tuval klavye açılınca küçülmez (yeniden boyutlanınca çizim tamponu silinip üst taraf siyah kalıyordu): klavyenin altında kalan kısım zaten görünmez
+    root.style.setProperty('--asgard-sh', Math.round(window.innerHeight || yukseklik) + 'px');
     root.style.setProperty('--asgard-vleft', Math.round(sol) + 'px');
     root.style.setProperty('--asgard-vtop', Math.round(ust) + 'px');
     root.style.setProperty('--asgard-keyboard-inset', Math.round(klavyePayi) + 'px');

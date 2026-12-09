@@ -5882,7 +5882,7 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
 
 /* Dynamic viewport and responsive HUD for mobile browsers. */
 :root { --asgard-vh: 100dvh; }
-#sahne { height: var(--asgard-vh, 100dvh); }
+#sahne { height: var(--asgard-sh, var(--asgard-vh, 100dvh)); }
 html, body { min-height: 100%; overscroll-behavior: none; }
 @supports not (height: 100dvh) { #sahne { height: 100vh; } }
 @media (max-width: 760px) {
@@ -6377,3 +6377,10 @@ html.ko-dokunmatik #ko-tablet-serit { gap: 5px; opacity: .62; top: 44%; }
 html.ko-dokunmatik #ko-tablet-serit button { width: 34px; height: 34px; font-size: 12px; }
 html.ko-dokunmatik #ko-tablet-serit button svg, html.ko-dokunmatik #ko-tablet-serit button img { width: 18px; height: 18px; }
 html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
+
+/* dikey telefon: hedef çubuğu (Chaos Stone vb.) kum saati / parşömen simgelerinin altına inmesin; sohbet ve bilgi pencereleri birbirine binmesin */
+@media (orientation: portrait) {
+  html.ko-dokunmatik .ko-target { top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1) + 62px) !important; }
+  html.ko-dokunmatik .ko-chat-re { scale: calc(var(--ui) * var(--k-sohbet, 1) * .84); }
+  html.ko-dokunmatik .ko-info-re { scale: calc(var(--ui) * var(--k-bilgi, 1) * .84); }
+}
