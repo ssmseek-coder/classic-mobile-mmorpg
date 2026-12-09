@@ -85,7 +85,7 @@ export function initDunya({ sb, world, zone, state }) {
   // uzaktaki obje efektleri çizilmez (90 m; izleyici modunda kamerasına göre)
   setInterval(() => {
     const K = state.izleyici?.aktif ? state.izleyici.konum : state.player?.position; if (!K) return;
-    for (const o of objeler.values()) if (o.fx) { const uz = Math.hypot(o.r.x - K.x, o.r.z - K.z) > 90; for (const b of o.fx) if (b) b.gizli = uz; }
+    for (const o of objeler.values()) if (o.fx) { const uz = Math.hypot(o.r.x - K.x, o.r.z - K.z) > (window.__koDok ? 60 : 90); for (const b of o.fx) if (b) b.gizli = uz; }
   }, 500);
   async function ekle(r) {
     const o = { r, g: new THREE.Group(), api: null }; o.g.userData.dunyaId = r.id;

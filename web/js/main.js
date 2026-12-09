@@ -173,6 +173,9 @@ if (BOOT?.character) (() => {
 const renderer = new THREE.WebGLRenderer({ canvas: $('sahne'), antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'default' });
 // (7.11) pil ile çalışırken (şarj olmuyor): en çok 30 FPS ve çizim oranı en çok 1,5
 window.__koPil = false;
+// Dokunmatik telefon / tablet (dizüstü dokunmatik ekranlar hariç: ekran kısa kenarı 1100 CSS pikselin altı): çizim çözünürlüğü ve efekt mesafesi
+// bu cihazlarda kısılır (GPU yükü piksel sayısıyla orantılı: DPR 2 → 1,5 ≈ %44 daha az piksel). Geri almak: window.__koDok = false.
+try { window.__koDok = (navigator.maxTouchPoints > 0 || 'ontouchstart' in window) && Math.min(screen.width, screen.height) < 1100; } catch { window.__koDok = false; }
 try { navigator.getBattery?.().then((b) => { const f = () => { window.__koPil = !b.charging; }; f(); b.addEventListener('chargingchange', f); }).catch(() => {}); } catch {}
 if (!renderer.capabilities.isWebGL2) { status('This browser does not support WebGL2.'); throw new Error('WebGL2 yok'); }
 // Ekran kararması: GPU sürücüsü/bellek sıkışınca tarayıcı WebGL bağlamını düşürür (tuval siyah kalır, oyun donar gibi görünür).
@@ -199,7 +202,7 @@ if (!renderer.capabilities.isWebGL2) { status('This browser does not support Web
 const tuval = { pr: null, w: 0, h: 0, uygula: () => {} };
 {
   const R = renderer, sp = R.setPixelRatio.bind(R), ss = R.setSize.bind(R), gp = R.getPixelRatio.bind(R);
-  const tavan = (v) => (document.documentElement.classList.contains('ko-tablet') || window.__koPil ? Math.min(v, 1.5) : v);   // tablet: GPU belleği sıkışıp bağlam düşmesin
+  const tavan = (v) => (document.documentElement.classList.contains('ko-tablet') || window.__koPil || window.__koDok ? Math.min(v, 1.5) : v);   // tablet / telefon / pil: GPU belleği sıkışıp bağlam düşmesin, kare hızı yükselsin
   R.setPixelRatio = (v) => { tuval.pr = Number(v) || 1; };
   R.getPixelRatio = () => tuval.pr ?? gp();
   // DİKKAT: three'nin setPixelRatio'su içeride this.setSize(eski genişlik, eski yükseklik) çağırır — bu iç çağrı istenen boyutun
@@ -964,10 +967,13 @@ function uyarlaCozunurluk(f, now) {
   _prO.ort = _prO.ort * 0.6 + f * 0.4;
   if (now - _prO.son < 1500) return;
   // modeller bulanıklaşmasın: çözünürlük en çok %20 düşer (eskiden %45 → düşük FPS'te karakter / NPC dokuları belirgin şekilde bulanıklaşıyordu)
-  const tavan = window.__koPR || renderer.getPixelRatio(), taban = tavan > 1 ? Math.max(1, tavan * 0.8) : tavan, cur = renderer.getPixelRatio();
+  // dokunmatik cihazlar / pil: gerçekte uygulanan üst sınır 1,5'tir (tuval.uygula) — döngü de aynı sınırı bilmeli, yoksa 1,6-2 arası boşa döner
+  const sinir = document.documentElement.classList.contains('ko-tablet') || window.__koPil || window.__koDok ? 1.5 : Infinity;
+  const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(1, tavan * (window.__koDok ? 0.7 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
+  const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
   let yeni = cur;
-  if (_prO.ort < 30 && cur > taban + 0.01) yeni = Math.max(taban, cur - 0.05);
-  else if (_prO.ort > 50 && cur < tavan - 0.01) yeni = Math.min(tavan, cur + 0.05);
+  if (_prO.ort < dus && cur > taban + 0.01) yeni = Math.max(taban, cur - 0.05);
+  else if (_prO.ort > cik && cur < tavan - 0.01) yeni = Math.min(tavan, cur + 0.05);
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {
@@ -1335,8 +1341,9 @@ $('mini-dot').addEventListener('click', (e) => {
               }
               if (msKapilar) import('./ms-kure.js').then(({ msKureler }) => msKureler({ scene, state, kapilar: msKapilar })).catch((e) => console.warn('ms küre', e));
               // uzaktakiler çizilmez (90 m; süs ışıkları / huzmeler / değirmen / şelale 220 m)
-              setInterval(() => { const pp = player.position, kap = window.koSecenek?.yerelFx === false; for (const [b, p, m] of liste) b.gizli = kap || Math.hypot(p.x - pp.x, p.z - pp.z) > m; }, 400);   // Use Zone Effect
-              for (const [b, p, m] of liste) b.gizli = Math.hypot(p.x - player.position.x, p.z - player.position.z) > m;
+              // dokunmatik cihazda mesafeler %35 kısa (kamera sisin içinde: 60 m ötesi zaten güçlükle seçilir)
+              setInterval(() => { const pp = player.position, kap = window.koSecenek?.yerelFx === false, k = window.__koDok ? 0.65 : 1; for (const [b, p, m] of liste) b.gizli = kap || Math.hypot(p.x - pp.x, p.z - pp.z) > m * k; }, 400);   // Use Zone Effect
+              for (const [b, p, m] of liste) b.gizli = Math.hypot(p.x - player.position.x, p.z - player.position.z) > m * (window.__koDok ? 0.65 : 1);
             }
           } catch (e) { console.warn('bölge efektleri', e); }
           // KO düşen yapraklar (deadsoft obj_dunfx_gl03.fxb: 30920leaf a–f, 10–15 m yükseklikten süzülür) — Moradon ağaçlarının üstünde
@@ -1352,7 +1359,7 @@ $('mini-dot').addEventListener('click', (e) => {
               const p = new THREE.Vector3(x, state.heightAt?.(x, z) ?? y, z); const b = state.fx.play(fx, { pos: p, loop: true, scale: sc || 1 }); if (!b) continue;
               b.gizli = true; yl.push([b, p]);
             }
-            const yk = () => { const pp = player.position, ac = FX.yaprak !== false && window.koSecenek?.yerelFx !== false; for (const [b, p] of yl) b.gizli = !ac || Math.hypot(p.x - pp.x, p.z - pp.z) > 45; };
+            const yk = () => { const pp = player.position, ac = FX.yaprak !== false && window.koSecenek?.yerelFx !== false; for (const [b, p] of yl) b.gizli = !ac || Math.hypot(p.x - pp.x, p.z - pp.z) > (window.__koDok ? 34 : 45); };
             yk(); setInterval(yk, 500);
           } catch (e) { console.warn('yapraklar', e); }
         }).catch((e) => console.warn('efektler', e)));
