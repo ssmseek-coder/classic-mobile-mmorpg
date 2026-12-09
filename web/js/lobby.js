@@ -447,6 +447,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       const id = g.input('Edit_ID', { type: 'text', placeholder: 'ID', maxLength: 32 });   // KO: ID = kullanıcı adı (profiles.account)
       const pw = g.input('Edit_PW', { type: 'password' });
       const go = async () => {
+        otoTamEkran();   // dokunuş anında tam ekran (await'ten önce)
         if (!id.value.trim() || !pw.value) return message({ title: 'Login', text: 'ID and password are required.' });
         const wait = message({ title: 'Login', text: 'Connecting…', bekle: true });
         // KO gibi kullanıcı adıyla giriş: sunucu (giris_eposta) şifre doğruysa hesabın e-postasını verir, oturum onunla açılır.
@@ -748,6 +749,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       // tekrar tekrar yeniliyordu → istek sürerken ve sunucuya girildikten sonra yeni tıklamalar yok sayılır
       let baglaniyor = false;
       const connect = async () => {
+        otoTamEkran();   // dokunuş anında tam ekran (await'ten önce)
         if (baglaniyor) return;
         baglaniyor = true;
         let girdi = false;
