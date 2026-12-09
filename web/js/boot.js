@@ -1,6 +1,8 @@
 // oyun.html: KO giriş ekranı (oturum yoksa) → duyuru → sunucu seçimi → karakter seçimi/oluşturma (lobby.js) → main.js dünyayı yükler
 import './tarayici-kilidi.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { tamEkranDugme } from './tamekran-dugme.js';
+tamEkranDugme();   // herkes için sabit tam ekran düğmesi
 
 window.KO_BOOT = (async () => {
   // (4.11) realtime: kalp atışı Web Worker'da (sekme arka plandayken tarayıcı zamanlayıcıları kısınca bağlantı düşmesin), 15 sn aralık,
