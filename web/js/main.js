@@ -1847,6 +1847,7 @@ async function startMultiplayer({ sb, character }) {
     onLeave: (state.uzakAyril = (id, bilgi = {}) => { const r = remotes.get(id); state.yardimci?.kaldir(String(id)); if (r) { r.obj.userData.chr?._gmPeri?.dispose?.(); r.obj.userData.gmFx?.stop(); genieUzak(r.obj, false); for (const g of Object.values(r.obj.userData.chr?._glow || {})) for (const b of g.b) b.dispose(); for (const b of r.obj.userData.chr?._pathos || []) b.dispose(); r.obj.userData.chr?._pathos?.splice(0); r.obj.userData.chr?._fxKanat?.(); for (const b of r.obj.userData.chr?._peri?.fx || []) b?.dispose?.(); r.obj.userData.chr?._bilezik?.dispose(); r.obj.userData.chr?._kollukFx?.dispose?.(); state.pet?.uzak(id, null); world.remove(r.obj); remotes.delete(id); if (bilgi.sebep === 'pvp_dc') addLine(null, `${r.meta.name} was disconnected from the game due to a lost connection.`); } }),   // (2.11) sohbette "has left." yazılmaz,
     onPos: (state.uzakKonum = (id, p) => {
       const r = remotes.get(id); if (!r) return;
+      if (r.meta?.bot && state.heightAt) { const hy = state.heightAt(p.x, p.z); if (Number.isFinite(hy)) p = { ...p, y: hy }; }   // sunucu botu zemin yüksekliği bilmez: y istemcideki araziden
       const now = performance.now();
       if (p.s && r.lastSeq && p.s <= r.lastSeq && r.lastSeq - p.s < 5000) return;   // geç gelen eski paket (çok geride kalan numara = yeniden giriş / eski sürüm: kabul)
       r.lastSeq = p.s || 0;

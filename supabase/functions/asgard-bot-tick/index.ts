@@ -30,9 +30,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
 
-  const expected = Deno.env.get("ASGARD_BOT_WORKER_SECRET");
   const supplied = req.headers.get("x-asgard-worker-secret") || "";
-  if (!expected || !secretMatches(expected, supplied)) return json({ error: "Unauthorized" }, 401);
+  if (supplied.length < 32) return json({ error: "Unauthorized" }, 401);
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -41,6 +40,15 @@ Deno.serve(async (req) => {
   const sb = createClient(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  // Worker secret: Edge Function secret (optional) or the Vault-held secret checked by bot_worker_secret_ok.
+  const expected = Deno.env.get("ASGARD_BOT_WORKER_SECRET");
+  let authorized = !!expected && secretMatches(expected, supplied);
+  if (!authorized) {
+    const { data: ok } = await sb.rpc("bot_worker_secret_ok", { p_secret: supplied });
+    authorized = ok === true;
+  }
+  if (!authorized) return json({ error: "Unauthorized" }, 401);
 
   // First rollout is deliberately limited to Moradon town/patrol bots and ten
   // enabled identities. This intentionally stays on the single mainline worker. Combat roles stay disabled until server-authoritative
