@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="ASGARD">
 <link rel="apple-touch-icon" href="asgard-icon.svg">
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z' fill='%23d2ba5b'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z' fill='%23c8963a'/%3E%3C/svg%3E">
 <link rel="preload" href="k2d/banner/sahne.webp" as="image">
 <link rel="preconnect" href="https://vjduauwcxpnlxztvjdin.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://vjduauwcxpnlxztvjdin.supabase.co">
@@ -22,46 +22,72 @@
 </head>
 <body>
 <div id="sayfa">
+
   <!-- ÜST: giriş hücresi + başlık -->
   <div id="ust">
     <aside id="giris-hucre">
-      <a class="logo-link" href="#anasayfa" aria-label="ASGARD — Ana sayfa"><span class="logo-kap"><span class="asgard-wordmark">ASGARD</span><span class="logo-parilti" aria-hidden="true"></span><span class="logo-tas" aria-hidden="true"></span></span><span class="logo-kivilcim" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></a>
-      <!-- misafir -->
+      <!-- Logo -->
+      <a class="logo-link" href="#anasayfa" aria-label="ASGARD — Ana sayfa">
+        <span class="logo-kap">
+          <span class="asgard-wordmark">ASGARD</span>
+          <span class="logo-parilti" aria-hidden="true"></span>
+          <span class="logo-tas" aria-hidden="true"></span>
+        </span>
+        <span class="logo-kivilcim" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+      </a>
+
+      <!-- Misafir: giriş formu -->
       <form id="f-giris-kisa" data-only="misafir" autocomplete="on">
         <div class="giris-satir">
-          <img src="k2d/kullanici.webp" width="55" height="15" alt="E-posta">
-          <input name="email" type="text" required autocomplete="username" aria-label="ID ya da e-posta" placeholder="ID / e-posta">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#c8963a;flex-shrink:0"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input name="email" type="text" required autocomplete="username"
+            aria-label="ID ya da e-posta" placeholder="ID / e-posta">
         </div>
         <div class="giris-satir">
-          <img src="k2d/sifre.webp" width="55" height="15" alt="Şifre">
-          <input name="password" type="password" required minlength="6" autocomplete="current-password" aria-label="Şifre" placeholder="şifre">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#c8963a;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input name="password" type="password" required minlength="6"
+            autocomplete="current-password" aria-label="Şifre" placeholder="şifre">
         </div>
-        <button class="btn-giris" aria-label="Giriş"></button>
+        <button class="btn-giris" type="submit" aria-label="Giriş yap"></button>
         <div class="giris-alt">
           <a class="btn-kayit" href="#kayit" aria-label="Kayıt ol"></a>
           <a class="btn-sifre" href="#sifre" aria-label="Şifremi unuttum"></a>
         </div>
       </form>
-      <!-- üye -->
+
+      <!-- Üye: oyuna gir -->
       <div class="uye-kutu" data-only="uye" hidden>
         <p>Hoş geldin, <b id="hesap-adi"></b></p>
         <a class="oyna-kucuk" href="launcher.html">▶ OYUNA GİR</a>
-        <p class="uye-linkler"><a href="#hesap">Hesabım</a> · <a href="#sifre-degis">Şifre</a> · <a href="#" id="cikis">Çıkış</a></p>
+        <p class="uye-linkler">
+          <a href="#hesap">Hesabım</a> · <a href="#sifre-degis">Şifre</a> · <a href="#" id="cikis">Çıkış</a>
+        </p>
       </div>
     </aside>
+
+    <!-- Banner -->
     <div id="baslik">
       <a class="bn" href="#anasayfa" aria-label="ASGARD — Ana sayfa">
         <div class="bn-sahne"></div>
-        <div class="bn-bulut b0"></div><div class="bn-bulut b1"></div><div class="bn-bulut b2"></div>
-        <div class="bn-isik bn-altin"></div><div class="bn-isik bn-mavi"></div>
-        <canvas class="bn-fx" aria-hidden="true"></canvas><div class="bn-golge"></div>
+        <div class="bn-bulut b0"></div>
+        <div class="bn-bulut b1"></div>
+        <div class="bn-bulut b2"></div>
+        <div class="bn-isik bn-altin"></div>
+        <div class="bn-isik bn-mavi"></div>
+        <canvas class="bn-fx" aria-hidden="true"></canvas>
+        <div class="bn-golge"></div>
       </a>
-      <img class="serit" src="k2d/serit.webp" width="726" height="49" alt="">
+      <!-- OYUNA GİR butonu (banner üstünde, üye için görünür) -->
+      <a class="oyna-ust" href="launcher.html" data-only="uye" hidden>▶ OYUNA GİR</a>
     </div>
   </div>
 
+  <!-- GÖVDE: sol kenar + içerik -->
   <div id="govde">
-    <!-- SOL SÜTUN -->
+
+    <!-- Sol kenar çubuğu -->
     <aside id="sol">
       <section class="nav-kutu">
         <h2 class="nav1">MENÜ</h2>
@@ -106,17 +132,21 @@
       </section>
     </aside>
 
-    <!-- İÇERİK -->
+    <!-- İçerik alanı -->
     <main id="orta" tabindex="-1">
       <div id="flash" class="flash" hidden></div>
       <div id="icerik"></div>
     </main>
-  </div>
+
+  </div><!-- /govde -->
 
   <footer id="alt">
     <div class="alt-ust"></div>
-    <div class="alt-alt"><p class="alt-imza"><b>ASGARD</b> Web Edition <span>v1.0.0</span> <i>Original</i></p></div>
+    <div class="alt-alt">
+      <p class="alt-imza"><b>ASGARD</b> Web Edition <span>v1.0.0</span> <i>Original</i></p>
+    </div>
   </footer>
-</div>
+
+</div><!-- /sayfa -->
 </body>
 </html>
