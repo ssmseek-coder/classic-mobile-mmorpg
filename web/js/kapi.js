@@ -47,8 +47,8 @@ const TUM_HEDEFLER = [
   // henüz ulaşıma kapalı: listede kırmızı görünür, ışınlanılamaz
   { id: 'ronark', ad: 'Ronark Land', seviye: 'Lv 60  ~  Lv 83', ucret: 0, resim: warpResim('Ronark Land'), kapali: true,
     aciklama: 'Ronark Land is currently closed.' },
-  { id: 'ronarkbase', ad: 'Ronark Land Base', seviye: 'Lv 35  ~  Lv 83', ucret: 0, resim: warpResim('Ronark Land Base'), kapali: true,
-    aciklama: 'Ronark Land Base is currently closed.' },
+  { id: 'ronarkbase', ad: 'Ronark Land Base', seviye: 'Lv 50  ~  Lv 80', ucret: 17000, resim: warpResim('Ronark Land Base'),
+    aciklama: 'You will be transported to Ronark Land Base. Only level 50-80 players will be allowed entry. Transport fee is 17,000 Noahs.' },
 ];
 let HEDEFLER = TUM_HEDEFLER;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
