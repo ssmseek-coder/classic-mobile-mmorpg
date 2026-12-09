@@ -6393,4 +6393,3 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
 #ko-tam-btn:hover, #ko-tam-btn:active { opacity: 1; border-color: #e2b85a; color: #fff; }
 #ko-tam-btn.acik { background: rgba(184,145,63,.9); border-color: #f1d07c; color: #1b1307; }
 #ko-tam-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-body:has(#ko-gm-ust) #ko-tam-btn, #ko-gm-ust ~ #ko-tam-btn { display: none; }
