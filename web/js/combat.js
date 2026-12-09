@@ -1114,7 +1114,7 @@ export async function startCombat(ctx) {
     if (performance.now() - (state.okWIstek || 0) < 700) { state.okWIstek = 0; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); }
   };
   let okSiraNo = 0;
-  let skillBusy = false, yaklasYetenek = null, minorYolda = 0, minorTahmin = 0, minorFxSon = 0;
+  let skillRtt = 0, skillBusy = false, yaklasYetenek = null, minorYolda = 0, minorTahmin = 0, minorFxSon = 0;
   // (31.10) alan yeteneği düşman oyunculara: yarıçaptaki rakipler (arena bölmesi / savaş bölgesi) sunucu pvp_alan ile vurulur
   async function alanPvp(s, alanP) {
     const R = Math.max(1, Number(s.alan) || 5) + 1;
@@ -1663,14 +1663,14 @@ export async function startCombat(ctx) {
     // KO büyücü: büyü döküm süresi boyunca karakter kıpırdamaz; büyü döküm bitince çıkar (sunucuya o an gider).
     // Döküm sürerken yeniden hareket komutu (sahneye tık, yeni WASD / ok tuşu, joystick'e yeniden basma) büyüyü iptal eder:
     // kol animasyonu ve döküm topu kesilir, sunucuya istek gitmez, karakter hemen yürür.
+    // Erken gönderim: istek döküm bitmeden ~1 RTT önce çıkar; yanıt animasyon bitince hazır olur (iptal penceresi bu kadar kısalır).
+    let lead = 0;
     if (buyucu && !sonraEtki) {
-      const iptal = await dokumBekle(performance.now() + dokumMs);
-      dokumFx?.dispose?.();
-      if (iptal || S.dead) { skillBusy = false; mpGeri(); reddet(); if (!S.dead) hud.info?.(`Casting failed`, 'ben'); return false; }
+      lead = Math.max(0, Math.min(skillRtt * 0.9, 200, dokumMs * 0.5));
+      const iptal = await dokumBekle(performance.now() + dokumMs - lead);
+      if (iptal || S.dead) { dokumFx?.dispose?.(); skillBusy = false; mpGeri(); reddet(); if (!S.dead) hud.info?.(`Casting failed`, 'ben'); return false; }
     }
-    // KO: büyünün uçan efekti (Fire ball, Fire spear, burst'ler…) döküm biter bitmez elden çıkar — sunucu yanıtı beklenmez; hasar efekt varınca
     let ucus = null;
-    if (buyucu && fxFly && (n || alanP)) ucus = ucur(fxFly, n ? () => _ucH.set(n.pos.x, n.pos.y + ortaY(n), n.pos.z) : () => _ucH.set(alanP.x, (state.heightAt?.(alanP.x, alanP.z) ?? player.position.y) + 0.3, alanP.z), n, koOlcek);
     const blinkP = s.tip1 === 8 && Number(s.id) % 1000 === 774 ? blinkHedef() : null;   // Blink: baktığı yöne en fazla 20 m
     // (3.11) Summon Friend (x004 büyücü, warptype 12): hedef seçili parti üyesi (karakter id)
     const cagirMi = s.tip1 === 8 && Number(s.id) % 1000 === 4 && [9, 10].includes(Math.floor(Number(s.id) / 1000) % 100);
@@ -1689,7 +1689,14 @@ export async function startCombat(ctx) {
     const dostSec = dostYet ? Number(state.seciliOyuncu?.id) || 0 : 0;
     const dostId = dostSec && dostSec !== Number(me.id) ? dostSec : null;
     const dostPos = dostId ? state.arena?.oyuncu?.(dostId)?.obj?.position : null;
-    try { res = await sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null }); }
+    const _t0 = performance.now();
+    const resP = sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null });
+    resP.then(() => {}, () => {});
+    if (lead > 0) await new Promise((r) => setTimeout(r, lead));
+    dokumFx?.dispose?.();
+    // KO: büyünün uçan efekti (Fire ball, Fire spear, burst'ler…) döküm biter bitmez elden çıkar — sunucu yanıtı beklenmez; hasar efekt varınca
+    if (buyucu && fxFly && (n || alanP)) ucus = ucur(fxFly, n ? () => _ucH.set(n.pos.x, n.pos.y + ortaY(n), n.pos.z) : () => _ucH.set(alanP.x, (state.heightAt?.(alanP.x, alanP.z) ?? player.position.y) + 0.3, alanP.z), n, koOlcek);
+    try { res = await resP; const dt = performance.now() - _t0; skillRtt = skillRtt ? skillRtt * 0.7 + dt * 0.3 : dt; }
     catch (e) { ucus?.iptal(); throw e; }
     finally { skillBusy = false; }
     if (res.error) { ucus?.iptal(); mpGeri(); reddet(); hud.notice(res.error.message, 'hata'); return false; }
