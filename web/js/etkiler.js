@@ -70,7 +70,7 @@ export function initEtkiler({ sb, character, hud, state }) {
     if (ipucuK) ipucuYaz();
     // konum: can/mana/EXP çerçevesinin altı, sol köşeden
     const hp = document.querySelector('.ko-hp');
-    if (konum) { kutu.style.left = Math.min(konum.x, innerWidth - 40) + 'px'; kutu.style.top = Math.min(konum.y, innerHeight - 40) + 'px'; }
+    if (konum) { const kz = parseFloat(getComputedStyle(document.getElementById('kohud') || document.body).zoom) || 1; kutu.style.left = Math.max(0, Math.min(konum.x, innerWidth / kz - kutu.offsetWidth - 4)) + 'px'; kutu.style.top = Math.max(0, Math.min(konum.y, innerHeight / kz - kutu.offsetHeight - 4)) + 'px'; }
     else if (hp && !hp.hidden) { const r = hp.getBoundingClientRect(); kutu.style.left = Math.round(r.left + 6) + 'px'; kutu.style.top = Math.round(r.bottom + 4) + 'px'; }
     kutu.hidden = !liste.length;
   }

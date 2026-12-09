@@ -6371,3 +6371,9 @@ html.ko-dokunmatik .ko-genie-sub:not(.gn-tasindi) { left: auto !important; right
   html.ko-dokunmatik .ko-hp { left: calc(env(safe-area-inset-left, 0px) * var(--ko-hud-zoom-inverse, 1)) !important; }
   html.ko-dokunmatik #ko-tablet-serit { right: max(8px, calc(env(safe-area-inset-right) + 4px)); }
 }
+
+/* dokunmatik: yan düğmeler küçük ve yarı saydam (Genie paneli, FPS kutusu ve beceri çubuğunun üstüne binmesin) */
+html.ko-dokunmatik #ko-tablet-serit { gap: 5px; opacity: .62; top: 44%; }
+html.ko-dokunmatik #ko-tablet-serit button { width: 34px; height: 34px; font-size: 12px; }
+html.ko-dokunmatik #ko-tablet-serit button svg, html.ko-dokunmatik #ko-tablet-serit button img { width: 18px; height: 18px; }
+html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
