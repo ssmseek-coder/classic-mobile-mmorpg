@@ -239,7 +239,10 @@ function oyunSaati() {
 }
 scene.background = new THREE.Color().setHex(0x184a70, THREE.SRGBColorSpace);
 scene.fog = new THREE.Fog(fogColor, FOG_NEAR, FOG_FAR);
-const camera = new THREE.PerspectiveCamera(55, 1, 0.5, WORLD_DIST + 64);
+// Telefon (küçük ekran dokunmatik): daha geniş FOV → sahne daha fazlasını gösterir
+// Tablet ve masaüstü: 55° standart KO görüş açısı korunur
+const _telefon = navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 500;
+const camera = new THREE.PerspectiveCamera(_telefon ? 72 : 55, 1, 0.5, WORLD_DIST + 64);
 // KO/Direct3D sol-el koordinat sistemi kullanır; WebGL sağ-el. Tüm dünya z ekseninde aynalanır,
 // böylece oyun mantığı orijinal KO koordinatlarıyla (x, y, z) çalışır ve görüntü ayna olmaz.
 const world = new THREE.Group(); world.scale.z = -1; scene.add(world);
@@ -461,7 +464,7 @@ function yurIsaretGuncelle() {
 const state = {
   heightAt: () => 0, world: 1024, terrain: null,
   yaw: 0,                 // oyuncunun baktığı yön
-  camYaw: Math.PI, camPitch: 0.4, camDist: (() => { try { const v = Number(localStorage.getItem('asgard-camera-distance')); return Number.isFinite(v) && v >= 5 ? Math.min(24, v) : 16; } catch { return 16; } })(),   // varsayılan bakış daha geriden; zoom tercihi cihazda saklanır
+  camYaw: Math.PI, camPitch: 0.4, camDist: (() => { try { const v = Number(localStorage.getItem('asgard-camera-distance')); return Number.isFinite(v) && v >= 5 ? Math.min(24, v) : (_telefon ? 19 : 16); } catch { return _telefon ? 19 : 16; } })(),   // varsayılan bakış; telefonda biraz daha geriden; zoom tercihi cihazda saklanır
   target: null, speed: 5.25, run: true,   // KO'dan %30 yavaş (istek)
   keys: new Set(),
 };
