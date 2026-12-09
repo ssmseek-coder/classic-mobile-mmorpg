@@ -167,6 +167,8 @@ export function initEtkiler({ sb, character, hud, state }) {
       const s = yetenekVerisi()?.yetenekler?.[v.skill];
       let esyaIt = null; if (v.esya) { const { data: it } = await sb.from('items').select('*').eq('num', v.esya).maybeSingle(); if (it) esyaIt = fromDb(it); }
       const npcAc = k === 'npc_savunma' ? `Defense +${v.ac}` : k === 'npc_can' ? `Max HP +${v.maxhp}` : k === 'npc_saldiri' ? 'Attack power +10%' : null;
+      // hız parşömeni (Speed-Up Potion vb.): yürüme hızı istemcide tutulur, girişte kalan süreyle geri yüklenir
+      if (Number(v?.speed) > 0 && Number(v.speed) !== 100 && state) state.buffHiz = { k: Number(v.speed) / 100, until: performance.now() + (Number(v.until) - now) * 1000, id: v.skill ?? null };
       ekle({ id: v.skill, esyaIt, ad: (k.startsWith('npc_') && v.ad) || s?.ad || v.ad || esyaIt?.strName || 'Etki', tip: v.debuff ? 'debuff' : 'buff', anahtar: 'buff:' + k, bitis: Number(v.until) * 1000, aciklama: npcAc });
     }
   })().catch(() => {});
