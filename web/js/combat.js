@@ -656,6 +656,7 @@ export async function startCombat(ctx) {
       if (data.killed) {
         n.dead_until = data.respawn_at; n.hp = 0;
         if (Number(data.gained) > 0) hud.info(`Earned ${data.gained} Experience Points`, 'exp');
+        if (Number(data.np_kazanc) > 0) { hud.info?.(`Earned ${data.np_kazanc} National Points`, 'np-kazanc'); state.inv?.stats?.(); }   // Atross/Riote gibi özel moblar NP verir
         if (!(n.olumYer && performance.now() - n.olumYer.t < 3000)) n.olumYer = { x: n.pos.x, z: n.pos.z, t: performance.now() };
         if (data.box) { state.loot?.drop(data, { x: n.olumYer.x, z: n.olumYer.z, name: n.t.name, mob: n.id }); n.kutu = data.box; }
         n.aggro = false;

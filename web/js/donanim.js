@@ -846,7 +846,9 @@ export async function applyGear(api, race, codes, force = false) {
       const pj = p.info.joint;
       // sol ele ait eşya (yay → sol dirsek 5, kalkan → sol el 7) sağ yuvaya takılırsa sağ kolun aynı eklemine (GM çift yay: iki yay da görünür)
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
-      const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot !== 6 && SOL_TERS.has(name) ? aynaM(p.info.m) : p.info.m;
+      // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
+      // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
+      const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) || slot === 8 ? aynaM(p.info.m) : p.info.m;
       api.setPlug(key, p.obj, j, pm);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pm, name);
     }).catch(() => {}));

@@ -957,7 +957,7 @@ const hudSon = { k: '', m: '' };
 // uyarlamalı çözünürlük: FPS çok düşerse (< 30) çizim çözünürlüğü kademeli azalır (seçilen kalitenin en az %80'i, ama ekran çözünürlüğünün altına asla — (6.11) bulanıklık), FPS toparlanınca (> 50) geri yükselir
 const _prO = { ort: 60, son: 0 };
 function uyarlaCozunurluk(f, now) {
-  if (document.hidden || window.__koPrSabit || true) return;   // (7.11) kapalı: FPS düşünce (ilk girişte yükleme sırasında) çözünürlüğü düşürüp görüntüyü bulanıklaştırıyordu; çizim her zaman ekranın kendi çözünürlüğünde
+  if (document.hidden || window.__koPrSabit) return;   // uyarlamalı çözünürlük: FPS < 30 iken kademeli azalır (en az %80), FPS > 50 iken geri yükselir
   _prO.ort = _prO.ort * 0.6 + f * 0.4;
   if (now - _prO.son < 1500) return;
   // modeller bulanıklaşmasın: çözünürlük en çok %20 düşer (eskiden %45 → düşük FPS'te karakter / NPC dokuları belirgin şekilde bulanıklaşıyordu)

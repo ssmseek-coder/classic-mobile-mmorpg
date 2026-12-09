@@ -295,13 +295,17 @@ function kumandaKur(state) {
   handle.addEventListener('pointerup', dragEnd); handle.addEventListener('pointercancel', dragEnd); handle.addEventListener('lostpointercapture', dragEnd);
   lockYaz();
   const R = () => (joy.offsetWidth || 150) * 0.38;
-  const birak = () => { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
+  // iOS Safari bazen pointercancel/lostpointercapture göndermez; 2 sn hareketsiz kalırsa joystick kendi kendine bırakılır
+  let _joyGuvenT = null;
+  const joyGuvenReset = () => { clearTimeout(_joyGuvenT); _joyGuvenT = setTimeout(() => { if (state.joy) { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); } }, 2000); };
+  const birak = () => { clearTimeout(_joyGuvenT); _joyGuvenT = null; state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
   joyApi = {
     bas(x, y) { state.joyBasT = performance.now(); mx = x; my = y; joy.style.left = x + 'px'; joy.style.top = y + 'px'; top.style.transform = ''; joy.classList.add('aktif'); },
     it(x, y) {
       const dx = x - mx, dy = y - my, r = R(), L = Math.hypot(dx, dy), k = L > r ? r / L : 1;
       top.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
       state.joy = L < r * 0.18 ? null : { x: dx * k / r, y: -dy * k / r };
+      joyGuvenReset();   // iOS: parmak hareketi varken sayacı yenile; hareket dursa 2 sn sonra otomatik bırak
     },
     birak,
   };
