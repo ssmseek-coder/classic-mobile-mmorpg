@@ -606,6 +606,8 @@ function applyKO() {
     layout();
     addEventListener('resize', mobilPencereleriYenile, { passive: true });
     window.visualViewport?.addEventListener('resize', mobilPencereleriYenile, { passive: true });
+    // iOS: döndürmeden sonra env(safe-area-inset-*) değerleri resize'dan biraz geç oturur → görev çubuğu çentik payı için ikinci yerleşim
+    addEventListener('orientationchange', () => { setTimeout(mobilPencereleriYenile, 350); setTimeout(mobilPencereleriYenile, 900); }, { passive: true });
     if (lastStats) hud.stats(lastStats);
     hud.target(lastTarget);
   })().catch((e) => { console.warn('KO arayüzü yüklenemedi, sade arayüz kullanılıyor:', e); KO = null; });
@@ -842,13 +844,23 @@ function stretchX(el, w) {
   el.style.backgroundPosition = `${parseFloat(bp[0]) * f}px ${bp[1] || '0px'}`;
 }
 const TB = { menuR: 206, rightW: 303, stripL: 56, side: 168, pL: 48, pR: 51 };
+// Çentik / yuvarlak köşe payı (CSS env(safe-area-inset-*), fiziksel px): yatay iPhone'da sol-sağ ~50–60 px. Dikeyde ve masaüstünde 0.
+let _gpSonda = null;
+function guvenliKenar() {
+  try {
+    if (!_gpSonda) { _gpSonda = document.createElement('div'); _gpSonda.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)'; document.body.append(_gpSonda); }
+    const cs = getComputedStyle(_gpSonda); return [parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0];
+  } catch { return [0, 0]; }
+}
 function layout() {
   if (!KO) return;
   // arayüz ölçeği (#kohud zoom: ayarlardaki %50–150 ya da dar ekranda CSS) hesaba katılır → sağ alt düğmeler her ölçekte ekranın sağ kenarında
   const kh = document.getElementById('kohud'), hz = (kh && parseFloat(getComputedStyle(kh).zoom)) || 1;
-  const W = innerWidth / (uiScale() * hz), tb = KO.task;
+  // yatay ekranda görev çubuğu (menü şeridi) çentiğin / köşenin altında kalmasın: çubuk güvenli alanın içine yerleşir, zemin tahtası tam genişlikte kalır
+  const [gl, gr] = guvenliKenar(), u = uiScale() * hz;
+  const W = Math.max(1, innerWidth - gl - gr) / u, tb = KO.task;
   tb.show('base_state01', true); tb.show('base_state00', false);
-  tb.el.style.left = '0px';
+  tb.el.style.left = (gl / hz) + 'px';
   const mv = (id, dx) => { const e = tb.get(id); if (e) e.style.transform = `translateX(${dx}px)`; };
   mv('base_menu', 1);                                       // [-1..206] → [0..207]
   const rightX = Math.max(TB.menuR + 1 + 2 * TB.side + 40, W - TB.rightW);
@@ -871,7 +883,7 @@ function layout() {
     const tx = tb.all('str_exp').find((e) => e.parentElement === tb.el);
     if (tx) { tx.style.left = (L0 + TB.pL) + 'px'; tx.style.width = pw + 'px'; tx.style.top = '83px'; tx.style.height = '16px'; tx.style.justifyContent = 'center'; tx.style.alignItems = 'center'; tx.classList.add('ko-exp-yazi'); }
   }
-  const bb = tb.get('img_backboard'); if (bb) { bb.style.left = '0px'; bb.style.width = W + 'px'; }
+  const bb = tb.get('img_backboard'); if (bb) { bb.style.left = (-gl / u) + 'px'; bb.style.width = (innerWidth / u) + 'px'; }   // zemin ekranın iki kenarına kadar
   // kısayol çubuğu: sohbetin sağı ile işlem bilgilerinin solu arasının ortası
   const cr = KO.chat?.el.getBoundingClientRect(), ir = KO.info?.el.getBoundingClientRect();
   if (cr && ir && cr.width && ir.width) document.documentElement.style.setProperty('--hk-cx', ((cr.right + ir.left) / 2) + 'px');

@@ -6358,3 +6358,16 @@ html.ko-dokunmatik .ko-target { top: calc(env(safe-area-inset-top, 0px) * var(--
   html.ko-dokunmatik .ko-chat,
   html.ko-dokunmatik .ko-info { bottom: calc((38px * var(--ui) + var(--asgard-alt-pay)) * var(--ko-hud-zoom-inverse, 1)) !important; }
 }
+
+/* ───── ASGARD dokunmatik HUD dengesi (oyuncu isteği): orta dikey HP/MP çubuğu kalktı, aşırı büyük parçalar küçüldü, yatayda çentik payı */
+html.ko-dokunmatik .ko-hud-cubuk { display: none !important; }   /* karakterin yanındaki dikey can/mana çubuğu (Sub HP Bar): ana HP/MP zaten sol üstte */
+html.ko-dokunmatik #ko-tablet-serit { gap: 7px; }
+html.ko-dokunmatik #ko-tablet-serit button { width: 42px; height: 42px; font-size: 14px; border-width: 1.5px; }
+html.ko-dokunmatik #ust-dugmeler { transform: scale(.8); transform-origin: 100% 0; right: max(3px, env(safe-area-inset-right)); }   /* ARES - 1 / PREMIUM şeritleri */
+/* Knight Genie şeridi: sürüklenmediyse sağ kenara yaslı ve küçük (ekran dışına taşıp sağdaki yuvalar kesilmesin) */
+html.ko-dokunmatik .ko-genie-sub:not(.gn-tasindi) { left: auto !important; right: max(0px, env(safe-area-inset-right)) !important; transform: scale(.72); transform-origin: 100% 0; }
+@media (orientation: landscape) {
+  /* karakter çerçevesi (sol üst) çentiğin altında kalmasın */
+  html.ko-dokunmatik .ko-hp { left: calc(env(safe-area-inset-left, 0px) * var(--ko-hud-zoom-inverse, 1)) !important; }
+  html.ko-dokunmatik #ko-tablet-serit { right: max(8px, calc(env(safe-area-inset-right) + 4px)); }
+}
