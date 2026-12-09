@@ -6384,3 +6384,6 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
   html.ko-dokunmatik .ko-chat-re { scale: calc(var(--ui) * var(--k-sohbet, 1) * .84); }
   html.ko-dokunmatik .ko-info-re { scale: calc(var(--ui) * var(--k-bilgi, 1) * .84); }
 }
+
+/* Sol üstteki Genie çubuğu (amblem + onay kutusu) ve FPS / ping göstergesi kaldırıldı (kullanıcı isteği) */
+.ko-genie-sub, #baglanti-gosterge { display: none !important; }

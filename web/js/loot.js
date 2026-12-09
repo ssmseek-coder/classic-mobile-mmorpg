@@ -63,6 +63,22 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     sc.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'loot_boxes' }, sandikRt).subscribe(); }
   // süresi dolanlar
   setInterval(() => { for (const [id, b] of boxes) if (new Date(b.row.expires_at).getTime() < Date.now()) remove(id); }, 3000);
+  // Voucher of Automatic Loot (15 / 30 gün): süre varken yakındaki sandıklar (para + eşyalar) otomatik toplanır
+  let otoBit = 0; const otoDeneme = new Map();
+  const otoYukle = async () => { try { const { data } = await sb.from('oto_voucher').select('loot_until').eq('char_id', character.id).maybeSingle(); otoBit = data?.loot_until ? new Date(data.loot_until).getTime() : 0; } catch {} };
+  otoYukle(); addEventListener('ko-oto-voucher', (e) => { otoBit = e.detail?.loot_until ? new Date(e.detail.loot_until).getTime() : 0; });
+  setInterval(() => {
+    if (otoBit < Date.now() || state.combat?.dead || document.hidden) return;
+    for (const [id, b] of boxes) {
+      if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 6) continue;
+      if (b.row.owner != null && Number(b.row.owner) !== Number(character.id)) continue;
+      if (Date.now() - (otoDeneme.get(id) || 0) < 4000 || pending.size) continue;
+      otoDeneme.set(id, Date.now());
+      if (b.row.gold > 0) take(-1, false, id);
+      b.row.items.forEach((x, i) => { if (x) take(i, false, id); });
+    }
+    for (const k of otoDeneme.keys()) if (!boxes.has(k)) otoDeneme.delete(k);
+  }, 800);
 
   // ---- KO drop penceresi (re_droppeditem, 2 sütun × 3 satır)
   let win = null, openId = null, tip = null, surukle = null, surukBitti = false;
