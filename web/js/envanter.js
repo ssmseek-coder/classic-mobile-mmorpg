@@ -403,7 +403,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       if (error) return hud.notice?.(error.message, 'hata');
       if (!data?.ok) return hud.notice?.(data?.reason || 'You cannot use the item.', 'hata');
       await load();
-      hud.info?.(`Automatic Looting is active for ${data.gun} days${data.maden ? ' (Automatic Mining time added)' : ''}.`, 'drop');
+      hud.info?.(`${data.ad} can now be equipped in the Kaul slot. Its ${data.gun}-day timer starts when you equip it.`, 'drop');
       dispatchEvent(new CustomEvent('ko-oto-voucher', { detail: data }));
       return true;
     } finally { bekleyen.delete(slot); }

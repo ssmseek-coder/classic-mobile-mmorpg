@@ -65,8 +65,8 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   setInterval(() => { for (const [id, b] of boxes) if (new Date(b.row.expires_at).getTime() < Date.now()) remove(id); }, 3000);
   // Voucher of Automatic Loot (15 / 30 gün): süre varken yakındaki sandıklar (para + eşyalar) otomatik toplanır
   let otoBit = 0; const otoDeneme = new Map();
-  const otoYukle = async () => { try { const { data } = await sb.from('oto_voucher').select('loot_until').eq('char_id', character.id).maybeSingle(); otoBit = data?.loot_until ? new Date(data.loot_until).getTime() : 0; } catch {} };
-  otoYukle(); addEventListener('ko-oto-voucher', (e) => { otoBit = e.detail?.loot_until ? new Date(e.detail.loot_until).getTime() : 0; });
+  const otoYukle = async () => { try { const { data } = await sb.rpc('oto_voucher_durum', { p_char: character.id }); otoBit = data?.loot_until ? new Date(data.loot_until).getTime() : 0; } catch {} };
+  otoYukle(); addEventListener('ko-oto-voucher', otoYukle); setInterval(otoYukle, 15000);   // eşya Kaul yuvasına takılınca / çıkarılınca / süresi bitince
   setInterval(() => {
     if (otoBit < Date.now() || state.combat?.dead || document.hidden) return;
     for (const [id, b] of boxes) {
