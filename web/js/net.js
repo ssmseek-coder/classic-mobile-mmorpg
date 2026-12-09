@@ -53,7 +53,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const now = performance.now();
     for (const id of [...known.keys()]) {
       const sus = now - (duyuldu.get(id) ?? now);
-      if (PVP) {
+      if (PVP && !known.get(id)?.bot) {   // sunucu botları: PvP sessizlik kuralı yok (25 sn tolerans, "bağlantı koptu" satırı çıkmaz)
         if (sus > GIZLE && !kopuk.has(id)) { kopuk.add(id); onKopuk(id, true); }   // herkes anında görür: "bağlantı koptu"
         if (sus > GIZLE + PVP_AT) cik(id, 'pvp_dc');
       } else if (sus > (known.get(id)?.bot ? 25000 : GIZLE)) cik(id, 'sessiz');

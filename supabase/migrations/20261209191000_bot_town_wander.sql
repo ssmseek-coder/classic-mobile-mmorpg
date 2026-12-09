@@ -13,3 +13,12 @@ begin
   execute g;
 end $$;
 select cron.unschedule('asgard-bot-tick');
+
+-- ölü botlar da konum yayınlamaya devam eder (PvP bölgesinde "bağlantı koptu" olmasın)
+do $$ declare f text := pg_get_functiondef('public.bot_tick'::regproc); g text;
+begin
+  g := replace(f, E'if clock_timestamp() < b.dead_until then continue; end if;',
+    E'if clock_timestamp() < b.dead_until then perform realtime.send(jsonb_build_object(''id'', b.id, ''s'', (now_e * 1000)::bigint, ''x'', round(bx::numeric, 2), ''y'', b.origin_y, ''z'', round(bz::numeric, 2), ''yaw'', coalesce((st->>''yaw'')::numeric, 0)), ''pos'', topic, false); continue; end if;');
+  if g = f then raise exception 'dead degismedi'; end if;
+  execute g;
+end $$;
