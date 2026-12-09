@@ -42,8 +42,8 @@ const TUM_HEDEFLER = [
     aciklama: "You will be transported to El Morad Castle. Home of Pianna Knight Squad Tower, it is a village of warriors and priests. El Morad Castle vicinity is suitable for players at Level 35. Transport fee is 10,000 Noahs." },
   { id: 'luferson', ulus: 1, ad: 'Luferson Castle', seviye: 'Lv 10  ~  Lv 83', ucret: 10000, resim: warpResim('Luferson Castle'),
     aciklama: "You will be transported to Luferson Castle. Home of Kooglin`s tombstone, it is a village of warriors and priests. Luferson Castle vicinity is suitable for players at Level 35. Transport fee is 10,000 Noahs." },
-  { id: 'ardream', ad: 'Ardream', seviye: 'Lv 30  ~  Lv 59', ucret: 10000, resim: warpResim('Ardream'),
-    aciklama: "You will be teleported to Ardream. In Ardream, where young knights converge to gain experience, players can hunt or wage battles against opposing nations. Only level 35-59 players will be allowed entry. Transport fee is 10,000 Noahs." },
+  { id: 'ardream', ad: 'Ardream', seviye: 'Lv 30  ~  Lv 59', ucret: 10000, resim: warpResim('Ardream'), kapali: true,
+    aciklama: 'Ardream is currently closed.' },
   // henüz ulaşıma kapalı: listede kırmızı görünür, ışınlanılamaz
   { id: 'ronark', ad: 'Ronark Land', seviye: 'Lv 60  ~  Lv 83', ucret: 0, resim: warpResim('Ronark Land'), kapali: true,
     aciklama: 'Ronark Land is currently closed.' },
