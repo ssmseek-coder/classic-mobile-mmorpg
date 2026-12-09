@@ -39,20 +39,72 @@ const rankTable = (rows, empty = 'Henüz karakter yok. İlk sen ol!') => `<table
   : `<tr><td colspan="6" class="bos">${empty}</td></tr>`}</tbody></table>`;
 const loading = '<p class="soluk">Yükleniyor…</p>';
 
+// ───────── ana sayfa içerikleri (yeni haber / not / etkinlik eklemek için bu listeleri düzenle)
+const HIZLI = [
+  ['launcher.html', 'Oyna', 'Tarayıcıdan oyuna gir'],
+  ['#kayit', 'Hesap oluştur', 'Ücretsiz kayıt'],
+  ['#siralama', 'Sıralamalar', 'Oyuncu ve clan listeleri'],
+  ['magaza.html', 'Mağaza', 'Knight Cash ve eşyalar'],
+  ['#kurallar', 'Kurallar', 'Sunucu kuralları'],
+  ['#iletisim', 'İletişim', 'Destek ve topluluk'],
+];
+const HABERLER = [
+  { tarih: '29.09.2026', baslik: 'Ares sunucusu açıldı', metin: 'Knight Online artık tarayıcında! Hesabını oluştur, oyuna gir; sunucu listesinden Ares\'i seç, ulusunu ve karakterini oluştur.' },
+  { tarih: '29.09.2026', baslik: 'Orijinal arayüz', metin: 'Giriş, karakter seçimi, oluşturma ve oyun içi arayüz v2038 istemcisinin kendi dosyalarıyla çiziliyor.' },
+  { tarih: '29.09.2026', baslik: 'Tüm haritalar', metin: 'İstemcideki bütün haritalar (Luferson, El Morad, Eslant, Ronark Land, Ardream, Delos, zindanlar ve savaş alanları) sisteme eklendi.' },
+];
+const GUNCELLEMELER = [
+  { tarih: '09.12.2026', metin: 'Web sitesi yenilendi: üst menü, hızlı erişim ve ana sayfada sıralamalar.' },
+  { tarih: '09.12.2026', metin: 'Telefonlarda oyun sahnesi genişletildi, daha geniş görüş açısı ve kamera mesafesi.' },
+  { tarih: '09.12.2026', metin: 'Dokunmatik Z ve R saldırı tuşları küçültüldü ve birbirine yaklaştırıldı.' },
+  { tarih: '09.12.2026', metin: 'Oyun içi ve web adı EuroKo olarak güncellendi.' },
+];
+const ETKINLIKLER = [
+  ['Lunar War', 'Pazar 20:30'],
+  ['Delos War', 'Perşembe 21:30'],
+  ['Bifrost', '19:00'],
+];
+
 // ───────── bölümler
 const PAGES = {
   async anasayfa(el) {
+    const kart = (h) => `<a class="hizli-kart" href="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span></a>`;
     el.innerHTML = `
-      <div class="baslik-yazi">Oyundan Haberler</div>
-      <div class="icerik-kutu"><h3>Ares sunucusu açıldı</h3><span class="tarih">29.09.2026</span>
-        <p>Knight Online artık tarayıcında! Hesabını oluştur, oyuna gir; sunucu listesinden Ares'i seç, ulusunu ve karakterini oluştur.</p></div>
-      <div class="icerik-kutu"><h3>Orijinal arayüz</h3><span class="tarih">29.09.2026</span>
-        <p>Giriş, karakter seçimi, oluşturma ve oyun içi arayüz v2038 istemcisinin kendi dosyalarıyla çiziliyor.</p></div>
-      <div class="icerik-kutu"><h3>Tüm haritalar</h3><span class="tarih">29.09.2026</span>
-        <p>İstemcideki bütün haritalar (Luferson, El Morad, Eslant, Ronark Land, Ardream, Delos, zindanlar ve savaş alanları) sisteme eklendi.</p></div>
-      <div class="baslik-yazi">En İyi 5 Kullanıcı</div>
-      <div id="top5">${loading}</div>`;
-    try { $('#top5', el).innerHTML = rankTable(await ranking({ limit: 5 })); } catch { $('#top5', el).innerHTML = '<p class="soluk">Sıralama yüklenemedi.</p>'; }
+      <div class="baslik-yazi">Hızlı erişim</div>
+      <div class="hizli-izgara">${HIZLI.map(kart).join('')}</div>
+
+      <div class="baslik-yazi">Bu ayın sıralaması</div>
+      <div id="ay-top3" class="podyum">${loading}</div>
+
+      <div class="ikili">
+        <section><div class="baslik-yazi">En iyi 10 oyuncu</div><div id="top10-oyuncu">${loading}</div></section>
+        <section><div class="baslik-yazi">En iyi 10 clan</div><div id="top10-clan">${loading}</div></section>
+      </div>
+
+      <div class="baslik-yazi">Haberler</div>
+      <div class="haber-izgara">${HABERLER.map((h) => `<article class="icerik-kutu"><span class="tarih">${h.tarih}</span><h3>${h.baslik}</h3><p>${h.metin}</p></article>`).join('')}</div>
+
+      <div class="ikili">
+        <section><div class="baslik-yazi">Güncelleme notları</div>
+          <ul class="not-liste">${GUNCELLEMELER.map((g) => `<li><time>${g.tarih}</time><span>${g.metin}</span></li>`).join('')}</ul></section>
+        <section><div class="baslik-yazi">Etkinlik takvimi</div>
+          <table class="liste takvim"><thead><tr><th>Etkinlik</th><th>Zaman</th></tr></thead><tbody>${ETKINLIKLER.map((t) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</tbody></table></section>
+      </div>`;
+    const sira = async (p) => { const { data, error } = await sb.rpc('web_siralama', { p_ulus: null, p_sinif: null, p_ara: null, ...p }); if (error) throw error; return data || []; };
+    const hata = '<p class="soluk">Sıralama yüklenemedi.</p>';
+    sira({ p_tur: 'oyuncu', p_olcut: 'np_ay', p_limit: 3 }).then((rows) => {
+      $('#ay-top3', el).innerHTML = rows.length
+        ? rows.map((r, i) => `<div class="podyum-kart p${i + 1}"><i>${i + 1}</i><b>${esc(r.ad)}</b><span class="ulus-${r.ulus}">${esc(NATION[r.ulus] || '')} · ${esc(r.klan || 'Clan yok')}</span><em>${fmt(r.np_ay)} NP</em></div>`).join('')
+        : '<p class="soluk">Bu ay henüz Ulus Puanı kazanan yok.</p>';
+    }, () => { $('#ay-top3', el).innerHTML = hata; });
+    sira({ p_tur: 'oyuncu', p_olcut: 'seviye', p_limit: 10 }).then((rows) => {
+      $('#top10-oyuncu', el).innerHTML = `<table class="liste"><thead><tr><th class="no">#</th><th>Karakter</th><th class="sag">Sv</th><th class="sag">NP</th></tr></thead><tbody>${
+        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b class="ulus-${r.ulus}">${esc(r.ad)}</b></td><td class="sag">${r.seviye}</td><td class="sag">${fmt(r.np)}</td></tr>`).join('') : '<tr><td colspan="4" class="bos">Henüz karakter yok. İlk sen ol!</td></tr>'}</tbody></table>`;
+    }, () => { $('#top10-oyuncu', el).innerHTML = hata; });
+    sira({ p_tur: 'klan', p_olcut: 'seviye', p_limit: 10 }).then((rows) => {
+      $('#top10-clan', el).innerHTML = `<table class="liste"><thead><tr><th class="no">#</th><th>Clan</th><th class="sag">Üye</th><th class="sag">Puan</th></tr></thead><tbody>${
+        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b class="ulus-${r.ulus}">${esc(r.ad)}</b></td><td class="sag">${r.uye}</td><td class="sag">${fmt(r.puan)}</td></tr>`).join('') : '<tr><td colspan="4" class="bos">Henüz clan yok.</td></tr>'}</tbody></table>`;
+    }, () => { $('#top10-clan', el).innerHTML = hata; });
   },
   async siralama(el) { await siralamaSayfa(el); },
   // eski bağlantılar (menüden kaldırıldı) → tek sıralama sayfası, ilgili filtreyle

@@ -686,3 +686,37 @@ input.oy-uz {
 
 /* KC Kod Yönetimi (GM) */
 .kck.kck-acik { font: 12px system-ui, sans-serif; }
+
+/* ───── Ana sayfa bölümleri: hızlı erişim, podyum, ikili sütun, haber, notlar */
+#orta .baslik-yazi { margin: 22px 0 12px; font: 700 14px Georgia, serif; letter-spacing: .03em; color: var(--altin-parlak); background: none; border: 0; border-bottom: 1px solid var(--altin-cizgi); padding: 0 0 8px; }
+#orta #icerik > .baslik-yazi:first-child, #orta .ikili > section > .baslik-yazi { margin-top: 0; }
+#orta .ikili { margin-top: 22px; }
+.hizli-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.hizli-kart { display: grid; gap: 2px; padding: 12px 14px; background: rgba(255,255,255,.03); border: 1px solid var(--kenar); border-left: 3px solid var(--altin-koyu); border-radius: 3px; transition: border-color .15s, background .15s; }
+.hizli-kart b { color: var(--yazi-parlak); font-size: 14px; }
+.hizli-kart span { color: var(--yazi-soluk); font-size: 12px; font-weight: 400; }
+.hizli-kart:hover { background: rgba(200,150,58,.08); border-color: var(--altin); }
+
+.podyum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.podyum-kart { position: relative; display: grid; gap: 3px; padding: 14px 14px 12px 54px; background: rgba(255,255,255,.03); border: 1px solid var(--kenar); border-radius: 3px; min-width: 0; }
+.podyum-kart i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font: 700 16px Georgia, serif; font-style: normal; color: #1c1204; background: linear-gradient(180deg, #f0c860, #a87a20); }
+.podyum-kart.p2 i { background: linear-gradient(180deg, #e2e6ec, #8e98a8); } .podyum-kart.p3 i { background: linear-gradient(180deg, #e0a070, #8a5028); }
+.podyum-kart.p1 { border-color: var(--altin); background: rgba(200,150,58,.08); }
+.podyum-kart b { color: var(--yazi-parlak); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podyum-kart span { font-size: 11px; color: var(--yazi-soluk); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podyum-kart em { font-style: normal; font-weight: 700; color: var(--altin-parlak); font-size: 13px; }
+
+.ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ikili > section { min-width: 0; }
+.haber-izgara { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.haber-izgara .icerik-kutu { margin: 0; }
+.haber-izgara h3 { font-size: 14px; } .haber-izgara p { font-size: 12px; color: var(--yazi); }
+.not-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.not-liste li { display: grid; grid-template-columns: 78px 1fr; gap: 10px; font-size: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(30,48,80,.5); }
+.not-liste li:last-child { border-bottom: 0; }
+.not-liste time { color: var(--altin); font-weight: 700; font-variant-numeric: tabular-nums; }
+.liste .ulus-1 b, b.ulus-1 { color: #ff8f7a; } b.ulus-2 { color: #8fc0ff; }
+.takvim td:last-child { color: var(--turuncu); font-weight: 600; text-align: right; } .takvim th:last-child { text-align: right; }
+
+@media (max-width: 900px) { .haber-izgara { grid-template-columns: 1fr; } .ikili { grid-template-columns: 1fr; gap: 0; } .ikili > section + section { margin-top: 22px; } }
+@media (max-width: 600px) { .hizli-izgara { grid-template-columns: 1fr 1fr; } .podyum { grid-template-columns: 1fr; } .not-liste li { grid-template-columns: 1fr; gap: 2px; } }
