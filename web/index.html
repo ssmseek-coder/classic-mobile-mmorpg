@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASGARD · Ares</title>
 <meta name="description" content="ASGARD — tarayıcıdan oynanan fantastik çevrimiçi rol yapma oyunu.">
-<meta name="theme-color" content="#070b12">
+<meta name="theme-color" content="#0b0907">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,60 +16,43 @@
 <link rel="preload" href="k2d/banner/sahne.webp" as="image">
 <link rel="preconnect" href="https://vjduauwcxpnlxztvjdin.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://vjduauwcxpnlxztvjdin.supabase.co">
-<link rel="stylesheet" href="panel.css?v=mw83hhfw">
+<link rel="stylesheet" href="panel.css?v=mw83hhfx">
 <script src="vendor/supabase.js" defer></script>
-<script type="module" src="panel.js?v=mw83hhfw"></script>
+<script type="module" src="panel.js?v=mw83hhfx"></script>
 </head>
 <body>
+
+<!-- ÜST ÇUBUK: logo + menü -->
+<header id="ustbar">
+  <div class="ustbar-ic">
+    <a class="logo-link" href="#anasayfa" aria-label="ASGARD — Ana sayfa">
+      <span class="logo-kap">
+        <span class="asgard-wordmark">ASGARD</span>
+        <span class="logo-parilti" aria-hidden="true"></span>
+        <span class="logo-tas" aria-hidden="true"></span>
+      </span>
+      <span class="logo-kivilcim" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </a>
+    <nav id="ustnav" aria-label="Ana menü">
+      <ul class="nav2" id="menu">
+        <li><a href="#anasayfa">Ana Sayfa</a></li>
+        <li><a href="#siralama">Sıralamalar</a></li>
+        <li><a href="magaza.html">Mağaza</a></li>
+        <li><a href="#kurallar">Kurallar</a></li>
+        <li><a href="#iletisim">İletişim</a></li>
+        <li id="gm-menu" hidden><a href="#yonetici" class="gm-link">Yönetici</a></li>
+      </ul>
+    </nav>
+    <a class="ustbar-oyna" href="launcher.html">Oyna</a>
+  </div>
+</header>
+
 <div id="sayfa">
 
-  <!-- ÜST: giriş hücresi + başlık -->
-  <div id="ust">
-    <aside id="giris-hucre">
-      <!-- Logo -->
-      <a class="logo-link" href="#anasayfa" aria-label="ASGARD — Ana sayfa">
-        <span class="logo-kap">
-          <span class="asgard-wordmark">ASGARD</span>
-          <span class="logo-parilti" aria-hidden="true"></span>
-          <span class="logo-tas" aria-hidden="true"></span>
-        </span>
-        <span class="logo-kivilcim" aria-hidden="true">
-          <i></i><i></i><i></i><i></i><i></i><i></i>
-        </span>
-      </a>
-
-      <!-- Misafir: giriş formu -->
-      <form id="f-giris-kisa" data-only="misafir" autocomplete="on">
-        <div class="giris-satir">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#c8963a;flex-shrink:0"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          <input name="email" type="text" required autocomplete="username"
-            aria-label="ID ya da e-posta" placeholder="ID / e-posta">
-        </div>
-        <div class="giris-satir">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color:#c8963a;flex-shrink:0"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <input name="password" type="password" required minlength="6"
-            autocomplete="current-password" aria-label="Şifre" placeholder="şifre">
-        </div>
-        <button class="btn-giris" type="submit" aria-label="Giriş yap"></button>
-        <div class="giris-alt">
-          <a class="btn-kayit" href="#kayit" aria-label="Kayıt ol"></a>
-          <a class="btn-sifre" href="#sifre" aria-label="Şifremi unuttum"></a>
-        </div>
-      </form>
-
-      <!-- Üye: oyuna gir -->
-      <div class="uye-kutu" data-only="uye" hidden>
-        <p>Hoş geldin, <b id="hesap-adi"></b></p>
-        <a class="oyna-kucuk" href="launcher.html">▶ OYUNA GİR</a>
-        <p class="uye-linkler">
-          <a href="#hesap">Hesabım</a> · <a href="#sifre-degis">Şifre</a> · <a href="#" id="cikis">Çıkış</a>
-        </p>
-      </div>
-    </aside>
-
-    <!-- Banner -->
+  <!-- HERO -->
+  <section id="ust">
     <div id="baslik">
-      <a class="bn" href="#anasayfa" aria-label="ASGARD — Ana sayfa">
+      <div class="bn" role="img" aria-label="ASGARD sahnesi">
         <div class="bn-sahne"></div>
         <div class="bn-bulut b0"></div>
         <div class="bn-bulut b1"></div>
@@ -78,67 +61,87 @@
         <div class="bn-isik bn-mavi"></div>
         <canvas class="bn-fx" aria-hidden="true"></canvas>
         <div class="bn-golge"></div>
-      </a>
-      <!-- OYUNA GİR butonu (banner üstünde, üye için görünür) -->
-      <a class="oyna-ust" href="launcher.html" data-only="uye" hidden>▶ OYUNA GİR</a>
+        <div class="hero-yazi">
+          <h1>Ares sunucusu açık</h1>
+          <p>Knight Online tarzı MMORPG. Kurulum yok, tarayıcıdan doğrudan oyna.</p>
+          <div class="hero-dugme">
+            <a class="hd hd-ana" href="launcher.html">Hemen oyna</a>
+            <a class="hd hd-ikinci" href="#kayit" data-only="misafir">Hesap oluştur</a>
+            <a class="hd hd-ikinci" href="magaza.html">Mağaza</a>
+          </div>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <!-- GÖVDE: sol kenar + içerik -->
-  <div id="govde">
+    <!-- HESAP ŞERİDİ -->
+    <aside id="giris-hucre">
+      <form id="f-giris-kisa" data-only="misafir" autocomplete="on">
+        <div class="giris-satir">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <input name="email" type="text" required autocomplete="username" aria-label="ID ya da e-posta" placeholder="ID / e-posta">
+        </div>
+        <div class="giris-satir">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input name="password" type="password" required minlength="6" autocomplete="current-password" aria-label="Şifre" placeholder="Şifre">
+        </div>
+        <button class="btn-giris" type="submit" aria-label="Giriş yap"></button>
+        <div class="giris-alt">
+          <a class="btn-kayit" href="#kayit" aria-label="Kayıt ol"></a>
+          <a class="btn-sifre" href="#sifre" aria-label="Şifremi unuttum"></a>
+        </div>
+      </form>
 
-    <!-- Sol kenar çubuğu -->
-    <aside id="sol">
-      <section class="nav-kutu">
-        <h2 class="nav1">MENÜ</h2>
-        <ul class="nav2" id="menu">
-          <li><a href="#anasayfa">Ana Sayfa</a></li>
-          <li><a href="launcher.html" class="oyna-link">Oyna (tarayıcıda)</a></li>
-          <li><a href="#siralama">Sıralamalar</a></li>
-          <li><a href="magaza.html" class="oyna-link">Mağaza</a></li>
-          <li><a href="#kurallar">Kurallar</a></li>
-          <li><a href="#iletisim">İletişim</a></li>
-          <li id="gm-menu" hidden><a href="#yonetici" class="gm-link">Yönetici paneli</a></li>
-        </ul>
-      </section>
-
-      <section class="nav-kutu">
-        <h2 class="nav1">SUNUCU</h2>
-        <table class="nav-tablo">
-          <tr><td>Ares</td><td id="b-sunucu">…</td></tr>
-          <tr><td>Oyundakiler</td><td id="b-online" class="kirmizi">0</td></tr>
-          <tr><td>Karakter</td><td>[<span id="b-toplam">…</span>]</td></tr>
-          <tr><td>Karus Char</td><td>[<span id="b-karus">…</span>]</td></tr>
-          <tr><td>Human Char</td><td>[<span id="b-elmo">…</span>]</td></tr>
-        </table>
-      </section>
-
-      <section class="nav-kutu">
-        <h2 class="nav1">SAVAŞ &amp; KRAL</h2>
-        <table class="nav-tablo">
-          <tr><td>Lunar War</td><td class="turuncu">Pz 20:30</td></tr>
-          <tr><td>Delos War</td><td class="turuncu">Pe 21:30</td></tr>
-          <tr><td>Bifrost</td><td class="turuncu">19:00</td></tr>
-          <tr class="baslik-satir"><td class="karus">Karus Kralı</td><td></td></tr>
-          <tr><td colspan="2" id="kral-1" class="kral">—</td></tr>
-          <tr class="baslik-satir"><td class="elmo">Human Kralı</td><td></td></tr>
-          <tr><td colspan="2" id="kral-2" class="kral">—</td></tr>
-        </table>
-      </section>
-
-      <section class="nav-kutu">
-        <h2 class="nav1">ANKET</h2>
-        <div class="nav-metin" id="anket"></div>
-      </section>
+      <div class="uye-kutu" data-only="uye" hidden>
+        <p>Hoş geldin, <b id="hesap-adi"></b></p>
+        <a class="oyna-kucuk" href="launcher.html">Oyuna gir</a>
+        <p class="uye-linkler"><a href="#hesap">Hesabım</a> <a href="#sifre-degis">Şifre</a> <a href="#" id="cikis">Çıkış</a></p>
+      </div>
     </aside>
+  </section>
 
-    <!-- İçerik alanı -->
-    <main id="orta" tabindex="-1">
-      <div id="flash" class="flash" hidden></div>
-      <div id="icerik"></div>
-    </main>
+  <!-- DURUM KARTLARI -->
+  <aside id="sol">
+    <section class="nav-kutu">
+      <h2 class="nav1">Sunucu durumu</h2>
+      <table class="nav-tablo">
+        <tr><td>Ares</td><td id="b-sunucu">…</td></tr>
+        <tr><td>Oyundakiler</td><td id="b-online" class="kirmizi">0</td></tr>
+        <tr><td>Karakter</td><td>[<span id="b-toplam">…</span>]</td></tr>
+        <tr><td class="karus">Karus</td><td>[<span id="b-karus">…</span>]</td></tr>
+        <tr><td class="elmo">El Morad</td><td>[<span id="b-elmo">…</span>]</td></tr>
+      </table>
+    </section>
 
-  </div><!-- /govde -->
+    <section class="nav-kutu">
+      <h2 class="nav1">Kral listesi</h2>
+      <table class="nav-tablo">
+        <tr class="baslik-satir"><td class="karus">Karus Kralı</td><td></td></tr>
+        <tr><td colspan="2" id="kral-1" class="kral">—</td></tr>
+        <tr class="baslik-satir"><td class="elmo">El Morad Kralı</td><td></td></tr>
+        <tr><td colspan="2" id="kral-2" class="kral">—</td></tr>
+      </table>
+    </section>
+
+    <section class="nav-kutu">
+      <h2 class="nav1">Savaş takvimi</h2>
+      <table class="nav-tablo">
+        <tr><td>Lunar War</td><td class="turuncu">Pzt 20:30</td></tr>
+        <tr><td>Delos War</td><td class="turuncu">Prş 21:30</td></tr>
+        <tr><td>Bifrost</td><td class="turuncu">19:00</td></tr>
+      </table>
+    </section>
+
+    <section class="nav-kutu">
+      <h2 class="nav1">Anket</h2>
+      <div class="nav-metin" id="anket"></div>
+    </section>
+  </aside>
+
+  <!-- İÇERİK -->
+  <main id="orta" tabindex="-1">
+    <div id="flash" class="flash" hidden></div>
+    <div id="icerik"></div>
+  </main>
 
   <footer id="alt">
     <div class="alt-ust"></div>
@@ -146,7 +149,6 @@
       <p class="alt-imza"><b>ASGARD</b> Web Edition <span>v1.0.0</span> <i>Original</i></p>
     </div>
   </footer>
-
-</div><!-- /sayfa -->
+</div>
 </body>
 </html>
