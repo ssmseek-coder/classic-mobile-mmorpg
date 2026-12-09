@@ -93,6 +93,16 @@ export function tamEkranDegis() {
   }
 }
 
+// Start'a basılınca tüm oyuncular için otomatik tam ekran (dokunuş / tıklama anında çağrılmalı: await'ten önce).
+// Launcher OPTION → "pencere" (windowed) seçiliyse dokunmaz; zaten tam ekransa bir şey yapmaz.
+export function otoTamEkran() {
+  try {
+    if (JSON.parse(localStorage.getItem('ko-launcher-secenek') || '{}').pencere) return;
+  } catch {}
+  if (tamEkranda()) return;
+  tamEkranDegis();
+}
+
 // Dokunmatik kontroller tüm oyuncularda; GM düğme şeridi yalnız GM karakterinde görünür.
 export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost } = {}) {
   try { localStorage.setItem(ANAHTAR, acik ? '1' : '0'); } catch {}

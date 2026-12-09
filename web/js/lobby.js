@@ -10,6 +10,7 @@ import { loadZone, buildTerrain, makeHeightFn } from './terrain.js';
 import { loadObjects } from './objects.js';
 import { loadWater } from './water.js';
 import { loadSky, buildSky } from './sky.js';
+import { otoTamEkran } from './tablet.js';
 
 // Karakter seçimi arka planı — KO'daki gibi ulusun giriş haritası (CGameProcCharacterSelect):
 //   Karus → karus_intro, El Morad → elmorad_intro (KO 2369: ordugâh ve ulus geçidi önü)
@@ -875,6 +876,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       // KO: hesap zaten oyundaysa uyarı — devam edilirse mevcut karakter oyundan atılır
       const start = async () => {
         if (!chars[cur] || basliyor) return;
+        otoTamEkran();   // Start'a basınca tam ekran (dokunuş anında, await'ten önce)
         // ulus değiştirmiş karakter (Nation Transfer): oyuna girmeden önce yeni ulusta ırk / yüz / saç seçilir
         if (chars[cur].irk_ayar) { createScreen(cur, { duzenle: chars[cur] }); return; }
         basliyor = true;

@@ -4,6 +4,7 @@
 // oluk ile örtülür. Sağ panelde güncelleme notları (NOTLAR: etiket, başlık, tarih, maddeler; kaydırılır). OPTION → launcher ayarları.
 // API (launcher-sayfa.js): baslik, ilerleme, adim, sunucu, sunucular, oyuncu, surum, dogrulaniyor, hazir, yenidenBasla, kapat, bekle.
 // Önceki v5: /tmp/claude-0/launcher-yedek/launcher-ui-v5.js
+import { otoTamEkran } from './tablet.js';
 const W = 1451, H = 1084;
 const SECENEK_KEY = 'ko-launcher-secenek';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -134,7 +135,7 @@ export function launcherKur({ kok = document.body, oyunIci = false, ayarlar = nu
   const uyari = (t) => { const u = $('.kln-uyari'); u.textContent = t; u.classList.add('gor'); clearTimeout(uyT); uyT = setTimeout(() => u.classList.remove('gor'), 3500); };
   const baslat = () => {
     if (!hazir) return uyari('Preparing files, please wait…');
-    if (!secenek.pencere && !document.fullscreenElement) { try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch {} }
+    if (!secenek.pencere) otoTamEkran();
     basla();
   };
   // ── OPTION ekranı (kullanıcının OPTION tasarımı: k2d/launcher/secenek6.webp; sekmeler, içerik, RESET / SAVE / CANCEL)
