@@ -21,11 +21,14 @@ export function tamEkranDugme() {
   const b = document.createElement('button');
   b.id = 'ko-tam-btn'; b.type = 'button'; b.title = 'Fullscreen'; b.setAttribute('aria-label', 'Fullscreen');
   b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  // stil CSS dosyasına bağlı kalmasın (eski client.css önbellekteyse bile düğme görünsün)
+  b.style.cssText = 'all:unset;box-sizing:border-box;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:2147483000;width:40px;height:40px;display:grid;place-items:center;border-radius:6px;background:rgba(10,8,6,.62);border:1px solid rgba(226,184,90,.55);color:#e8d9ae;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;';
+  const svg = b.firstElementChild; svg.style.cssText = 'width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;';
   const durum = () => {
     if (!b.isConnected && document.body) document.body.append(b);   // oyun başka bir öğeyi silerse geri ekle
     b.classList.toggle('acik', tamEkranda());
     const gm = document.getElementById('ko-gm-ust');
-    b.style.display = gm && gm.getClientRects().length ? 'none' : '';   // GM şeridi gerçekten görünüyorsa çift düğme olmasın
+    b.style.display = gm && gm.getClientRects().length ? 'none' : 'grid';   // GM şeridi gerçekten görünüyorsa çift düğme olmasın
   };
   b.addEventListener('pointerdown', (e) => e.stopPropagation());
   b.addEventListener('click', (e) => { e.stopPropagation(); if (tamEkranda()) elle = true; else elle = false; tamEkranDegis(); setTimeout(durum, 150); });
@@ -54,7 +57,7 @@ export function tamEkranDugme() {
   addEventListener('pageshow', () => donusKur());
   addEventListener('focus', () => { if (!tamEkranda()) donusKur(); });
   addEventListener('orientationchange', () => { donme = Date.now(); setTimeout(() => { if (!tamEkranda()) donusKur(); }, 400); });
-  setInterval(durum, 1500);
+  setInterval(() => { durum(); if (document.visibilityState === 'visible' && !tamEkranda()) donusKur(); }, 1500);   // oyuna girişte / başka nedenle çıkıldıysa ilk dokunuşta geri
   durum();
   (document.body ? Promise.resolve() : new Promise((r) => addEventListener('DOMContentLoaded', r, { once: true }))).then(() => { document.body.append(b); durum(); });
 }
