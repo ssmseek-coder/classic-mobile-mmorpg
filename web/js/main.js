@@ -537,7 +537,7 @@ function koPointerDown(e) {
   if (e.button === 0) {
     const op = pickRemote(e);
     // Sunucu botları oyuncu gibi görünür ancak PvP, ticaret veya hedef saldırısı yapılamaz.
-    if (op?.r?.meta?.bot) {
+    if (op?.r?.meta?.bot && !state.arena?.saldirabilir?.(op.id)) {   // aynı ulustaki / PvP dışı bot: yalnız hedef çubuğu; düşman bot PvP bölgesinde oyuncu gibi saldırılır
       state.seciliOyuncu = null; state.combat?.clearTarget?.(); state.npcs?.select?.(null);
       hud.target?.({ name: op.r.meta?.name || 'Asgard Bot', level: op.r.meta?.level, hp: 1, max_hp: 1, enemy: false, bot: true, id: String(op.id), nation: op.r.meta?.nation });
       drag.surukle = true; return;
@@ -586,7 +586,7 @@ function koPointerUp(e) {
   // Botlar oyuncu menüsüne, ticarete veya sağ tık yetenek hedeflemesine girmez.
   if (drag && drag.btn === 2 && drag.moved <= 6) {
     const op = pickRemote(e);
-    if (op?.r?.meta?.bot) { drag = null; try { canvas.releasePointerCapture(e.pointerId); } catch {} return; }
+    if (op?.r?.meta?.bot && !state.arena?.saldirabilir?.(op.id)) { drag = null; try { canvas.releasePointerCapture(e.pointerId); } catch {} return; }
   }
   // KO: sağ tık yeteneği (kısayolda mavi parlayan) — moba sağ tıklayınca hedefle ve kullan
   // KO: PvP bölgelerinde (Ardream, Ronark Land, Eslant, savaş / klan savaşı haritaları, arena) oyuncu sağ tık menüsü açılmaz

@@ -96,7 +96,9 @@ export function initArena({ sb, character, state, hud, player, remotes }) {
     try {
       state.gorunmez?.boz?.('you attacked');
       state.gorunmez?.korumaBitir?.();
-      const { data, error } = await sb.rpc('pvp_attack', { p_char: me, p_hedef: Number(hedef), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z });
+      const bot = String(hedef).startsWith('bot:');   // sunucu botu: ayrı RPC (NP / sıralama yok)
+      const { data, error } = bot ? await sb.rpc('bot_pvp_attack', { p_char: me, p_bot: String(hedef), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z })
+        : await sb.rpc('pvp_attack', { p_char: me, p_hedef: Number(hedef), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z });
       if (error) { hud.notice?.(error.message, 'hata'); birak(); return; }
       if (data?.ok && yayli) {
         const at = () => { state.okKilit = performance.now(); C.okAt?.(x.obj.position, Math.max(180, Math.min(700, Math.hypot(x.obj.position.x - player.position.x, x.obj.position.z - player.position.z) * 22))); };
