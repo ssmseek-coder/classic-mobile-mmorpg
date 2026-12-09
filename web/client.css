@@ -5966,102 +5966,123 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
 }
 
 
-/* ASGARD Z/R combat buttons — reference HUD: ornate vertical elemental orbs. */
+/* ASGARD Z/R combat buttons — kompakt grup: Z küçük sol üst, R büyük sağ alt, üst üste binişik */
 #ko-atak {
   position: fixed !important;
   left: auto !important;
   top: auto !important;
-  right: max(10px, env(safe-area-inset-right)) !important;
-  bottom: max(12px, env(safe-area-inset-bottom)) !important;
-  width: 104px !important;
-  height: 214px !important;
+  right: max(8px, env(safe-area-inset-right)) !important;
+  bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  /* Z(44px) R(86px) üst üste binen kompakt alan */
+  width: 110px !important;
+  height: 110px !important;
   transform: none !important;
   transform-origin: bottom right !important;
   pointer-events: none !important;
 }
 #ko-atak .ko-atak-ust { display: none !important; }
-#ko-atak button {
-  position: absolute !important;
-  box-sizing: border-box !important;
-  display: grid !important;
-  place-items: center !important;
-  width: 94px !important;
-  height: 94px !important;
-  padding: 0 !important;
-  border-radius: 50% !important;
-  overflow: visible !important;
-  color: #fff4ce !important;
-  font: 900 34px Georgia, serif !important;
-  letter-spacing: -1px !important;
-  text-shadow: 0 2px 2px #180900, 0 0 8px currentColor, 0 0 16px currentColor !important;
-  -webkit-text-stroke: .5px rgba(255,230,160,.75);
-  pointer-events: auto !important;
-  touch-action: none !important;
-  -webkit-tap-highlight-color: transparent !important;
-  box-shadow: 0 0 0 2px #241608, 0 0 0 4px #c18a32, 0 0 12px 5px rgba(245,166,38,.65), inset 0 0 0 3px rgba(255,230,150,.8), inset 0 0 18px rgba(0,0,0,.85) !important;
-}
-#ko-atak button::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 3px double #e5b957;
-  box-shadow: 0 0 0 2px rgba(30,17,7,.95), 0 0 12px rgba(255,190,65,.75), inset 0 0 8px rgba(255,225,150,.55);
-  pointer-events: none;
-}
-#ko-atak button::after {
-  content: "";
-  position: absolute;
-  inset: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(255,239,185,.65);
-  box-shadow: inset 0 0 16px rgba(0,0,0,.7);
-  pointer-events: none;
-}
+
+/* Z — küçük, sol üst, R'nin üzerine binişik */
 #ko-atak button[data-k="KeyZ"] {
-  left: 5px !important;
-  right: auto !important;
-  top: 2px !important;
-  bottom: auto !important;
+  position: absolute !important;
+  left: 0 !important; right: auto !important;
+  top: 0 !important; bottom: auto !important;
+  width: 46px !important;
+  height: 46px !important;
+  z-index: 2 !important;
+  box-sizing: border-box !important;
+  border-radius: 50% !important;
+  display: grid !important; place-items: center !important;
+  pointer-events: auto !important; touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  overflow: visible !important;
+  font: 900 18px Georgia, serif !important;
+  color: #ddeeff !important;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgba(160,200,255,.9) !important;
   background:
-    radial-gradient(ellipse at 50% 72%, rgba(255,238,132,.95) 0 7%, transparent 23%),
-    radial-gradient(ellipse at 45% 42%, #ffdf4d 0%, #f68b13 28%, #8c3109 58%, #210d08 78%, #080707 100%) !important;
-  border: 3px solid #f5c75c !important;
-  color: #fff1ad !important;
-  box-shadow: 0 0 0 2px #291707, 0 0 0 4px #d79a35, 0 0 16px 7px rgba(255,151,25,.78), inset 0 0 18px #1b0903 !important;
+    radial-gradient(ellipse at 45% 35%, rgba(160,200,255,.4) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, #2e3f5c 0%, #141e30 55%, #080c18 100%) !important;
+  border: 2px solid #5a7aaa !important;
+  box-shadow:
+    0 0 0 1px #0a0f1c,
+    0 0 0 3px #2a4070,
+    0 0 10px 3px rgba(60,100,200,.5),
+    inset 0 0 10px rgba(0,0,0,.8) !important;
 }
 #ko-atak button[data-k="KeyZ"]::before {
-  border-color: #ffe18a;
-  box-shadow: 0 0 0 2px #4b2107, 0 0 17px rgba(255,153,25,.95), inset 0 0 12px rgba(255,222,119,.8);
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(80,130,220,.65);
+  box-shadow: 0 0 7px rgba(80,150,255,.55);
+  pointer-events: none;
 }
-#ko-atak button[data-k="KeyR"] {
-  left: 5px !important;
-  right: auto !important;
-  top: auto !important;
-  bottom: 2px !important;
+#ko-atak button[data-k="KeyZ"]::after { display: none !important; }
+
+/* R — büyük, sağ alt, KO kahverengi/turuncu */
+#ko-atak button[data-k="KeyR"],
+#ko-atak button.r {
+  position: absolute !important;
+  right: 0 !important; left: auto !important;
+  bottom: 0 !important; top: auto !important;
+  width: 90px !important;
+  height: 90px !important;
+  z-index: 1 !important;
+  box-sizing: border-box !important;
+  border-radius: 50% !important;
+  display: grid !important; place-items: center !important;
+  pointer-events: auto !important; touch-action: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  overflow: visible !important;
+  font: 900 36px Georgia, serif !important;
+  color: #ffe8c0 !important;
+  text-shadow: 0 2px 4px #200800, 0 0 10px rgba(255,150,50,.9), 0 0 20px rgba(255,100,10,.55) !important;
   background:
-    radial-gradient(ellipse at 50% 30%, rgba(225,204,255,.95) 0 6%, transparent 23%),
-    radial-gradient(ellipse at 48% 48%, #b77aff 0%, #6431c4 32%, #28105f 62%, #080611 84%, #050409 100%) !important;
-  border: 3px solid #c7a0ff !important;
-  color: #f0ddff !important;
-  box-shadow: 0 0 0 2px #160d29, 0 0 0 4px #a77ae8, 0 0 17px 7px rgba(139,79,255,.85), inset 0 0 18px #080411 !important;
+    radial-gradient(ellipse at 42% 36%, rgba(255,195,90,.4) 0%, transparent 48%),
+    radial-gradient(ellipse at 50% 50%, #c06818 0%, #72340a 40%, #381204 68%, #160800 88%, #0a0402 100%) !important;
+  border: 3px solid #c87a30 !important;
+  box-shadow:
+    0 0 0 2px #180700,
+    0 0 0 4px #7a4015,
+    0 0 16px 6px rgba(190,90,15,.65),
+    0 0 30px 8px rgba(160,70,5,.3),
+    inset 0 0 20px rgba(0,0,0,.85) !important;
 }
-#ko-atak button[data-k="KeyR"]::before {
-  border-color: #d9baff;
-  box-shadow: 0 0 0 2px #21103d, 0 0 17px rgba(166,112,255,.95), inset 0 0 12px rgba(218,190,255,.75);
+#ko-atak button[data-k="KeyR"]::before,
+#ko-atak button.r::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid rgba(210,140,55,.75);
+  box-shadow: 0 0 0 2px rgba(18,6,2,.85), 0 0 14px rgba(220,120,35,.75), inset 0 0 8px rgba(255,170,70,.35);
+  pointer-events: none;
 }
+#ko-atak button[data-k="KeyR"]::after,
+#ko-atak button.r::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,190,90,.3);
+  box-shadow: inset 0 0 18px rgba(0,0,0,.7);
+  pointer-events: none;
+}
+
 #ko-atak button.basili {
-  transform: scale(.94) !important;
-  filter: brightness(1.35) saturate(1.15) !important;
+  transform: scale(.90) !important;
+  filter: brightness(1.45) saturate(1.2) !important;
 }
 @media (max-width: 900px) {
   #ko-atak { transform: scale(var(--asgard-touch-scale, 1)) !important; }
 }
 @media (max-height: 430px) and (orientation: landscape) {
   #ko-atak {
-    right: max(8px, env(safe-area-inset-right)) !important;
-    bottom: max(8px, env(safe-area-inset-bottom)) !important;
-    transform: scale(.78) !important;
+    right: max(6px, env(safe-area-inset-right)) !important;
+    bottom: max(6px, env(safe-area-inset-bottom)) !important;
+    transform: scale(.70) !important;
+    transform-origin: bottom right !important;
   }
 }
 
@@ -6144,15 +6165,7 @@ html.ko-dokunmatik #ko-atak {
   transform-origin: bottom right !important;
 }
 html.ko-dokunmatik #ko-atak .ko-atak-ust {
-  display: flex !important;
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  top: -27px !important;
-  height: 24px !important;
-  justify-content: flex-end !important;
-  gap: 5px !important;
-  pointer-events: auto !important;
+  display: none !important;
 }
 html.ko-dokunmatik #ko-atak .ko-atak-tut {
   display: grid !important;
