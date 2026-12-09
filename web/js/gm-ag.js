@@ -1,4 +1,4 @@
-// (7.11) GM → Proje yönetimi → Ağ grafiği: MineKO'nun altyapı / sunucu / güvenlik / oyun / sistem bileşenleri ve aralarındaki bağımlılıklar.
+// (7.11) GM → Proje yönetimi → Ağ grafiği: EuroKo'nun altyapı / sunucu / güvenlik / oyun / sistem bileşenleri ve aralarındaki bağımlılıklar.
 // Veri sunucuda (proje_ag_dugum, proje_ag_bag, proje_ag_log; RPC proje_ag_*, yalnız GM). Bir bileşen değişince "Değişti" işaretlenir;
 // ona bağlı olan (etkilenen) her şey grafikte "kontrol" halkasıyla görünür, doğrulanınca "Sağlam" yapılır — böylece bir yerde yapılan
 // değişiklik diğer tarafları fark edilmeden bozmaz. Düğümler sürüklenir (konum kaydedilir), boş alan sürüklenerek kaydırılır, tekerlek /
@@ -123,7 +123,7 @@ export function initGmAg({ sb, character, hud }) {
     if (!sec) {
       const say = (k) => D.filter((n) => n.katman === k).length;
       const kontrol = kontrolKumesi();
-      return `<div class="gag-yan"><h4>MineKO ağ grafiği</h4>
+      return `<div class="gag-yan"><h4>EuroKo ağ grafiği</h4>
         <div class="gag-ozet">${KATMAN.map(([k, a, r]) => `<div><i style="background:${r}"></i>${a}<b>${say(k)}</b></div>`).join('')}
           <div><i style="background:#ccc"></i>Bağ<b>${B.length}</b></div></div>
         <div class="gag-ozet">${Object.entries(DURUM).map(([k, [a, r]]) => `<div><i style="background:${r}"></i>${a}<b>${D.filter((n) => n.durum === k).length}</b></div>`).join('')}

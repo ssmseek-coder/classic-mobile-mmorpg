@@ -196,7 +196,7 @@ export function initGmProje({ sb, character, hud }) {
         <button data-g="guncelleme" class="${gorunum === 'guncelleme' ? 'secili' : ''}">Son güncellemeler <b>${U ? U.length : '…'}</b></button>
         <button data-g="ag" class="${gorunum === 'ag' ? 'secili' : ''}">Ağ grafiği</button></div>
       ${gorunum === 'gorev' ? gorevHtml() : gorunum === 'ag' ? '<div class="gpj-ag"></div>' : guncHtml()}</div>`;
-    if (gorunum === 'ag') agAc(h.querySelector('.gpj-ag'));   // (7.11) MineKO ağ grafiği (gm-ag.js)
+    if (gorunum === 'ag') agAc(h.querySelector('.gpj-ag'));   // (7.11) EuroKo ağ grafiği (gm-ag.js)
     if (taslak) taslakYaz(taslak);
     [...h.querySelectorAll('.gpj-liste, .gpj-yan, .gpj-md, .gpj-pano')].forEach((e, i) => { if (kayd[i]) e.scrollTop = kayd[i]; });
     h.querySelectorAll('input, textarea, select').forEach((e) => e.addEventListener('keydown', (ev) => ev.stopPropagation()));

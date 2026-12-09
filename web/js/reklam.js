@@ -1,10 +1,10 @@
 // Reklam alanları (GM paneli → Reklam alanı): haritaya asılan bayraklar (ör. Moradon kapısındaki BAYRAK-ALANI-1 / 2).
 // Sunucu: reklam_alanlari (kod, zone, x/y/z KO koordinatı = bayrağın alt orta noktası, yaw, genislik, yukseklik, gorsel, aktif).
-// Görsel yoksa varsayılan MineKO bayrağı (assets/reklam/bayrak-mineko.webp, dikey). Bayrak üstte altın bir çubuğa asılı kumaş:
+// Görsel yoksa varsayılan EuroKo bayrağı (assets/reklam/bayrak-euroko.webp, dikey). Bayrak üstte altın bir çubuğa asılı kumaş:
 // alt kısmı rüzgârda hafifçe dalgalanır, ışık alır. Değişiklikler (GM kaydı) anında tüm oyunculara yansır (realtime).
 import * as THREE from '../vendor/three.module.min.js';
 
-export const VARSAYILAN_GORSEL = './assets/reklam/bayrak-mineko.webp';
+export const VARSAYILAN_GORSEL = './assets/reklam/bayrak-euroko.webp';
 const PX_M = 150;   // önerilen görsel çözünürlüğü: metre başına piksel
 /** GM'e önerilen görsel ölçüsü (dikey bayrak oranı) */
 export const onerilenOlcu = (gen, yuk) => ({ w: Math.round(gen * PX_M), h: Math.round(yuk * PX_M) });

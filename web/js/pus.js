@@ -1,5 +1,5 @@
 // KO Power-Up Store (KO'da web sayfası olarak açılan mağaza; kullanıcının verdiği KO PUS görünümü örnek alındı):
-// üstte Knight Cash / Bonus Cash, ortada MineKO logosu, sağda "Item Ad" araması + Ara / Kod Yukle / Bayiler;
+// üstte Knight Cash / Bonus Cash, ortada EuroKo logosu, sağda "Item Ad" araması + Ara / Kod Yukle / Bayiler;
 // 7 sekme (All Items + sunucudaki 6 başlık), 5×4 eşya kutusu (ikon, ad, Price, Quantity, Purchase), altta sayfa okları.
 // Satın alma Knight Cash ile (sunucu pus_al), eşya çantaya gelir. Başlıklar / fiyatlar sunucu pus_kategori + pus_esya.
 import { loadMeta, fromDb, iconHtml, tooltipHtml } from './esya.js';
@@ -54,7 +54,7 @@ function kur() {
           <div><span>Knight Cash</span><b class="pus-kc">0</b></div>
           <div><span>Bonus Cash</span><b class="pus-bc">0</b></div>
         </div>
-        <img class="pus-logo" src="${V('./assets/ui/pus/mineko_logo.webp')}" alt="MineKO" draggable="false">
+        <img class="pus-logo" src="${V('./assets/ui/pus/euroko_logo.webp')}" alt="EuroKo" draggable="false">
         <div class="pus-ara">
           <div class="pus-ara-sat"><span>Item Ad:</span><input class="pus-ara-kutu" maxlength="40" placeholder="eşya adı..."><button class="pus-btn" data-k="ara">Ara</button><button class="pus-btn" data-k="kod">Kod Yükle</button></div>
           <div class="pus-ara-sat"><span class="pus-ipucu">Aramak istediğiniz eşyada geçen bir kelime...</span><button class="pus-btn" data-k="bayi">Bayiler</button></div>

@@ -35,12 +35,12 @@ function koMatris3([px, py, pz], q, [sx, sy, sz]) {
 // çapa noktası bayrağın direk tarafındaki alt köşesi, kumaş yerel +x (rüzgâr) ve +y (yukarı) yönünde; taban boy 2,4 × 2,4 m × ölçek.
 // İlk 10 kayıt (dokusuz) güney meydanı klan bayrakları — onları startBayraklar klan verisiyle çizer, burada yok.
 // Dokular: Human (f_ bat_e_flag_elmo128_a1), Karus (f_ bat_e_flag_karus128_a1), tarafsız (bat_e_flag_neutrality);
-// "Knight Online" 16th_noahd_k/s_2018 bayrakları MineKO logolu (kullanıcı isteği).
+// "Knight Online" 16th_noahd_k/s_2018 bayrakları EuroKo logolu (kullanıcı isteği).
 const KW = 2.4, KH = 2.4;   // (5.11 12:05) kullanıcı isteğiyle eski boyuta dönüldü (1 m denemesi geri alındı)   // (5.11) KO kumaş taban boyu 1 × 1 m × ölçek (lamba / direk sancakları; klan bayraklarının onaylı yüksekliğiyle tutarlı: 19,4 + 1,345/2 ≈ 20,1)
 const KLAN_KO = false;   // klan bayrakları: KO .flag kaydı yerine eski (3,5 × 2,1 m) bayrak
 let KO_JSON = null; const koJson = () => (KO_JSON ||= fetch('./assets/bayrak/bayraklar.json').then((r) => (r.ok ? r.json() : null)).catch(() => null));
 // (4.11) iki yüzlü bayrak: dünya grubu z-aynalı (world.scale.z = −1) olduğu için ön yüz dokuyu ters (aynalı) gösteriyordu, arka yüz düz.
-// Yazılı / simgeli bayraklarda (MineKO, tarafsız, klan) ön yüz u-aynalı doku ile çizilir → iki yüzden de doğru okunur.
+// Yazılı / simgeli bayraklarda (EuroKo, tarafsız, klan) ön yüz u-aynalı doku ile çizilir → iki yüzden de doğru okunur.
 // Ön ve arka geometri konum / normal / indeksi paylaşır (dalgalanma ikisine birden). Human / Karus / tarafsız sancaklarda (yırtık uç tek tarafta) ayna yok.
 function ikiYuz(geo, tex, ek = {}, ayna = true, eksen = 0) {   // eksen: aynalanacak doku ekseni (0 = u; 1 = v — kumaşın yerel x'i dikey duran sancaklar)
   if (!ayna) { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, ...ek })); return m; }
@@ -76,8 +76,8 @@ export function startBayraklar({ sb, zone, world }) {
       //   ve derinlik ofseti (kameraya doğru) — KO'da da duvar sancakları neredeyse kıpırdamaz
       const M = kok.matrix.elements, yx = Math.hypot(M[0], M[1], M[2]) || 1, yy = Math.hypot(M[4], M[5], M[6]) || 1;
       const dikX = Math.abs(M[1] / yx) > 0.7, asili = M[5] / yy < -0.5 || dikX;
-      const mesh = ikiYuz(geo, tex, { alphaTest: 0.4, ...(asili ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } : {}) }, /^mineko/.test(f.d), dikX ? 1 : 0);   // yalnız yazılı MineKO sancakları aynalanır (Human / Karus / tarafsızın yırtık ucu tek tarafta kalmalı)
-      kok.add(mesh); kumaslar.push({ mesh, taban: Float32Array.from(geo.attributes.position.array), faz: i * 1.37, genlik: asili ? (/^mineko/.test(f.d) ? (dikX ? 0.32 : 0.55) : 0.22) : 1.6, sarkik: asili && !dikX });   // (5.11) MineKO sancakları da sallanır; lamba sancağı (yerel y aşağı) üst kenardan asılı → dalga y'ye göre artar   // (5.11) kullanıcı isteği: daha çok sallansın
+      const mesh = ikiYuz(geo, tex, { alphaTest: 0.4, ...(asili ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 } : {}) }, /^euroko/.test(f.d), dikX ? 1 : 0);   // yalnız yazılı EuroKo sancakları aynalanır (Human / Karus / tarafsızın yırtık ucu tek tarafta kalmalı)
+      kok.add(mesh); kumaslar.push({ mesh, taban: Float32Array.from(geo.attributes.position.array), faz: i * 1.37, genlik: asili ? (/^euroko/.test(f.d) ? (dikX ? 0.32 : 0.55) : 0.22) : 1.6, sarkik: asili && !dikX });   // (5.11) EuroKo sancakları da sallanır; lamba sancağı (yerel y aşağı) üst kenardan asılı → dalga y'ye göre artar   // (5.11) kullanıcı isteği: daha çok sallansın
     });
   })();
   // sıralar: her sıra bir ulusun ilk 5 klanı (i. direk = i. klan). Kaleler: aynı ulusun iki karşılıklı sırası
