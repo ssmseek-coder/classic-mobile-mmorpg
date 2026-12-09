@@ -6389,7 +6389,7 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
 .ko-genie-sub, #baglanti-gosterge { display: none !important; }
 
 /* herkes için sabit tam ekran düğmesi (GM'in şeridi #ko-gm-ust varsa o kullanılır) */
-#ko-tam-btn { all: unset; box-sizing: border-box; position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 41; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; background: rgba(10,8,6,.62); border: 1px solid rgba(226,184,90,.55); color: #e8d9ae; cursor: pointer; opacity: .8; -webkit-tap-highlight-color: transparent; }
+#ko-tam-btn { all: unset; box-sizing: border-box; position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 2147483000; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; background: rgba(10,8,6,.62); border: 1px solid rgba(226,184,90,.55); color: #e8d9ae; cursor: pointer; opacity: .8; -webkit-tap-highlight-color: transparent; }
 #ko-tam-btn:hover, #ko-tam-btn:active { opacity: 1; border-color: #e2b85a; color: #fff; }
 #ko-tam-btn.acik { background: rgba(184,145,63,.9); border-color: #f1d07c; color: #1b1307; }
 #ko-tam-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

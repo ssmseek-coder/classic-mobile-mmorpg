@@ -22,6 +22,7 @@ export function tamEkranDugme() {
   b.id = 'ko-tam-btn'; b.type = 'button'; b.title = 'Fullscreen'; b.setAttribute('aria-label', 'Fullscreen');
   b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   const durum = () => {
+    if (!b.isConnected && document.body) document.body.append(b);   // oyun başka bir öğeyi silerse geri ekle
     b.classList.toggle('acik', tamEkranda());
     const gm = document.getElementById('ko-gm-ust');
     b.style.display = gm && gm.getClientRects().length ? 'none' : '';   // GM şeridi gerçekten görünüyorsa çift düğme olmasın
