@@ -8,7 +8,7 @@ const RF = { ALPHA: 0x1, NOFOG: 0x2, DOUBLE: 0x4, BOARD_Y: 0x8, WINDY: 0x20, NOL
 // D3DBLEND → three
 const BLEND = { 1: THREE.ZeroFactor, 2: THREE.OneFactor, 3: THREE.SrcColorFactor, 4: THREE.OneMinusSrcColorFactor, 5: THREE.SrcAlphaFactor, 6: THREE.OneMinusSrcAlphaFactor, 7: THREE.DstAlphaFactor, 8: THREE.OneMinusDstAlphaFactor, 9: THREE.DstColorFactor, 10: THREE.OneMinusDstColorFactor };
 
-export async function loadObjects(base, renderer, onProgress = () => {}) {
+export async function loadObjects(base, renderer, onProgress = () => {}, opt = {}) {
   const r = await fetch(`${base}/objects/meta.json`);
   if (!r.ok) return null;
   const meta = await r.json();
@@ -65,8 +65,14 @@ export async function loadObjects(base, renderer, onProgress = () => {}) {
   const group = new THREE.Group(); group.name = 'objects';
   const batches = [], flipbooks = [];
   const tmp = new THREE.Vector3();
+  const gizlenen = [];   // opt.gizle ile çizilmeyen nesnelerin ayak noktaları [x, z] (çarpışması da kaldırılır)
   for (const gm of meta.groups) {
     if (gm.tex < 0 && meta.meshes[gm.mesh].n <= 8) continue;   // dokusuz küçük yardımcı mesh (zz_fx işaretçileri): oyunda çizilmez
+    if (opt.gizle && gm.tex >= 0 && opt.gizle.test(meta.textures[gm.tex]?.name || '')) {
+      const a = new Float32Array(instBuf, gm.inst[0], gm.inst[1] * 16);
+      for (let j = 0; j < gm.inst[1]; j++) gizlenen.push([a[j * 16 + 12], a[j * 16 + 14]]);
+      continue;
+    }
     const map = gm.tex >= 0 ? textures[gm.tex] : null;
     const texMeta = gm.tex >= 0 ? meta.textures[gm.tex] : null;
     const f = gm.flags;
@@ -161,6 +167,7 @@ export async function loadObjects(base, renderer, onProgress = () => {}) {
   };
   group.userData.cull = cull;
   group.userData.collision = meta.collision;
+  group.userData.gizlenen = gizlenen;
   group.userData.stats = { groups: meta.groups.length, parts: meta.parts, shapes: meta.shapes, s3tc, textures: textures.length };
   return group;
 }

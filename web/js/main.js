@@ -1083,7 +1083,10 @@ $('mini-dot').addEventListener('click', (e) => {
     const fogMats = [terrain.userData.material, ...(state.water ? state.water.children.map((m) => m.material) : [])];
     for (const m of fogMats) { m.uniforms.uFogColor.value = fogColor; m.uniforms.uFogNear.value = FOG_NEAR; m.uniforms.uFogFar.value = FOG_FAR; }
     try {
-      const objs = await loadObjects(base, renderer, (t) => { const m = /\((\d+)\/(\d+)\)/.exec(t); status(t, m ? 0.3 + 0.45 * (m[1] / m[2]) : 0.3); });
+      // Ronark Land Base: ağaç / çalı çizilmez ve çarpışması kalkar (oyuncu takılmasın)
+      const GIZLE = HARITA === 'freezone_c' ? /(tree|bush)/i : null, GIZLE_ISTISNA = /treepostwoo/i;
+      const objs = await loadObjects(base, renderer, (t) => { const m = /\((\d+)\/(\d+)\)/.exec(t); status(t, m ? 0.3 + 0.45 * (m[1] / m[2]) : 0.3); },
+        GIZLE ? { gizle: { test: (n) => GIZLE.test(n) && !GIZLE_ISTISNA.test(n) } } : {});
       if (objs) { world.add(objs); state.objects = objs; }
       const cr = await fetch(`${base}/objects/collision.bin`);
       if (cr.ok) {
@@ -1091,6 +1094,24 @@ $('mini-dot').addEventListener('click', (e) => {
         let f;
         if (objs?.userData.collision?.fmt === 'i16') { const q = new Int16Array(raw), k = objs.userData.collision.scale; f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] * k; }
         else f = new Float32Array(raw);
+        // gizlenen ağaçların gövde çarpışması: ayak noktasına 2,2 m içindeki üçgenler atılır
+        const gz = objs?.userData.gizlenen;
+        if (gz?.length) {
+          const R = 2.2, C = 4, hucre = new Map();
+          for (const [x, z] of gz) { const k = Math.floor(x / C) * 100003 + Math.floor(z / C); (hucre.get(k) || hucre.set(k, []).get(k)).push([x, z]); }
+          const yakin = (x, z) => {
+            const cx = Math.floor(x / C), cz = Math.floor(z / C);
+            for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of hucre.get((cx + i) * 100003 + cz + j) || []) if (Math.hypot(p[0] - x, p[1] - z) < R) return true;
+            return false;
+          };
+          const tut = []; let at = 0;
+          for (let t = 0; t < f.length; t += 9) {
+            const mx = (f[t] + f[t + 3] + f[t + 6]) / 3, mz = (f[t + 2] + f[t + 5] + f[t + 8]) / 3;
+            if (yakin(mx, mz)) { at++; continue; }
+            for (let k = 0; k < 9; k++) tut.push(f[t + k]);
+          }
+          if (at) { f = new Float32Array(tut); console.info(`Ağaç çarpışması kaldırıldı: ${at} üçgen / ${gz.length} ağaç`); }
+        }
         state.col = new Collision(f, state.world);
       }
     } catch (e) { console.warn('nesneler yüklenemedi', e); }
