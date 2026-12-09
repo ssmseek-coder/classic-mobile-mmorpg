@@ -378,7 +378,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   const MS_ESYA = new Set([900144023, 300144036, 300145037, 300145039]);   // Monster Stone (yetenek çubuğundan kullanılır)
   const IRK_ESYA = new Set([810096000, 800016000]);   // Nation Transfer → ulus değiştirme (irk-degistir.js)
   const kullanilir = (it) => [511000000, 750680000].includes(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
-  const PREMIUM_ESYA = new Set([399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
+  const PREMIUM_ESYA = new Set([399300914,399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
   async function premiumEtkinlestir(slot) {
     if (bekleyen.has(slot)) return;
     bekleyen.add(slot); sessiz = performance.now() + 2500;
@@ -388,7 +388,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       if (!data?.ok) { hud.notice?.(data?.reason || 'Premium etkinleştirilemedi.', 'hata'); return; }
       await load();
       const ad = data.premium === 'switch' ? 'Switching Premium' : ({exp:'EXP Premium',disc:'DISC Premium',war:'WAR Premium'}[data.premium] || 'Premium');
-      hud.info?.(data.premium === 'switch' ? 'EXP, DISC ve WAR Premium üyelikleri etkinleştirildi. Aktif modu Premium menüsünden değiştirebilirsin.' : `${ad} ${data.days} gün etkinleştirildi.`, 'beceri');
+      hud.info?.(data.premium === 'clan' ? `Clan Premium ${data.days} gün etkinleştirildi: tüm klan üyeleri bonus kazanır.` : data.premium === 'switch' ? 'EXP, DISC ve WAR Premium üyelikleri etkinleştirildi. Aktif modu Premium menüsünden değiştirebilirsin.' : `${ad} ${data.days} gün etkinleştirildi.`, 'beceri');
       dispatchEvent(new CustomEvent('ko-premium-yenile'));
     } finally { bekleyen.delete(slot); }
   }
