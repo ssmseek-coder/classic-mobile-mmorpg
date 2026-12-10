@@ -82,6 +82,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       });
       options.set(type, button); pop.appendChild(button);
     }
+    const klanSatir = document.createElement('div'); klanSatir.className = 'ko-premium-option ko-premium-klan'; klanSatir.hidden = true; pop.appendChild(klanSatir);   // (10.12) Clan Premium: mod değil, kişisel premium'a eklenen klan bonusu
     pop.prepend(status); wrap.append(toggle, pop); root.appendChild(wrap);
     const premiumUiYenile = async () => {
       if (premiumUiBusy) return;
@@ -102,6 +103,9 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
         }
         status.textContent = activeLabel ? `Aktif Premium: ${activeLabel}` : 'Aktif Premium yok';
         toggle.textContent = activeLabel ? `PRE · ${active.toUpperCase()}` : 'PRE';
+        const kb = data.clan ? new Date(data.clan) : null, klanVar = !!kb && kb.getTime() > now;
+        klanSatir.hidden = !klanVar; if (klanVar) klanSatir.textContent = `CLAN · ${kb.toLocaleDateString('tr-TR')} (EXP +%30 · Noah +%100 · NP +12)`;
+        if (klanVar && !activeLabel) toggle.textContent = 'PRE · CLAN';
       } finally { premiumUiBusy = false; }
     };
     toggle.addEventListener('click', async (e) => {

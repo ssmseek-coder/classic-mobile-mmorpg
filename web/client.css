@@ -6397,3 +6397,5 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
 /* skill / kısayol çubuğu işlem bilgileri (sohbet) kutusunun ÜSTÜNDE kalır: kutu sonradan eklendiği için çubuğu örtüyor ve dokunuşları yutuyordu */
 .ko-hotkey { z-index: 2; }
 .ko-info { z-index: 1; }
+.ko-premium-option.ko-premium-klan { border-color: #e1bd68 !important; background: #4a3b1e !important; color: #ffe5a4 !important; cursor: default !important; box-sizing: border-box; }
+.ko-premium-option.ko-premium-klan[hidden] { display: none !important; }
