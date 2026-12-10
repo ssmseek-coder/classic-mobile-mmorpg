@@ -164,7 +164,8 @@ export const kalanSure = (r) => (r?.bitis ? Math.max(0, (new Date(r.bitis).getTi
 const PET_ETKI_KIND = new Set([150, 151, 152, 170, 172, 173, 174, 176]);
 const PET_ETKI = {
   700039000: ['Otomatik toplama: 5 m (seçili türler)'], 900386900: ['Otomatik toplama: 5 m (seçili türler)'],
-  700042000: ['Can: +300', 'Savunma: +50', 'Hasar: +%5'],
+  700042000: ['Can: +300', 'Savunma: +50', 'Hasar: +%5', 'Ağırlık: +300'],
+  700038000: ['Sandıktan alınan Noah: +%100'],
   700047000: ['Ağırlık: +200', 'Ulusal puan: +3 (öldürme başına)'],
   700012000: ['Pet Toplama komutu (Paket yuvasında)'],
   700014000: ['Pet hasarı: +%20 (Paket yuvasında)'], 700015000: ['Pet savunması: +%20 (Paket yuvasında)'],
