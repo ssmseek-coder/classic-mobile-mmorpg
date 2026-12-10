@@ -540,9 +540,9 @@ const SOL_DON = { ham: (m) => m, ayna: aynaM, ters: tersM, x180: x180M, z180: z1
 const KALKAN_AYAR = (() => { try { return new URLSearchParams(location.search).get('kalkanayar') != null; } catch { return false; } })();
 const kalkanSayac = { x: 0, y: 0, z: 0 };
 let sonKalkan = null, kalkanPanelEl = null;
-const kalkanRot = (m) => {
+const kalkanRot = (m, sy_ = kalkanSayac) => {
   const cs = (n) => [[1, 0, -1, 0][n & 3], [0, 1, 0, -1][n & 3]];
-  const [cx, sx] = cs(kalkanSayac.x), [cy, sy] = cs(kalkanSayac.y), [cz, sz] = cs(kalkanSayac.z);
+  const [cx, sx] = cs(sy_.x), [cy, sy] = cs(sy_.y), [cz, sz] = cs(sy_.z);
   const Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]], Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
   const mul = (A, B) => A.map((r, i) => B[0].map((_, c) => r[0] * B[0][c] + r[1] * B[1][c] + r[2] * B[2][c]));
   const R = mul(Rz, mul(Ry, Rx)), L = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]], N = mul(R, L), o = m.slice();
@@ -561,7 +561,7 @@ const kalkanPanel = () => {
   d.append(et); yaz(); document.body.append(d);
 };
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
-const KALKAN_ISTISNA = { '17_9102_00_': (() => { try { return new URLSearchParams(location.search).get('dread') || 'ham'; } catch { return 'ham'; } })() };   // Dread Shield
+const KALKAN_ISTISNA = { '17_9102_00_': { mod: 'ham', don: { x: 0, y: 2, z: 1 } } };   // Dread Shield (+0…+10): ayar panelinde bulunan duruş (ham + x0 y2 z1)
 const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
 // kazma (Mattock / Golden Mattock): sap ekseni (Y) etrafında 90° — kazmanın ucu yatay değil dik (salınım düzleminde) durur
 const KAZMA = new Set(['3_8913_20_0', '3_8913_50_0']);
@@ -879,7 +879,9 @@ export async function applyGear(api, race, codes, force = false) {
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
-      const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')] || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
+      let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.mod || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
+      const kalDon = slot === 8 && pj !== J.lh2 ? KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don : null;
+      if (kalDon) pm = kalkanRot(pm, kalDon);
       const pmF = slot === 8 && pj !== J.lh2 && KALKAN_AYAR ? (sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm)) : pm;
       api.setPlug(key, p.obj, j, pmF);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pmF, name);
