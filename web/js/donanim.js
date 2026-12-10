@@ -541,6 +541,15 @@ const KALKAN_AYAR = (() => { try { return new URLSearchParams(location.search).g
 const kalkanSayac = { x: 0, y: 0, z: 0 };   // kalkan paneli
 const yaySayac = { x: 0, y: 0, z: 0 };       // yay paneli
 let sonKalkan = null, sonYay = null, kalkanPanelEl = null;
+// model başına duruş (public.esya_durus): kalkan 'ters' + (x,y,z) çeyrek dönüş; yay ham + (x,y,z). Kayıt yoksa varsayılan.
+const DURUS = new Map(), DURUS_VARS = { kalkan: { x: 0, y: 2, z: 1 }, yay: { x: 0, y: 2, z: 0 } }, panelGuncel = [];
+let DURUS_SB = null;
+const durusAnahtar = (ad) => String(ad).replace(/\d$/, '');
+const durusSayac = (tur, ad) => DURUS.get(tur + ':' + durusAnahtar(ad)) || DURUS_VARS[tur];
+export async function durusYukle(sb) {
+  DURUS_SB = sb;
+  try { const { data } = await sb.from('esya_durus').select('model,tur,x,y,z'); DURUS.clear(); for (const r of data || []) DURUS.set(r.tur + ':' + r.model, { x: r.x, y: r.y, z: r.z }); } catch { /* varsayılanlar */ }
+}
 const kalkanRot = (m, sy_ = kalkanSayac) => {
   const cs = (n) => [[1, 0, -1, 0][n & 3], [0, 1, 0, -1][n & 3]];
   const [cx, sx] = cs(sy_.x), [cy, sy] = cs(sy_.y), [cz, sz] = cs(sy_.z);
@@ -554,23 +563,28 @@ const kalkanPanel = () => {
   if (kalkanPanelEl?.isConnected) return;
   const d = document.createElement('div'); kalkanPanelEl = d;
   d.style.cssText = 'position:fixed;left:8px;bottom:120px;z-index:99999;background:#000c;color:#fff;font:14px sans-serif;padding:8px;border:1px solid #fff6;border-radius:8px;display:flex;flex-direction:column;gap:6px;max-width:300px';
-  for (const [ad, sayac, al] of [['Kalkan', kalkanSayac, () => sonKalkan], ['Yay', yaySayac, () => sonYay]]) {
+  for (const [ad, sayac, al, tur] of [['Kalkan', kalkanSayac, () => sonKalkan, 'kalkan'], ['Yay', yaySayac, () => sonYay, 'yay']]) {
+    const kutu = document.createElement('div'); kutu.style.cssText = 'display:flex;flex-direction:column;gap:4px';
     const satir = document.createElement('div'); satir.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
     const bas = document.createElement('b'); bas.textContent = ad; bas.style.minWidth = '44px';
-    const et = document.createElement('span'); const yaz = () => { et.textContent = `x${sayac.x & 3} y${sayac.y & 3} z${sayac.z & 3}`; };
+    const et = document.createElement('span'), mod = document.createElement('div'); mod.style.cssText = 'font-size:12px;opacity:.75';
+    const yaz = () => { et.textContent = `x${sayac.x & 3} y${sayac.y & 3} z${sayac.z & 3}`; const t = al(); mod.textContent = t ? `model ${t.model}` : 'takılı değil'; };
+    panelGuncel.push(yaz);
     const uygula = () => { yaz(); const t = al(); if (t) t.api.setPlug(t.key, t.obj, t.j, kalkanRot(t.m, sayac)); };
     const dugme = (a, fn) => { const b = document.createElement('button'); b.textContent = a; b.style.cssText = 'font-size:16px;padding:8px 10px;border-radius:6px'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); uygula(); }); satir.append(b); };
     satir.append(bas); dugme('X', () => sayac.x++); dugme('Y', () => sayac.y++); dugme('Z', () => sayac.z++);
     dugme('0', () => { sayac.x = sayac.y = sayac.z = 0; });
-    satir.append(et); yaz(); d.append(satir);
+    dugme('Kaydet', async () => {
+      const t = al(); if (!t || !DURUS_SB) { mod.textContent = 'takılı eşya yok'; return; }
+      const { data, error } = await DURUS_SB.rpc('gm_esya_durus_kaydet', { p_model: t.model, p_tur: tur, p_x: sayac.x & 3, p_y: sayac.y & 3, p_z: sayac.z & 3 });
+      if (error || !data?.ok) { mod.textContent = 'Kaydedilemedi: ' + (error?.message || data?.reason || ''); return; }
+      DURUS.set(tur + ':' + t.model, { x: sayac.x & 3, y: sayac.y & 3, z: sayac.z & 3 }); mod.textContent = `Kaydedildi: ${t.model} (herkes için)`;
+    });
+    satir.append(et); yaz(); kutu.append(satir, mod); d.append(kutu);
   }
   document.body.append(d);
 };
-// yaylar (sol dirsek, J.lh2): ham matris + ayar panelinde bulunan duruş (x0 y2 z0 = dikey, sol elde)
-const YAY_DON = { x: 0, y: 2, z: 0 };
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
-const KALKAN_ISTISNA = {};   // (model adına göre kalkan istisnası gerekirse: { '<model>_': { mod, don } })
-const KALKAN_DON = { x: 0, y: 2, z: 1 };   // tüm kalkanlar: 'ters' + ayar panelinde bulunan duruş (x0 y2 z1)
 const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
 // kazma (Mattock / Golden Mattock): sap ekseni (Y) etrafında 90° — kazmanın ucu yatay değil dik (salınım düzleminde) durur
 const KAZMA = new Set(['3_8913_20_0', '3_8913_50_0']);
@@ -888,10 +902,19 @@ export async function applyGear(api, race, codes, force = false) {
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
-      let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.mod || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
-      const kalDon = slot === 8 ? (pj === J.lh2 ? YAY_DON : (KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don || KALKAN_DON)) : null;
-      if (kalDon) pm = kalkanRot(pm, kalDon);
-      const pmF = slot === 8 && KALKAN_AYAR ? (pj === J.lh2 ? (sonKalkan = null, sonYay = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, yaySayac)) : (sonYay = null, sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, kalkanSayac))) : pm;
+      let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
+      const tur = slot === 8 ? (pj === J.lh2 ? 'yay' : 'kalkan') : null;   // kalkan / yay: model başına kayıtlı duruş (esya_durus) ya da varsayılan; ayar paneli (?kalkanayar=1) o modeli canlı döndürür
+      let pmF = pm;
+      if (tur) {
+        const sy = tur === 'yay' ? yaySayac : kalkanSayac, efe = durusSayac(tur, name);
+        if (KALKAN_AYAR) {
+          Object.assign(sy, efe);
+          const kayit = { api, key, obj: p.obj, j, m: pm, model: durusAnahtar(name), tur };
+          if (tur === 'yay') { sonKalkan = null; sonYay = kayit; } else { sonYay = null; sonKalkan = kayit; }
+          kalkanPanel(); panelGuncel.forEach((f) => f());
+          pmF = kalkanRot(pm, sy);
+        } else pmF = kalkanRot(pm, efe);
+      }
       api.setPlug(key, p.obj, j, pmF);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pmF, name);
     }).catch(() => {}));

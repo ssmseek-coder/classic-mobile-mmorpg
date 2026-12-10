@@ -100,6 +100,7 @@ const SESSION = BOOT?.sb && BOOT.character ? await (async () => {
 // GM listesi (isim üstünde <GM> etiketi için; sunucu tablosu — istemci bildirimine güvenilmez)
 const GMS = new Set();
 if (BOOT?.sb) { try { const { data } = await BOOT.sb.from('gms').select('char_id'); data?.forEach((r) => GMS.add(Number(r.char_id))); } catch {} }
+if (BOOT?.sb) { try { const { durusYukle } = await import('./donanim.js'); await durusYukle(BOOT.sb); } catch {} }   // kalkan / yay model duruşları (esya_durus)
 const ZONE = (BOOT?.character?.zone || params.get('bolge') || 'moradon').replace(/[^a-z0-9_]/gi, '');
 // KO klan görev arenaları (deadsoft Zones.tbl 54 / 93 / 94): her klana ayrı örnek "klanq_<boss>_<klan>"; harita dosyası ortak
 const KLAN_ARENA = { caitharos: ['clanfight_b', 'Caitharos Arena'], isiloon: ['dungeon_b2th', 'Isiloon Arena'], felankor: ['dragon_a', 'Felankor Arena'] };
