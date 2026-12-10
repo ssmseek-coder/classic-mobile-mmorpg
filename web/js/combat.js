@@ -1574,6 +1574,7 @@ export async function startCombat(ctx) {
         selectTarget(m);
       }
       n = target;
+      if (isDead(n)) { clearTarget(); hud.notice('The target is already dead.', 'hata'); return false; }   // ölü hedefe skill sunucuya gitmez; hedef çubuğu temizlenir
       const d = Math.hypot(n.pos.x - player.position.x, n.pos.z - player.position.z);
       const menzil = blowArrow(s) ? 5 : s.tip1 === 1 ? n.t.attack_range + 2 : s.tip1 === 2 ? Math.max(s.menzil || 0, yayMenzili() + 1) : Math.max(10, s.menzil || 20);
       if (d > menzil) {
@@ -1704,7 +1705,7 @@ export async function startCombat(ctx) {
     finally { skillBusy = false; }
     if (res.error) { ucus?.iptal(); mpGeri(); reddet(); hud.notice(res.error.message, 'hata'); return false; }
     const d = res.data;
-    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
+    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (d?.reason === 'ölü') { if (n) { n.hp = 0; if (target === n) clearTarget(); } hud.notice('The target is already dead.', 'hata'); } else if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
       if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
     for (const pl of onYayin) state.net?.fx?.(pl);   // onaylandı: erken efektler artık diğer oyunculara da
     if (d.mp == null && mpDus) { S.mp = Math.max(0, S.mp - Number(s.mp)); showStats(); }   // (8.11) sunucu değer döndürmediyse onaydan sonra düş
