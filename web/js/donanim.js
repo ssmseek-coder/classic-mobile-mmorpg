@@ -536,10 +536,11 @@ const aynaM = (m) => m.map((v, i) => (i < 3 ? -v : v));
 const x180M = (m) => m.map((v, i) => ((i >= 4 && i < 7) || (i >= 8 && i < 11) ? -v : v));
 const z180M = (m) => m.map((v, i) => (i < 7 && i !== 3 ? -v : v));
 const SOL_DON = { ham: (m) => m, ayna: aynaM, ters: tersM, x180: x180M, z180: z180M };
-// Kalkan ayar paneli (?kalkanayar=1): kalkanı eksenlerde 90° döndürerek doğru duruşu bulmak için (yalnız test)
+// Kalkan / yay ayar paneli (?kalkanayar=1): kalkanı ve yayı eksenlerde 90° döndürerek doğru duruşu bulmak için (yalnız test)
 const KALKAN_AYAR = (() => { try { return new URLSearchParams(location.search).get('kalkanayar') != null; } catch { return false; } })();
-const kalkanSayac = { x: 0, y: 0, z: 0 };
-let sonKalkan = null, kalkanPanelEl = null;
+const kalkanSayac = { x: 0, y: 0, z: 0 };   // kalkan paneli
+const yaySayac = { x: 0, y: 0, z: 0 };       // yay paneli
+let sonKalkan = null, sonYay = null, kalkanPanelEl = null;
 const kalkanRot = (m, sy_ = kalkanSayac) => {
   const cs = (n) => [[1, 0, -1, 0][n & 3], [0, 1, 0, -1][n & 3]];
   const [cx, sx] = cs(sy_.x), [cy, sy] = cs(sy_.y), [cz, sz] = cs(sy_.z);
@@ -552,13 +553,18 @@ const kalkanRot = (m, sy_ = kalkanSayac) => {
 const kalkanPanel = () => {
   if (kalkanPanelEl?.isConnected) return;
   const d = document.createElement('div'); kalkanPanelEl = d;
-  d.style.cssText = 'position:fixed;left:8px;bottom:120px;z-index:99999;background:#000c;color:#fff;font:14px sans-serif;padding:8px;border:1px solid #fff6;border-radius:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:260px';
-  const et = document.createElement('span'); const yaz = () => { et.textContent = `x${kalkanSayac.x & 3} y${kalkanSayac.y & 3} z${kalkanSayac.z & 3}`; };
-  const uygula = () => { yaz(); if (sonKalkan) sonKalkan.api.setPlug(sonKalkan.key, sonKalkan.obj, sonKalkan.j, kalkanRot(sonKalkan.m)); };
-  const dugme = (ad, fn) => { const b = document.createElement('button'); b.textContent = ad; b.style.cssText = 'font-size:16px;padding:8px 12px;border-radius:6px'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); uygula(); }); d.append(b); };
-  dugme('X 90', () => kalkanSayac.x++); dugme('Y 90', () => kalkanSayac.y++); dugme('Z 90', () => kalkanSayac.z++);
-  dugme('Sıfırla', () => { kalkanSayac.x = kalkanSayac.y = kalkanSayac.z = 0; });
-  d.append(et); yaz(); document.body.append(d);
+  d.style.cssText = 'position:fixed;left:8px;bottom:120px;z-index:99999;background:#000c;color:#fff;font:14px sans-serif;padding:8px;border:1px solid #fff6;border-radius:8px;display:flex;flex-direction:column;gap:6px;max-width:300px';
+  for (const [ad, sayac, al] of [['Kalkan', kalkanSayac, () => sonKalkan], ['Yay', yaySayac, () => sonYay]]) {
+    const satir = document.createElement('div'); satir.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+    const bas = document.createElement('b'); bas.textContent = ad; bas.style.minWidth = '44px';
+    const et = document.createElement('span'); const yaz = () => { et.textContent = `x${sayac.x & 3} y${sayac.y & 3} z${sayac.z & 3}`; };
+    const uygula = () => { yaz(); const t = al(); if (t) t.api.setPlug(t.key, t.obj, t.j, kalkanRot(t.m, sayac)); };
+    const dugme = (a, fn) => { const b = document.createElement('button'); b.textContent = a; b.style.cssText = 'font-size:16px;padding:8px 10px;border-radius:6px'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); uygula(); }); satir.append(b); };
+    satir.append(bas); dugme('X', () => sayac.x++); dugme('Y', () => sayac.y++); dugme('Z', () => sayac.z++);
+    dugme('0', () => { sayac.x = sayac.y = sayac.z = 0; });
+    satir.append(et); yaz(); d.append(satir);
+  }
+  document.body.append(d);
 };
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
 const KALKAN_ISTISNA = { '17_9102_00_': { mod: 'ham', don: { x: 0, y: 2, z: 1 } } };   // Dread Shield (+0…+10): ayar panelinde bulunan duruş (ham + x0 y2 z1)
@@ -882,7 +888,7 @@ export async function applyGear(api, race, codes, force = false) {
       let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.mod || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
       const kalDon = slot === 8 && pj !== J.lh2 ? KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don : null;
       if (kalDon) pm = kalkanRot(pm, kalDon);
-      const pmF = slot === 8 && pj !== J.lh2 && KALKAN_AYAR ? (sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm)) : pm;
+      const pmF = slot === 8 && KALKAN_AYAR ? (pj === J.lh2 ? (sonYay = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, yaySayac)) : (sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, kalkanSayac))) : pm;
       api.setPlug(key, p.obj, j, pmF);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pmF, name);
     }).catch(() => {}));
