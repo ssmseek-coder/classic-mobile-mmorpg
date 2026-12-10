@@ -41,11 +41,11 @@ const RACE = {
   2: { name: 'Tuarek', nation: 1, classes: [2, 4], btn: 'btn_race_ka_tu', desc: 'Agile and versatile; can be a Rogue or a Priest.' },
   3: { name: 'Wrinkle Tuarek', nation: 1, classes: [3], btn: 'btn_race_ka_wt', desc: 'Keepers of ancient magic. Can only be a Magician.' },
   4: { name: 'Puri Tuarek', nation: 1, classes: [4, 3], btn: 'btn_race_ka_pt', desc: 'The graceful healers of Karus; can be a Priest or a Magician.' },
-  6: { name: 'Kurian', nation: 1, classes: [13], btn: 'btn_race_ka_ku', desc: 'The holy warriors of Karus. Kurian class only.' },
+  6: { name: 'Kurian', nation: 1, classes: [13], kapali: true, btn: 'btn_race_ka_ku', desc: 'The holy warriors of Karus. Kurian class only.' },
   11: { name: 'Barbarian', nation: 2, classes: [1], btn: 'btn_race_el_ba', desc: 'The giant warriors of El Morad. Can only be a Warrior.' },
   12: { name: 'Male El Moradian', nation: 2, classes: [1, 2, 3, 4], btn: 'btn_race_el_rm', desc: 'A balanced human race; open to all classes.' },
   13: { name: 'Female El Moradian', nation: 2, classes: [1, 2, 3, 4], btn: 'btn_race_el_rf', desc: 'Graceful and agile; open to all classes.' },
-  14: { name: 'Porutu', nation: 2, classes: [13], btn: 'btn_race_el_ku', desc: 'The holy warriors of El Morad. Porutu class only.' },
+  14: { name: 'Porutu', nation: 2, classes: [13], kapali: true, btn: 'btn_race_el_ku', desc: 'The holy warriors of El Morad. Porutu class only.' },
 };
 // KO 2369 karakter oluşturma meslek açıklamaları (Texts_us.tbl 3205–3217; Karus / El Morad meslek adlarıyla)
 // KO meslek adları (ulusa göre): Karus Berserker / Guardian, Hunter / Penetrator, Sorcerer / Necromancer, Shaman / Dark Priest;
@@ -1064,7 +1064,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       camTarget = yerinde ? { pos: kamPoz, look: kamBak } : { pos: new THREE.Vector3(0, 1.45, 4.3), look: new THREE.Vector3(0, 1.05, 0) };
       stage.fly = null; kyol = null; sabitKam = true; camera.position.copy(camTarget.pos); camera.lookAt(camTarget.look);
       const nation = duzenle ? Number(duzenle.nation) : pickedNation || 1;
-      const races = Object.entries(RACE).filter(([, r]) => r.nation === nation).map(([id]) => +id);
+      const races = Object.entries(RACE).filter(([, r]) => r.nation === nation && !r.kapali).map(([id]) => +id);   // Kurian / Porutu kapalı
       // ulus değişikliği sonrası görünüm: sınıf sabit (meslek → taban sınıf), yalnız o sınıfa izinli ırklar; statlar karakterinkiler
       const TABAN = { 5: 1, 6: 1, 7: 2, 8: 2, 9: 3, 10: 3, 11: 4, 12: 4, 14: 13, 15: 13 };
       const dSinif = duzenle ? (TABAN[duzenle.class] || Number(duzenle.class)) : 0;
@@ -1081,7 +1081,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       const race = g.get('Group_race'), cls = g.get('Group_class'), nm = g.get('Group_name');
       race.classList.add('ko-irk'); cls.classList.add('ko-sinif'); nm.classList.add('ko-isim');
       // KO re_charactercreate birebir: ırk düğmeleri (Kurian / Porutu dahil) orijinal yerleşimdeki yerinde ve yazısıyla; yalnız seçilen ulusunkiler görünür
-      for (const r of Object.values(RACE)) if (r.btn) g.show(r.btn, r.nation === nation);
+      for (const r of Object.values(RACE)) if (r.btn) g.show(r.btn, r.nation === nation && !r.kapali);
       const raceBtn = {};
       for (const r of races) if (RACE[r].btn && g.get(RACE[r].btn)) raceBtn[r] = g.get(RACE[r].btn);
       // meslek düğmeleri: Kurian / Porutu ırkında yalnız kendi düğmesi (btn_class_kurian / btn_class_porutu), diğer ırklarda 4 meslek düğmesi
