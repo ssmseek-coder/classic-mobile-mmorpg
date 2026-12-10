@@ -1712,6 +1712,7 @@ function ustDugmeler() {
   btns.push(['bonus', 'PREMIUM']);
   btns.push(['klanprem', 'CLAN PREMIUM']);   // (10.12) yalnız klanın Clan Premium'u aktifken görünür (PREMIUM ile FULLSCREEN arasında)
   btns.push(['tamekran', 'FULLSCREEN']);   // herkes için tam ekran aç / kapat
+  if (state.ghost || GMS.has(Number(BOOT?.character?.id))) btns.push(['gm', 'GM']);   // GM karakterde GM paneli düğmesi (sarı)
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
     for (const [k, t] of btns) {
