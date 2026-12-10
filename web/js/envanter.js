@@ -381,7 +381,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   const canManaIksiri = (it) => /^(holy water|water of |potion of (life|spirit|intelligence|sagacity|wisdom|soul)|premium potion (hp|mp))/i.test(String(it?.strName || '').trim());
   const MS_ESYA = new Set([900144023, 300144036, 300145037, 300145039]);   // Monster Stone (yetenek çubuğundan kullanılır)
   const IRK_ESYA = new Set([810096000, 800016000]);   // Nation Transfer → ulus değiştirme (irk-degistir.js)
-  const kullanilir = (it) => [511000000, 750680000].includes(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
+  const kullanilir = (it) => [511000000, 750680000].includes(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || PUS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
   const PREMIUM_ESYA = new Set([399300914,399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
   async function premiumEtkinlestir(slot) {
     if (bekleyen.has(slot)) return;
@@ -398,6 +398,19 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   }
   const bekleyen = new Set();
   const PATHOS_PAKET = new Set([508070000, 508074000, 508114000]);
+  // (10.12) PUS paketleri / voucher'ları: çift tık ya da sağ tık → içindeki eşyalar çantaya (pus_paket_ac)
+  const PUS_PAKET = new Set([800440000, 508121000, 508122000, 810037000, 810039000]);
+  async function pusPaketAc(slot) {
+    if (bekleyen.has(slot)) return; bekleyen.add(slot);
+    try {
+      const { data, error } = await sb.rpc('pus_paket_ac', { p_char: character.id, p_slot: slot });
+      if (error) return hud.notice?.(error.message, 'hata');
+      if (!data?.ok) return hud.notice?.(data?.reason || 'You cannot open the package.', 'hata');
+      await load(); await stats();
+      hud.info?.(`${data.ad}: ${(data.esyalar || []).map((x) => `${x.ad}${x.adet > 1 ? ' x' + x.adet : ''}`).join(', ')}`, 'drop');
+      return true;
+    } finally { bekleyen.delete(slot); }
+  }
   // Voucher of Automatic Loot / Mining + Looting: çift tık ya da sağ tıkla "kırılır", süre karaktere yazılır (otomatik toplama loot.js'te)
   const OTO_ESYA = new Set([511000000, 750680000]);
   async function otoVoucherKir(slot) {
@@ -451,6 +464,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     if (PREMIUM_ESYA.has(Number(e.row.item_num))) { await premiumEtkinlestir(slot); return true; }
     if (OTO_ESYA.has(Number(e.row.item_num))) { await otoVoucherKir(slot); return true; }
     if (PATHOS_PAKET.has(Number(e.row.item_num))) { await pathosPaketKir(slot); return true; }
+    if (PUS_PAKET.has(Number(e.row.item_num))) { await pusPaketAc(slot); return true; }
     if (onPet?.esyaMi?.(e.it)) { await onPet.kullan(slot, e.it); return true; }   // Familiar Summon (kısayol çubuğundan)   // KO: totem/parşömen → dönüşüm listesi
     bekleyen.add(slot); sessiz = performance.now() + 2500;
     try {

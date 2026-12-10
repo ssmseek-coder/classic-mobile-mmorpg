@@ -155,7 +155,7 @@ export async function sertifikaMenu({ sb, character, hud, state, ad = '[Peddler]
   const grupOf = (r) => String(r.ad || '').replace(/'s?\s+(Helmet|Armor)$|\s+(Helmet|Armor)$/, '').replace(/' Glove$/, "' Gloves");
   const GRUP = []; for (const r of SER.values()) { const g = grupOf(r); if (!GRUP.includes(g)) GRUP.push(g); }
   const ana = (metin) => npcMenuAc({ ad, model,
-    metin: metin || (npc === 16085 ? 'Bring me a Valkyrie, Gryphon, Bahamut, Yeniçeri or Pathos\' Gloves certificate and I will give you the item with the option of your choice. Which certificate would you like to exchange?' : 'Bring me a Wing of Dragon Exchange Coupon and I will give you wings with the option of your choice.'),
+    metin: metin || (npc === 16085 ? 'Bring me a Valkyrie, Gryphon, Bahamut, Yeniçeri or Pathos\' Gloves certificate and I will give you the item with the option of your choice. Which certificate would you like to exchange?' : 'Bring me a Wing or Tattoo Exchange Coupon (Wing of Dragon, Alencia, Battle Hero, Hellfire Dragon, Solar / Lunar / Stellar / Nimbus Tattoo) and I will give you the item with the option of your choice.'),
     secenekler: [{ ad: 'Item Exchange', kalsin: true, fn: () => exchangeAc(null) }, ...GRUP.map((g) => ({ ad: `Exchange ${g} ${npc === 16085 ? 'certificate' : 'coupon'}`, kalsin: true, fn: () => grupSec(g) })),
       ...(geri ? [{ ad: 'Back', kalsin: true, fn: geri }] : []), { ad: 'Close', html: '<span class="npm-kirmizi">Close</span>', fn: () => npcMenuKapat() }] });
   const grupSec = async (g) => {

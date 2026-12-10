@@ -645,7 +645,11 @@ export function initPet({ sb, character, state, hud, world, player, nameSprite }
             npcMenuKapat(); await konumKaydet();
             try { const d = await rpc('pathos_paket_kir', { p_slot: x.slot }); if (!d.ok) return hata(d.reason); bilgi(`You've received ${d.adet} x ${d.ad}.`, 'seviye'); state.inv?.reload?.(); } catch (er) { hata(er.message); }
           }) },
-          { ad: 'Exchange Wing of Dragon coupon', kalsin: true, fn: () => import('./npc-hizmet.js').then(({ sertifikaMenu }) => sertifikaMenu({ sb, character, hud, state, ad, model, npc: 29056, geri: kupon })) },
+          { ad: 'Open Package / Voucher (Farm, VIP, Magic Bag, Golden Rod, Pickaxe)', kalsin: true, fn: () => sec('Which package shall we open?', () => cantadan((e) => [800440000, 508121000, 508122000, 810037000, 810039000].includes(Number(e.row?.item_num))), async (x) => {
+            npcMenuKapat(); await konumKaydet();
+            try { const d = await rpc('pus_paket_ac', { p_slot: x.slot }); if (!d.ok) return hata(d.reason); bilgi(`${d.ad}: ${(d.esyalar || []).map((y) => y.ad + (y.adet > 1 ? ' x' + y.adet : '')).join(', ')}`, 'seviye'); state.inv?.reload?.(); } catch (er) { hata(er.message); }
+          }) },
+          { ad: 'Exchange Wing / Tattoo coupon', kalsin: true, fn: () => import('./npc-hizmet.js').then(({ sertifikaMenu }) => sertifikaMenu({ sb, character, hud, state, ad, model, npc: 29056, geri: kupon })) },
           { ad: 'Back', kalsin: true, fn: () => ana() },
         ] }) },
         { ad: '[Monster Staff] Exchanging items', kalsin: true, fn: () => yok('Monster Staff') },
