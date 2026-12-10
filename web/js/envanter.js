@@ -488,7 +488,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: ev.clientX, clientY: ev.clientY, button: 2 }));
   }, true);
   // KO: sağ tık → kuşanılı eşyayı çantaya çıkar, çantadaki eşyayı uygun yuvaya kuşan
-  const YUVA = { 0: [6, 8], 1: [6], 2: [8], 3: [6, 8], 4: [8, 6], 5: [4], 6: [10], 7: [1], 8: [12], 9: [13], 10: [0, 2], 11: [3], 12: [9, 11], 13: [5], 14: [7], 20: [5],
+  const YUVA = { 0: [6, 8], 1: [6], 2: [8], 3: [6], 4: [8], 5: [4], 6: [10], 7: [1], 8: [12], 9: [13], 10: [0, 2], 11: [3], 12: [9, 11], 13: [5], 14: [7], 20: [5],
     107: [42], 105: [43], 106: [44], 108: [45], 109: [46], 110: [47], 111: [48], 112: [49], 100: [50, 51], 113: [91], 114: [92], 25: [52, 53, 78] };
   // NPC'de kırılan / değiştirilen eşyalar: NPC penceresi açmadan envanterden çift tıkla.
   // Sunucu RPC'leri NPC mesafe, kupon, ödül ve envanter kurallarını yine kendileri doğrular.
