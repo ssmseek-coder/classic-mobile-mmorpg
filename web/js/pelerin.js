@@ -25,6 +25,8 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // (10.12) uzun pelerin renk dokuları (cloak_c_10–18, 40–48) tablodan bir sıra kaymış: dosya 10/40 açık yeşil, 11/41 siyah, 12/42 mavi … 18/48 turuncu.
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
+/** pelerin hareket ayarları (radyan / boy oranı) */
+export const PEL = { donusKos: 0.1, donusYur: 0.2, donusDur: 0.04, supur: 0.06, genKos: 0.22, genDur: 0.11, hizKos: 5, hizDur: 2.2 };
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
@@ -115,18 +117,19 @@ export async function pelerinUygula(sb, api, race, pel) {
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
     const c = api.clip || '', kos = /run/.test(c) ? 1 : /walk/.test(c) ? 0.55 : 0;
-    aci += ((kos ? 0.42 * kos : 0.04) - aci) * Math.min(1, dt * 3);
+    aci += ((kos ? PEL.donusKos * kos : PEL.donusDur) - aci) * Math.min(1, dt * 3);
     salla.rotation.x = aci + Math.sin(t * (kos ? 9 : 1.6)) * (kos ? 0.05 : 0.015);
     dalgaT += dt; if (dalgaT < 1 / 30) return; const ddt = dalgaT; dalgaT = 0;   // ağ güncellemesi en çok 30 Hz
-    genlik += ((kos ? 0.07 + 0.09 * kos : 0.03) - genlik) * Math.min(1, ddt * 4);
-    faz += ddt * (kos ? 5 + 5 * kos : 2.2);
+    genlik += ((kos ? 0.07 + (PEL.genKos - 0.07) * kos : PEL.genDur) - genlik) * Math.min(1, ddt * 4);
+    faz += ddt * (kos ? PEL.hizKos + 5 * kos : PEL.hizDur);
     const a = pozA.array, A = boy * genlik;
     for (let i = 0; i < n; i++) {
       const u = uA[i], w = u * u * (0.35 + 0.65 * u), x = baz[i * 3];
-      a[i * 3 + 2] = baz[i * 3 + 2] + Math.sin(faz - u * 5.5 + x * 3.2) * A * w + (kos ? boy * 0.1 * kos * u * u : 0);
+      const dalga = Math.sin(faz - u * 6 + x * 9) + 0.45 * Math.sin(faz * 1.7 - u * 11 - x * 6);   // iki dalga: kıvrımlar sütunlar arasında farklı fazda
+      a[i * 3 + 2] = baz[i * 3 + 2] + dalga * A * w + (kos ? boy * PEL.supur * kos * u * u : 0);
       a[i * 3] = x + Math.sin(faz * 0.7 - u * 3.5 + 1.3) * A * 0.4 * w;
     }
-    pozA.needsUpdate = true;
+    pozA.needsUpdate = true; geo.computeVertexNormals();   // gölgeleme kıvrımları gösterir (normaller yenilenmezse pelerin düz tahta gibi görünür)
   });
   api._pelerinOff = () => { off?.(); geo.dispose(); mesh.material.dispose(); tex.dispose(); };
 }
