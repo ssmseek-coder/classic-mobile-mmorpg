@@ -70,7 +70,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   setInterval(() => {
     if (otoBit < Date.now() || state.combat?.dead || document.hidden) return;
     for (const [id, b] of boxes) {
-      if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 6) continue;
+      if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 15) continue;
       if (b.row.owner != null && Number(b.row.owner) !== Number(character.id)) continue;
       if (Date.now() - (otoDeneme.get(id) || 0) < 4000 || pending.size) continue;
       otoDeneme.set(id, Date.now());
