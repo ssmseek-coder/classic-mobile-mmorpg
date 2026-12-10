@@ -210,7 +210,8 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   const line = (t, cls = '') => `<div class="ti-s ${cls}">${t}</div>`;
   const deg = (ad, d) => `${ad} : ${d}`;
   const rar = RARITY[it.ItemType], rarAd = rar && it.ItemType !== 5 ? rar[0] : '';
-  const tip = KIND[it.Kind] || 'Others';
+  const kostumP = v('Kind') === 252 && v('Slot') >= 100 && v('Slot') <= 114;   // kostüm parçası / kanat / dövme: KO'da silah hızı ve "Skill" türü yazmaz
+  const tip = kostumP ? 'Cospre' : (KIND[it.Kind] || 'Others');
   const giyemez = !!OYUNCU?.sinif && !sinifGiyer(it.Class, OYUNCU.sinif);   // KO: başka sınıfın eşyası → tür satırında kırmızı "(Unable to equip)"
   let h = (yer ? `<div class="ti-yer">${esc(yer)}</div>` : '') + `<div class="ti-bas"><div class="ti-ikon">${iconHtml(it, 34)}</div><div class="ti-bas-sag">`
     + `<div class="ti-ad" style="color:${nameColor(it)}">${esc(it.strName)}</div>`   // KO: ad derece renginde (eşsiz = açık sarı)
@@ -220,7 +221,7 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   const cubuk = rar ? `<i class="ti-derece-cubuk" style="background:${CUBUK[it.ItemType] || rar[1]}"></i>` : '';   // KO: derece çubuğu dayanıklılık satırının sağında
   const bolumler = [];
   let b = '';
-  if (v('Duration') && !v('Countable')) {
+  if (v('Duration') && !v('Countable') && !(kostumP && v('Duration') <= 1)) {
     // çantadaki / kuşanılmış eşya: o anki dayanıklılık / en yüksek (yüzde); düşükse kırmızı
     const d = sure?.durability, mx = Number(v('Duration'));
     if (d != null && mx > 1 && !hakli(it)) h += line(`<span>Durability : ${Number(d)} / ${mx} (${Math.floor(Number(d) / mx * 100)}%)</span>${cubuk}`, 'ti-dayanik' + (Number(d) <= mx * 0.1 ? ' ti-dusuk' : ''));
@@ -230,7 +231,7 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   // (5.11) KO karşılaştırma (Ctrl): farkı olan temel değer yeşil/kırmızı ve parantezde fark — "Defense Ability : 82(+16)"
   const fark = (k, ad) => { const x = v(k); if (!kiyas) return line(deg(ad, x)); const d = x - (Number(kiyas[k]) || 0); return d ? line(deg(ad, `${x}(${d > 0 ? '+' : ''}${d})`), d > 0 ? 'ti-kiyas-iyi' : 'ti-kiyas-kotu') : line(deg(ad, x)); };
   if (v('Damage')) b += fark('Damage', 'Attack Power');
-  if (v('Delay')) { const hiz = (d) => (d <= 90 ? 'Very Fast' : d <= 110 ? 'Fast' : d <= 130 ? 'Normal' : d <= 150 ? 'Slow' : 'Very Slow'); const kd = kiyas ? Number(kiyas.Delay) || 0 : 0;
+  if (v('Delay') && !kostumP) { const hiz = (d) => (d <= 90 ? 'Very Fast' : d <= 110 ? 'Fast' : d <= 130 ? 'Normal' : d <= 150 ? 'Slow' : 'Very Slow'); const kd = kiyas ? Number(kiyas.Delay) || 0 : 0;
     const ayni = !kiyas || !kd || hiz(kd) === hiz(v('Delay')); b += line(deg('Attack Speed', hiz(v('Delay'))), ayni ? '' : v('Delay') < kd ? 'ti-kiyas-iyi' : 'ti-kiyas-kotu'); }
   if (v('Range') && v('Damage')) b += line(deg('Effective Range', (v('Range') / 10).toFixed(2)));
   if (v('Ac')) b += fark('Ac', 'Defense Ability');
