@@ -8,7 +8,7 @@ export function initBaglanti({ sb, state, hud = null, pvp = false, onKopma = () 
   const YOKLAMA = 2000, ZAMAN_ASIMI = 9000, YAVAS = 600, COK_YAVAS = 2500;
   const KOPMA_SURE = pvp ? 25000 : 45000;
   let gizliBit = 0;   // sekme arka plandayken zamanlayıcılar kısılır → ölçümler yanıltıcı; görünür olunca birkaç sn tolerans
-  let rtt = null, hata = 0, kanalKopuk = 0, kopukBas = 0, bitti = false, fps = 0;
+  let rtt = null, hata = 0, hata3Bas = 0, kanalKopuk = 0, kopukBas = 0, bitti = false, fps = 0;
 
   // ---- gösterge
   const el = document.createElement('div'); el.id = 'baglanti-gosterge';
@@ -35,7 +35,10 @@ export function initBaglanti({ sb, state, hud = null, pvp = false, onKopma = () 
   const renk = (q) => `hsl(${Math.round(q * 120)}, 85%, 55%)`;
   function durum() {
     if (!navigator.onLine) return 'kopuk';
-    if (hata >= 3) return 'kopuk';   // art arda 3 yoklama (≥ ~6-27 sn) yanıtsız
+    // art arda 3 yoklama (≥ ~6-27 sn) yanıtsız: veritabanı havuzu dolu olabilir (kilit sıkışması). Bölge kanalı (realtime) hâlâ bağlıysa ağ kopuk DEĞİL → oyuncu atılmaz, yalnız 'yavaş' gösterilir;
+    // kanal da düştüyse ya da veritabanı 3 dakikadan uzun yanıtsızsa kopuk say
+    if (hata >= 3) { if (!hata3Bas) hata3Bas = performance.now(); return (kanalKopuk && performance.now() - kanalKopuk > 5000) || performance.now() - hata3Bas > 180000 ? 'kopuk' : 'yavas'; }
+    hata3Bas = 0;
     // bölge kanalı (realtime) kopukluğu tek başına atmaz: kütüphane kendisi yeniden bağlanır; sunucu yanıt veriyorsa yalnız "yavaş"
     if (kanalKopuk && performance.now() - kanalKopuk > 5000 && hata >= 1) return 'kopuk';
     if (hata >= 1 || (rtt != null && rtt >= YAVAS) || (kanalKopuk && performance.now() - kanalKopuk > 5000)) return 'yavas';
@@ -90,12 +93,12 @@ export function initBaglanti({ sb, state, hud = null, pvp = false, onKopma = () 
   function degerlendir() {
     if (bitti) return;
     if (document.hidden || performance.now() < gizliBit) { kopukBas = 0; ciz(); return; }   // arka planda / yeni döndüyse kopma sayılmaz
-    const d = durum(), cokYavas = rtt != null && rtt >= COK_YAVAS;
+    const d = durum(), cokYavas = (rtt != null && rtt >= COK_YAVAS) || hata >= 3;
     ciz();
     if (d === 'kopuk' || cokYavas) {
       if (!kopukBas) kopukBas = performance.now();
       const kalan = Math.max(0, Math.ceil((KOPMA_SURE - (performance.now() - kopukBas)) / 1000));
-      pencere(true, d === 'kopuk' ? `${kalan}s` : `Slow connection (${Math.round(rtt)} ms)`);
+      pencere(true, d === 'kopuk' ? `${kalan}s` : `Slow connection (${Math.round(rtt || 0)} ms)`);
       if (d === 'kopuk' && performance.now() - kopukBas >= KOPMA_SURE) kop();
     } else { kopukBas = 0; pencere(false); }
   }
