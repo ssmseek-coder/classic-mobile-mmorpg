@@ -875,7 +875,7 @@ export async function applyGear(api, race, codes, force = false) {
       }).catch(() => {}));
       continue;
     }
-    if (!name || !G.plugs[name]) { api.setPlug(key, null); weaponGlow(api, slot, 0, 0); if (api._glowIstek) api._glowIstek[slot] = (api._glowIstek[slot] || 0) + 1; continue; }
+    if (!name || !G.plugs[name]) { if (slot === 8) { sonKalkan = null; sonYay = null; } api.setPlug(key, null); weaponGlow(api, slot, 0, 0); if (api._glowIstek) api._glowIstek[slot] = (api._glowIstek[slot] || 0) + 1; continue; }
     jobs.push(createPlug(name).then((p) => {
       if (!p || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz) return;
       tozUygula(p.obj, tz, 1.2);   // silah çatlakları %20 daha belirgin
@@ -888,7 +888,7 @@ export async function applyGear(api, race, codes, force = false) {
       let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.mod || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
       const kalDon = slot === 8 && pj !== J.lh2 ? KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don : null;
       if (kalDon) pm = kalkanRot(pm, kalDon);
-      const pmF = slot === 8 && KALKAN_AYAR ? (pj === J.lh2 ? (sonYay = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, yaySayac)) : (sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, kalkanSayac))) : pm;
+      const pmF = slot === 8 && KALKAN_AYAR ? (pj === J.lh2 ? (sonKalkan = null, sonYay = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, yaySayac)) : (sonYay = null, sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, kalkanSayac))) : pm;
       api.setPlug(key, p.obj, j, pmF);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pmF, name);
     }).catch(() => {}));
