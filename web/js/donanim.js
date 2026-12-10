@@ -566,6 +566,8 @@ const kalkanPanel = () => {
   }
   document.body.append(d);
 };
+// yaylar (sol dirsek, J.lh2): ham matris + ayar panelinde bulunan duruş (x0 y2 z0 = dikey, sol elde)
+const YAY_DON = { x: 0, y: 2, z: 0 };
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
 const KALKAN_ISTISNA = { '17_9102_00_': { mod: 'ham', don: { x: 0, y: 2, z: 1 } } };   // Dread Shield (+0…+10): ayar panelinde bulunan duruş (ham + x0 y2 z1)
 const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
@@ -886,7 +888,7 @@ export async function applyGear(api, race, codes, force = false) {
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
       let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.mod || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
-      const kalDon = slot === 8 && pj !== J.lh2 ? KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don : null;
+      const kalDon = slot === 8 ? (pj === J.lh2 ? YAY_DON : KALKAN_ISTISNA[String(name).replace(/\d$/, '')]?.don) : null;
       if (kalDon) pm = kalkanRot(pm, kalDon);
       const pmF = slot === 8 && KALKAN_AYAR ? (pj === J.lh2 ? (sonKalkan = null, sonYay = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, yaySayac)) : (sonYay = null, sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm, kalkanSayac))) : pm;
       api.setPlug(key, p.obj, j, pmF);
