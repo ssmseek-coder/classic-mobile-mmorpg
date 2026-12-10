@@ -26,7 +26,7 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 /** pelerin hareket ayarları (radyan / boy oranı) */
-export const PEL = { donusKos: 0.1, donusYur: 0.2, donusDur: 0.04, supur: 0.06, genKos: 0.22, genDur: 0.11, hizKos: 5, hizDur: 2.2 };
+export const PEL = { donusKos: 0.55, donusYur: 0.2, donusDur: 0.04, supur: 0.06, genKos: 0.15, genDur: 0.11, hizKos: 5, hizDur: 2.2 };
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
