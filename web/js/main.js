@@ -1692,6 +1692,14 @@ function watchAnnouncements(sb) {
 }
 // sağ üst: mini haritanın üstünde KO düğmeleri (Hoşgeldin, Sürüm, Oyuncu/Premium, GM Paneli)
 const SURUM = 'BETA-V.1.0';
+// (10.12) klanın Clan Premium'u sürüyorsa PREMIUM ile FULLSCREEN arasındaki CLAN PREMIUM düğmesini göster
+async function klanPremYenile() {
+  const bar = document.getElementById('ust-dugmeler'), el = bar?.querySelector('[data-k="klanprem"]'); if (!el) return;
+  let d = null; try { d = await state.inv?.premiumDurum?.(); } catch {}
+  const kb = d?.clan ? new Date(d.clan) : null, var_ = !!kb && Number.isFinite(kb.getTime()) && kb.getTime() > Date.now();
+  el.style.display = var_ ? '' : 'none'; if (var_) { el.dataset.bitis = kb.toLocaleDateString('tr-TR'); el.title = `Clan Premium · ${el.dataset.bitis}`; }
+  document.documentElement.style.setProperty('--ust-h', Math.ceil(bar.getBoundingClientRect().bottom) + 'px');
+}
 function ustDugmeler() {
   let bar = document.getElementById('ust-dugmeler');
   if (!bar) { bar = document.createElement('div'); bar.id = 'ust-dugmeler'; document.body.append(bar); }
@@ -1702,6 +1710,7 @@ function ustDugmeler() {
   if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) sv = sv.replace(/\d+\s*$/, '1');   // tek kanallı bölgeler
   { const m = /^(.*?)\s*-?\s*(\d+)\s*$/.exec(sv || ''); btns.push(['sunucu', m ? `${m[1].replace(/\s+/g, '').toUpperCase()} - ${m[2]}` : (sv || 'ARES - 1').toUpperCase()]); }
   btns.push(['bonus', 'PREMIUM']);
+  btns.push(['klanprem', 'CLAN PREMIUM']);   // (10.12) yalnız klanın Clan Premium'u aktifken görünür (PREMIUM ile FULLSCREEN arasında)
   btns.push(['tamekran', 'FULLSCREEN']);   // herkes için tam ekran aç / kapat
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
@@ -1723,8 +1732,11 @@ function ustDugmeler() {
         const tx = L.get('txt'); if (tx) tx.style.width = (W - 8) + 'px';
       } else bar.insertAdjacentHTML('beforeend', `<button data-k="${k}" class="ud-${k}">${t}</button>`);
     }
+    bar.querySelector('[data-k="klanprem"]')?.style.setProperty('display', 'none');
+    klanPremYenile();
     const h = bar.getBoundingClientRect().bottom; document.documentElement.style.setProperty('--ust-h', Math.ceil(h) + 'px');
   });
+  if (!window.__klanPremDinle) { window.__klanPremDinle = true; addEventListener('ko-premium-yenile', klanPremYenile); setInterval(klanPremYenile, 60000); }
   bar.onpointerdown = (e) => e.stopPropagation();
   bar.onclick = (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
@@ -1741,6 +1753,7 @@ function ustDugmeler() {
     if (k === 'tamekran') { tamEkranTik(); return; }
     if (k === 'genie') return state.genie?.ac();
     if (k === 'bonus') return void premiumPencereAc();
+    if (k === 'klanprem') return void koMesaj('Clan Premium', `<p>Klanın Clan Premium bonusu aktif.</p><p>Bitiş: <b>${bar.querySelector('[data-k="klanprem"]')?.dataset.bitis || '-'}</b></p><ul><li>EXP +%30</li><li>Noah +%100</li><li>NP +12 (PvP)</li></ul><p class="ay-not">Kişisel Premium'un üstüne eklenir.</p>`);
     const c = BOOT?.character;
     const msg = {
       hosgeldin: ['Hoşgeldin', `<p><b>ASGARD</b>'a hoş geldin${c ? ', <b>' + c.name + '</b>' : ''}!</p><p>Oyun şu anda <b>geliştirme aşamasındadır</b>. Haritalar, NPC'ler, eşyalar, statü sistemi ve çok oyunculu mod çalışıyor; savaş, beceriler, parti ve klan sistemleri geliştiriliyor.</p><p>Sürüm: <b>${SURUM}</b> — bu bir <b>beta</b> sürümüdür; oyun verileri geliştirme sırasında sıfırlanabilir.</p><ul><li>Tarayıcıdan indirmesiz oynanış</li><li>KO haritaları, NPC'ler ve 150 bin+ eşya</li><li>KO EXP / statü tablosu, en yüksek seviye 59</li><li>Çok oyunculu: konum, animasyon, sohbet</li></ul><p>Karşılaştığın hataları GM'lere bildirebilirsin. İyi oyunlar!</p>`],
