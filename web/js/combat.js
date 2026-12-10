@@ -1110,6 +1110,7 @@ export async function startCombat(ctx) {
   // Animasyon: yakın dövüş = silah saldırısı, ok = yay, diğerleri = büyü; efektler tablodaki kendi / uçan / hedef FX kimlikleri.
   // ok çıktı: yay gerilirken W / yön tuşuna basıldıysa (kombo) kol animasyonu hemen kesilir, sıradaki ok yeteneği beklemez
   const okBirakildi = () => {
+    if (performance.now() < (state.okSkilBit || 0)) return;   // okçu yeteneği: kol animasyonu bitene dek yürünmez (ok çıksa da kilit sürer)
     state.okKilit = performance.now();
     if (performance.now() - (state.okWIstek || 0) < 700) { state.okWIstek = 0; state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); }
   };
@@ -1609,6 +1610,7 @@ export async function startCombat(ctx) {
     state.yetenekKlipBit = performance.now() + klipSure; state.yetenekYayinBit = state.yetenekKlipBit;   // kombo R'si bu süre içinde yayınlanmaz
     if (savasciYet(s) && s.tip1 === 1 && state.avatar) state.avatar._izKomboBekle = performance.now() + klipSure + 1500;   // (4.11) KO: yetenek sırasında / hemen ardından gelen R vuruşunun silah izi kırmızı
     const klipBit = performance.now() + klipSure;
+    if (s.tip1 === 2) { state.okSkilBit = klipBit; state.okKilit = Math.max(state.okKilit || 0, klipBit); }   // KO: okçu yeteneğinde karakter animasyon bitene dek yürümez
     state.yurYetBit = yuruyerek ? klipBit : 0;
     // alan yeteneği (tüm sınıflar) ve rahip dökümü: kol animasyonu bitene dek karakter yerinde kalır, joystick yönünü çevirmez
     // (büyücü dökümü aşağıda dokumBekle ile ayrıca beklenir ve iptal edilebilir)
@@ -1645,7 +1647,7 @@ export async function startCombat(ctx) {
     const hedefFxSec = () => (cureKo(s) ? { boyut: 1, dir: ileri(), dy: +basYuk().toFixed(2) } : savasciYet(s) || sprintYet(s) || rogueKo(s) ? { boyut: 1, dir: ileri(), ...(Number(fxHedef) === 10029 ? { on: -0.6 } : {}), ...(Number(fxHedef) === 32038 ? { dy: +(basYuk() * 0.5).toFixed(2) } : {}), ...(Number(s.tp) >= 0 && Number(s.tp) < 200 ? { eklem: Number(s.tp) } : {}) } : koOlcek ? {} : sadeceZemin || TAM_FX.has(fxHedef) ? { boyut: 1 } : GOZ_FX.has(fxHedef) ? { boyut: 1, dy: basYuk() / 0.9 + 0.3, dir: ileri() } : { boyut: 0.8, enFazla: 3, ...omuzSecenek(s, true) });
     let onFx = false;
     if (!sonraEtki && !buyucu && !hedefli && fxHedef && [3, 4, 5, 9].includes(Number(s.tip1)) && !OMUZ_FX(s)) { onFx = true; onFxler.push(benFx(fxHedef, { ...hedefFxSec(), yayinKuyruk: onYayin })); }
-    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; if (animKilit) { state.okKilit = 0; state.dokumBit = 0; } if (s.tip1 === 2) state.okKilit = 0; };   // sunucu reddetti: karakter boşuna beklemez
+    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; if (animKilit) { state.okKilit = 0; state.dokumBit = 0; } if (s.tip1 === 2) { state.okKilit = 0; state.okSkilBit = 0; } };   // sunucu reddetti: karakter boşuna beklemez
     // anlık geri bildirim: mana maliyeti yanıt beklenmeden düşülür (sunucu yanıtı kesin değeri yazar, başarısızsa geri alınır)
     const mpOnce = S.mp, mpDus = Number(s.mp) > 0 && S.mp >= Number(s.mp);
     // (8.11) mana ön düşülmez: başarısız yetenekte çubuk inip geri çıkmasın; sunucu onaylayınca kesin değer yazılır
