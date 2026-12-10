@@ -249,7 +249,7 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   for (const k of ['FireR', 'ColdR', 'LightningR', 'MagicR', 'PoisonR', 'CurseR']) if (v(k)) b += line(deg(TB[k], v(k)), 'ti-direnc');
   // Gryphon / Bahamut / Valkyrie / Yeniçeri kostüm efektleri, Pathos eldiveni, kostüm (HP)(AC)… bonusları
   const kbn = KOSTUM.get(Number(v('Num'))) || KOSTUM.get(Number(it.org));
-  if (kbn) { const t = []; if (+kbn.hp) t.push(`HP Bonus : +${kbn.hp}`); if (+kbn.ac) t.push(`Defense Bonus : +${kbn.ac}`); if (+kbn.exp) t.push(`Experience Bonus : +${kbn.exp}%`); if (+kbn.noah) t.push(`Noah Bonus : +${kbn.noah}%`); for (const x of t.length ? t : [etiketEn(kbn.etiket)]) b += line(x, 'ti-bonus'); }
+  if (kbn) { const t = []; if (+kbn.hp) t.push(`HP Bonus : +${kbn.hp}`); if (+kbn.ac) t.push(`Defense Bonus : +${kbn.ac}`); if (+kbn.exp) t.push(`Experience Bonus : +${kbn.exp}%`); if (+kbn.noah) t.push(`Noah Bonus : +${kbn.noah}%`); if (+kbn.ap) t.push(`Damage Bonus : +${kbn.ap}%`); if (+kbn.agirlik) t.push(`Weight Bonus : +${kbn.agirlik / 10}`); for (const x of t.length ? t : [etiketEn(kbn.etiket)]) b += line(x, 'ti-bonus'); }
   const pc = Math.floor((Number(it.org) || 0) / 1e6), sn = ['Warrior', 'Rogue', 'Mage', 'Priest'];   // Pathos' Gloves (orijinal İngilizce)
   if (pc >= 502 && pc <= 505) { b += line('Damage to all targets : +2%', 'ti-bonus'); b += line(`Damage to ${sn[pc - 502]} : +3%`, 'ti-bonus'); }
   if (pc >= 511 && pc <= 514) { b += line('Defense : +10', 'ti-bonus'); b += line(`Damage taken from ${sn[pc - 511]} : -3%`, 'ti-bonus'); }
