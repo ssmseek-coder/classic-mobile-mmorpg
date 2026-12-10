@@ -129,7 +129,7 @@ export async function pelerinUygula(sb, api, race, pel) {
     faz += ddt * (kos ? PEL.hizKos + 5 * kos : PEL.hizDur);
     const a = pozA.array, A = boy * genlik;
     for (let i = 0; i < n; i++) {
-      const u = uA[i], w = u * u * (0.35 + 0.65 * u), x = baz[i * 3];
+      const u = uA[i], w = 0.22 + 0.78 * Math.pow(u, 1.5), x = baz[i * 3];
       const dalga = Math.sin(faz - u * 6 + x * 9) + 0.45 * Math.sin(faz * 1.7 - u * 11 - x * 6);   // iki dalga: kıvrımlar sütunlar arasında farklı fazda
       a[i * 3 + 2] = baz[i * 3 + 2] + dalga * A * w + (kos ? boy * PEL.supur * kos * u * u : 0);
       a[i * 3] = x + Math.sin(faz * 0.7 - u * 3.5 + 1.3) * A * 0.4 * w;
