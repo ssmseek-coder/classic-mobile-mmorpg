@@ -1555,7 +1555,7 @@ export async function startCombat(ctx) {
     const hedefli = s.tip1 === 1 || s.tip1 === 2 || (s.tip1 === 3 && s.hedef === 7) || (s.tip1 === 4 && s.hedef === 7) || (s.tip1 === 7 && s.hedef === 7);   // (4.11) Binding: seçili mob   // tip 4 + hedef 7: düşmana zayıflatma (Illusion)
     // arenada hedef bir oyuncuysa (Z ile seçili ya da saldırılan) yetenek oyuncuya kullanılır (sunucu pvp_skill)
     if (hedefli && (!target || isDead(target))) { const pid = state.arena?.pvpHedef?.(); if (pid) return pvpYetenek(s, pid); }
-    let n = null; const yuruyerek = hedefli && !!state.fareYurut?.() && !!state.target;
+    let n = null; const yuruyerek = hedefli && s.tip1 !== 2 && !!state.fareYurut?.() && !!state.target;
     const an = hedefli && (!target || isDead(target)) ? state.towers?.anitHedef : null;
     if (an) {   // anıt (Ardream / Ronark Land / RLB): yetenek hedefi −kule kimliği; sunucu _anit_hit
       const top = Math.min(an.top || 4, 6);
@@ -1587,6 +1587,7 @@ export async function startCombat(ctx) {
     // KO: hasar / iyileştirme yeteneği görünmezliği kaldırır (efektler görünsün diye yayından önce); güçlendirmeler (Light Feet…) kaldırmaz
     if (gorunmezBozar(s)) state.gorunmez?.boz?.('yetenek kullandın');
     skillBusy = true;   // skill sırasında mevcut hareket hedefi ve joystick girdisi korunur
+    if (s.tip1 === 2) { state.target = null; state.hedefTemizle?.(); state.okKilit = Math.max(state.okKilit || 0, performance.now() + 450); }   // KO: okçu yeteneğinde yay gerilirken yürünmez — yürürken basılırsa karakter durur, ok çıkınca (okBirakildi) yeniden yürür
     const clip = yetenekKlibi(s); if (s.tip1 === 1) state.savasSon = performance.now();
     // yetenek kol animasyonu 1,19 hızla oynar ve sonuna kadar sürer: R vuruşu klip bitmeden araya girmez
     let YET_HIZ = s.tip1 === 2 ? 1 : s.tip1 === 9 ? 1.095 * 0.6 : 1.095;   // 0,952 × 1,15 (kol animasyonu %15 hızlı); görünmezlik/görme (tip 9) %40 yavaş
@@ -1644,7 +1645,7 @@ export async function startCombat(ctx) {
     const hedefFxSec = () => (cureKo(s) ? { boyut: 1, dir: ileri(), dy: +basYuk().toFixed(2) } : savasciYet(s) || sprintYet(s) || rogueKo(s) ? { boyut: 1, dir: ileri(), ...(Number(fxHedef) === 10029 ? { on: -0.6 } : {}), ...(Number(fxHedef) === 32038 ? { dy: +(basYuk() * 0.5).toFixed(2) } : {}), ...(Number(s.tp) >= 0 && Number(s.tp) < 200 ? { eklem: Number(s.tp) } : {}) } : koOlcek ? {} : sadeceZemin || TAM_FX.has(fxHedef) ? { boyut: 1 } : GOZ_FX.has(fxHedef) ? { boyut: 1, dy: basYuk() / 0.9 + 0.3, dir: ileri() } : { boyut: 0.8, enFazla: 3, ...omuzSecenek(s, true) });
     let onFx = false;
     if (!sonraEtki && !buyucu && !hedefli && fxHedef && [3, 4, 5, 9].includes(Number(s.tip1)) && !OMUZ_FX(s)) { onFx = true; onFxler.push(benFx(fxHedef, { ...hedefFxSec(), yayinKuyruk: onYayin })); }
-    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; if (animKilit) { state.okKilit = 0; state.dokumBit = 0; } };   // sunucu reddetti: karakter boşuna beklemez
+    const reddet = () => { for (const b of onFxler) b?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } rKombo = null; if (dokum) gizDokum = null; if (animKilit) { state.okKilit = 0; state.dokumBit = 0; } if (s.tip1 === 2) state.okKilit = 0; };   // sunucu reddetti: karakter boşuna beklemez
     // anlık geri bildirim: mana maliyeti yanıt beklenmeden düşülür (sunucu yanıtı kesin değeri yazar, başarısızsa geri alınır)
     const mpOnce = S.mp, mpDus = Number(s.mp) > 0 && S.mp >= Number(s.mp);
     // (8.11) mana ön düşülmez: başarısız yetenekte çubuk inip geri çıkmasın; sunucu onaylayınca kesin değer yazılır
