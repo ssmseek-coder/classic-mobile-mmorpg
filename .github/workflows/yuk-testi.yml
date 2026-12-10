@@ -1,0 +1,33 @@
+name: ASGARD yük testi (elle çalışır)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bot_count:
+        description: "Bot sayısı (en çok 50)"
+        default: "20"
+      duration_sec:
+        description: "Süre, saniye (en çok 900)"
+        default: "300"
+
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bağımlılık
+        working-directory: scripts/loadtest
+        run: npm install --no-save --no-package-lock @supabase/supabase-js@2.45.4
+      - name: Botları çalıştır
+        working-directory: scripts/loadtest
+        env:
+          SB_URL: https://vjduauwcxpnlxztvjdin.supabase.co
+          SB_KEY: sb_publishable_KJe03ql9wFwzRnewEGlIoA_HRvUZDJl
+          BOT_COUNT: ${{ inputs.bot_count }}
+          DURATION_SEC: ${{ inputs.duration_sec }}
+          RUN_ID: ${{ github.run_id }}
+        run: node bots.mjs
