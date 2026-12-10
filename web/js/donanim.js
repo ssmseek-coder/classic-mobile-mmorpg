@@ -532,6 +532,11 @@ const HER_TERS = new Set(['11_1042_30_0', '11_1043_00_0']);
 const tersM = (m) => m.map((v, i) => ((i < 3 || (i >= 8 && i < 11)) ? -v : v));
 // (5.11) sol el jamadarı: sağ eldekinin ayna görüntüsü (yalnız X satırı eksi → bıçak yönü ve yüzü aynı, kıvrım simetrik; negatif determinantı three.js yüz yönüyle karşılar)
 const aynaM = (m) => m.map((v, i) => (i < 3 ? -v : v));
+// sol el plug dönüşü seçenekleri (test: oyun.html?kalkan=ham|ayna|ters|x180|z180 ve ?yay=…; varsayılan kalkan 'ters', yay 'ham')
+const x180M = (m) => m.map((v, i) => ((i >= 4 && i < 7) || (i >= 8 && i < 11) ? -v : v));
+const z180M = (m) => m.map((v, i) => (i < 7 && i !== 3 ? -v : v));
+const SOL_DON = { ham: (m) => m, ayna: aynaM, ters: tersM, x180: x180M, z180: z180M };
+const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
 // kazma (Mattock / Golden Mattock): sap ekseni (Y) etrafında 90° — kazmanın ucu yatay değil dik (salınım düzleminde) durur
 const KAZMA = new Set(['3_8913_20_0', '3_8913_50_0']);
 // Kazma başı model Z ekseninde, sap Y'de. Ölçüm (a151 boyunca sağ el eklemi): orijinal plug matrisinde baş sallama düzlemine ~45° yan duruyor
@@ -848,7 +853,7 @@ export async function applyGear(api, race, codes, force = false) {
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
-      const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? tersM(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
+      const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
       api.setPlug(key, p.obj, j, pm);
       if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pm, name);
     }).catch(() => {}));
