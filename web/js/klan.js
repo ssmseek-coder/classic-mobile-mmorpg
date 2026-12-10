@@ -26,7 +26,7 @@ const once = (t) => {
 // KO klan dereceleri (kobugda.com/grades, sunucu _klan_sv):
 //  Knight 5→1: üyelerin toplam ulus puanı 72.000 / 144.000 / 360.000 / 720.000 (kalıcı değil; üye ayrılırsa düşer)
 //  Accredited 5: Knight 1 + Emblem of Honor (Isiloon) + 10M Noah; A4→A1: 7.000 / 10.000 / 15.000 / 20.000 Clan Point
-//  Royal 5: Accredited 1 + Royal Emblem (Felankor) + 100M Noah + 25.000 CP; R4→R1: 30.000 / 35.000 / 40.000 / 45.000 CP
+//  Royal 5: Accredited 1 + Royal Emblem (Felankor) + 50M Noah + 12.500 CP (yarıya indirildi); R4→R1: 30.000 / 35.000 / 40.000 / 45.000 CP
 //  Clan Point (CP): 36 NP = 1 CP; ayrılan / atılan üyeye bağışının %30'u döner (Clan Contribution Certificate ile %100)
 const ROMA = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
 const TUR_AD = { mavi: 'Knight', akredite: 'Accredited Knight', royal: 'Royal Knight' };
@@ -585,10 +585,10 @@ export function initKlan({ sb, character, hud, state, addLine, nameTag }) {
           'Despite all of this, you must focus on one thing-|You,  <selfname>, Knight Squad Leader, must physically get  the [Emblem Royal] yourself! By which I mean, your allies can help you to defeat Red Dragon in combat, but they won\'t be able to loot the emblem.'],
         teslimSoru: 'Did you bring everything required for promotion to Royal Knight Squad?', isinlaTur: 'felankor', boss: 'Felankor',
         teslim: async () => {
-          if (altin() < 100000000) return konus('Hmm, you have insufficient Noah. You need 100 million Noah for your Formal Night Squad registration fee.', [ONAY]);
+          if (altin() < 50000000) return konus('Hmm, you have insufficient Noah. You need 50 million Noah for your Formal Night Squad registration fee.', [ONAY]);
           if (!(await esyaVar(389222000))) return konus('You need the [Emblem Royal] from Red Dragon to be promoted to Royal Knight Squad.', [ONAY]);
           const { data: d, error } = await sb.rpc('klan_royal_yap', { p_char: me });
-          if (error || !d?.ok) return konus(/Clan Point/i.test(d?.mesaj || '') ? 'Sorry, but your Knight Squad\'s saving points are insufficient. You need 25,000 points to be promoted to Royal Knight Squad.' : (d?.mesaj || error?.message || ''), [ONAY]);
+          if (error || !d?.ok) return konus(/Clan Point/i.test(d?.mesaj || '') ? 'Sorry, but your Knight Squad\'s saving points are insufficient. You need 12,500 points to be promoted to Royal Knight Squad.' : (d?.mesaj || error?.message || ''), [ONAY]);
           await sonra(d); konus('Congratulations on your promotion to Royal Knight Squad! Show us you\'re worthy of the title!', [ONAY]);
         } });
     };

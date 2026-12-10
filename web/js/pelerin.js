@@ -22,13 +22,16 @@ export const pelerinModel = (no, uzun) => { const r = renkOf(no); if (r >= 95 ||
 
 /** pelerin dokusu (128×128): renk + desen çerçevesi + klan sembolü (sırtın ortası) */
 export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 33) || (r >= 60 && r <= 80); };   // KO: klan rengiyle (R,G,B) boyanan pelerinler
+// (10.12) uzun pelerin renk dokuları (cloak_c_10–18, 40–48) tablodan bir sıra kaymış: dosya 10/40 açık yeşil, 11/41 siyah, 12/42 mavi … 18/48 turuncu.
+// Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
+export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
   const cv = document.createElement('canvas'); cv.width = cv.height = boyut;
   const g = cv.getContext('2d');
   // KO Cloak.tbl: doku cloak_c_<no % 100> (renk / desenli uzun / Imperial / kale / kral / yılbaşı; yırtık kenarlılar alfa), çerçeve cloak_m_<no / 100> (1–16)
-  const r = (await resim(`${BASE}/cloak_c_${p2(renkOf(no))}.webp`)) || (await resim(`${BASE}/cloak_c_00.webp`)); if (r) g.drawImage(r, 0, 0, boyut, boyut); else { g.fillStyle = '#555'; g.fillRect(0, 0, boyut, boyut); }
+  const r = (await resim(`${BASE}/cloak_c_${p2(dokuNo(renkOf(no)))}.webp`)) || (await resim(`${BASE}/cloak_c_00.webp`)); if (r) g.drawImage(r, 0, 0, boyut, boyut); else { g.fillStyle = '#555'; g.fillRect(0, 0, boyut, boyut); }
   // KO: pelerin rengi (D3D malzeme rengi × doku) — gri desenli dokular klanın seçtiği renge boyanır, doku alfası (yırtık kenar) korunur
   if (rgb != null && r && boyanir(no) && (Number(rgb) & 0xffffff) !== 0xffffff) {
     g.globalCompositeOperation = 'multiply'; g.fillStyle = rgbHex(rgb); g.fillRect(0, 0, boyut, boyut);
@@ -104,11 +107,26 @@ export async function pelerinUygula(sb, api, race, pel) {
   api.setPlug('pelerin', tut, md.joint, md.m);
   // koşarken / yürürken pelerin geriye savrulur ve dalgalanır
   let aci = 0, t = Math.random() * 10;
+  // (10.12) kumaş dalgası: ağ köşeleri tepeden (Y=0) uzaklaştıkça artan genlikle Z'de (sırt-geri) ve X'te (yan) salınır; koşarken büyür, dururken hafif rüzgâr
+  const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
+  let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
+  const boy = Math.max(0.1, yUst - yAlt), uA = new Float32Array(n); for (let i = 0; i < n; i++) uA[i] = (yUst - baz[i * 3 + 1]) / boy;
+  let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
     const c = api.clip || '', kos = /run/.test(c) ? 1 : /walk/.test(c) ? 0.55 : 0;
     aci += ((kos ? 0.42 * kos : 0.04) - aci) * Math.min(1, dt * 3);
     salla.rotation.x = aci + Math.sin(t * (kos ? 9 : 1.6)) * (kos ? 0.05 : 0.015);
+    dalgaT += dt; if (dalgaT < 1 / 30) return; const ddt = dalgaT; dalgaT = 0;   // ağ güncellemesi en çok 30 Hz
+    genlik += ((kos ? 0.07 + 0.09 * kos : 0.03) - genlik) * Math.min(1, ddt * 4);
+    faz += ddt * (kos ? 5 + 5 * kos : 2.2);
+    const a = pozA.array, A = boy * genlik;
+    for (let i = 0; i < n; i++) {
+      const u = uA[i], w = u * u * (0.35 + 0.65 * u), x = baz[i * 3];
+      a[i * 3 + 2] = baz[i * 3 + 2] + Math.sin(faz - u * 5.5 + x * 3.2) * A * w + (kos ? boy * 0.1 * kos * u * u : 0);
+      a[i * 3] = x + Math.sin(faz * 0.7 - u * 3.5 + 1.3) * A * 0.4 * w;
+    }
+    pozA.needsUpdate = true;
   });
   api._pelerinOff = () => { off?.(); geo.dispose(); mesh.material.dispose(); tex.dispose(); };
 }
