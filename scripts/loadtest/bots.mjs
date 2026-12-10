@@ -30,7 +30,7 @@ async function bot(i) {
     let ses = su.data.session;
     if (!ses) { const g = await sb.auth.signInWithPassword({ email, password }); if (g.error) throw g.error; ses = g.data.session; }
     b.user = ses.user.id;
-    const cr = await sb.rpc('create_character', { p_server: 1, p_slot: 0, p_name: `LT${RUN}${i}`.slice(0, 14), p_race: 12, p_class: 2, p_face: 0, p_hair: 0, p_str: 60, p_sta: 60, p_dex: 60, p_int: 60, p_cha: 50 });
+    const cr = await sb.rpc('create_character', { p_server: 1, p_slot: 0, p_name: `LT${RUN}${i}`.slice(0, 14), p_race: 12, p_class: 2, p_face: 0, p_hair: 0, p_str: 60, p_sta: 60, p_dex: 70, p_int: 60, p_cha: 50 });
     if (cr.error) throw cr.error;
     b.char = cr.data;
     sure.kayit.push(performance.now() - t0);
@@ -77,7 +77,7 @@ console.log(`Yük testi başlıyor: ${N} bot, ${DUR / 1000} sn, çalışma ${RUN
 const sonuc = [];
 await Promise.all(Array.from({ length: N }, async (_, i) => { await bekle(i * 400); sonuc.push(await bot(i)); }));
 
-const hesap = sonuc.filter((r) => r.user).length;
+const hesap = sonuc.filter((r) => r.char).length;
 console.log(JSON.stringify({
   run: RUN, bot_istenen: N, bot_basarili: hesap, kayit_ms_p50: pct(sure.kayit, 0.5), kayit_ms_p95: pct(sure.kayit, 0.95),
   rpc_istek: sure.rpc.length, rpc_ms_p50: pct(sure.rpc, 0.5), rpc_ms_p95: pct(sure.rpc, 0.95), rpc_ms_max: pct(sure.rpc, 1),
