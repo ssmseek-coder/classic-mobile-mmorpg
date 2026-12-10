@@ -36,8 +36,13 @@ export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
   const r = (await resim(`${BASE}/cloak_c_${p2(dokuNo(renkOf(no)))}.webp`)) || (await resim(`${BASE}/cloak_c_00.webp`)); if (r) g.drawImage(r, 0, 0, boyut, boyut); else { g.fillStyle = '#555'; g.fillRect(0, 0, boyut, boyut); }
   // KO: pelerin rengi (D3D malzeme rengi × doku) — gri desenli dokular klanın seçtiği renge boyanır, doku alfası (yırtık kenar) korunur
   if (rgb != null && r && boyanir(no) && (Number(rgb) & 0xffffff) !== 0xffffff) {
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = rgbHex(rgb); g.fillRect(0, 0, boyut, boyut);
-    g.globalCompositeOperation = 'destination-in'; g.drawImage(r, 0, 0, boyut, boyut); g.globalCompositeOperation = 'source-over';
+    // (10.12) orijinal KO boyası: doyan kazançlı çarpım — koyu gri zemin boya rengini tam parlaklıkta alır, beyaz süsler beyaz kalır
+    const id = g.getImageData(0, 0, boyut, boyut), a = id.data, h = new Uint32Array(256); let n = 0;
+    for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200) { h[Math.round(0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2])]++; n++; }
+    let L = 100, ac = 0; for (let v = 0; v < 256 && n; v++) { ac += h[v]; if (ac >= n * 0.3) { L = Math.max(v, 24); break; } }
+    const K = Math.max(1.6, Math.min(4, 255 / L)), cr = ((Number(rgb) >> 16) & 255) / 255 * K, cg = ((Number(rgb) >> 8) & 255) / 255 * K, cb = (Number(rgb) & 255) / 255 * K;
+    for (let i = 0; i < a.length; i += 4) { a[i] = Math.min(255, a[i] * cr); a[i + 1] = Math.min(255, a[i + 1] * cg); a[i + 2] = Math.min(255, a[i + 2] * cb); }
+    g.putImageData(id, 0, 0);
   }
   // kral pelerinleri tek renk: kırmızı pelerindeki mavi süsler kırmızıya (98), mavi pelerindeki kırmızı süsler maviye (97) — R ↔ B takası
   if (r && (renkOf(no) === 97 || renkOf(no) === 98)) {
