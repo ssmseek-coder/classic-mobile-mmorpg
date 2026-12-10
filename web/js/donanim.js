@@ -536,6 +536,30 @@ const aynaM = (m) => m.map((v, i) => (i < 3 ? -v : v));
 const x180M = (m) => m.map((v, i) => ((i >= 4 && i < 7) || (i >= 8 && i < 11) ? -v : v));
 const z180M = (m) => m.map((v, i) => (i < 7 && i !== 3 ? -v : v));
 const SOL_DON = { ham: (m) => m, ayna: aynaM, ters: tersM, x180: x180M, z180: z180M };
+// Kalkan ayar paneli (?kalkanayar=1): kalkanı eksenlerde 90° döndürerek doğru duruşu bulmak için (yalnız test)
+const KALKAN_AYAR = (() => { try { return new URLSearchParams(location.search).get('kalkanayar') != null; } catch { return false; } })();
+const kalkanSayac = { x: 0, y: 0, z: 0 };
+let sonKalkan = null, kalkanPanelEl = null;
+const kalkanRot = (m) => {
+  const cs = (n) => [[1, 0, -1, 0][n & 3], [0, 1, 0, -1][n & 3]];
+  const [cx, sx] = cs(kalkanSayac.x), [cy, sy] = cs(kalkanSayac.y), [cz, sz] = cs(kalkanSayac.z);
+  const Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]], Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
+  const mul = (A, B) => A.map((r, i) => B[0].map((_, c) => r[0] * B[0][c] + r[1] * B[1][c] + r[2] * B[2][c]));
+  const R = mul(Rz, mul(Ry, Rx)), L = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]], N = mul(R, L), o = m.slice();
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 4 + c] = N[r][c];
+  return o;
+};
+const kalkanPanel = () => {
+  if (kalkanPanelEl?.isConnected) return;
+  const d = document.createElement('div'); kalkanPanelEl = d;
+  d.style.cssText = 'position:fixed;left:8px;bottom:120px;z-index:99999;background:#000c;color:#fff;font:14px sans-serif;padding:8px;border:1px solid #fff6;border-radius:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:260px';
+  const et = document.createElement('span'); const yaz = () => { et.textContent = `x${kalkanSayac.x & 3} y${kalkanSayac.y & 3} z${kalkanSayac.z & 3}`; };
+  const uygula = () => { yaz(); if (sonKalkan) sonKalkan.api.setPlug(sonKalkan.key, sonKalkan.obj, sonKalkan.j, kalkanRot(sonKalkan.m)); };
+  const dugme = (ad, fn) => { const b = document.createElement('button'); b.textContent = ad; b.style.cssText = 'font-size:16px;padding:8px 12px;border-radius:6px'; b.addEventListener('pointerdown', (e) => e.stopPropagation()); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); uygula(); }); d.append(b); };
+  dugme('X 90', () => kalkanSayac.x++); dugme('Y 90', () => kalkanSayac.y++); dugme('Z 90', () => kalkanSayac.z++);
+  dugme('Sıfırla', () => { kalkanSayac.x = kalkanSayac.y = kalkanSayac.z = 0; });
+  d.append(et); yaz(); document.body.append(d);
+};
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
 const KALKAN_ISTISNA = { '17_9102_00_': (() => { try { return new URLSearchParams(location.search).get('dread') || 'ham'; } catch { return 'ham'; } })() };   // Dread Shield
 const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
@@ -856,8 +880,9 @@ export async function applyGear(api, race, codes, force = false) {
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
       const pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', KALKAN_ISTISNA[String(name).replace(/\d$/, '')] || 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
-      api.setPlug(key, p.obj, j, pm);
-      if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pm, name);
+      const pmF = slot === 8 && pj !== J.lh2 && KALKAN_AYAR ? (sonKalkan = { api, key, obj: p.obj, j, m: pm }, kalkanPanel(), kalkanRot(pm)) : pm;
+      api.setPlug(key, p.obj, j, pmF);
+      if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, pmF, name);
     }).catch(() => {}));
   }
   // KO kanatları: kendi iskeleti ve kanat çırpma animasyonu olan ayrı model (Wing.tbl), göğüs eklemine bağlı
