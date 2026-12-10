@@ -22,7 +22,7 @@ let FUTBOL = false;
 export const futbolAcik = () => FUTBOL;
 export function futbolAyarla(v) { FUTBOL = !!v; dispatchEvent(new Event('ko-futbol')); }
 export function loadYetenekler() {
-  return (loading ||= fetch('./assets/yetenek/yetenekler.json').then((r) => r.json()).then((d) => (DATA = d)).catch((e) => { loading = null; throw e; }));
+  return (loading ||= fetch('./assets/yetenek/yetenekler.json?v=fx1211').then((r) => r.json()).then((d) => (DATA = d)).catch((e) => { loading = null; throw e; }));
 }
 export const sinifKodu = (me) => (Number(me?.nation) === 2 ? 200 : 100) + (Number(me?.class) || 1);
 const BTN = { savasci: 'blade', rogue: 'ranger', buyucu: 'mage', rahip: 'cleric', kurian: 'blade' };
