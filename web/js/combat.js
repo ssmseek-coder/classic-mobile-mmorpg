@@ -544,7 +544,7 @@ export async function startCombat(ctx) {
     if (res.error || !res.data?.ok) { rGorsel = 0; okVardiMob(n); }
     if (res.error) { hud.notice(res.error.message, 'hata'); attacking = false; setSlotActive(false); return; }
     if (!res.data.ok) {
-      if (res.data.reason === 'ölü') clearTarget();
+      if (/^(ölü|hedef ölü\.?)$/i.test(String(res.data.reason || '').trim())) clearTarget();
       // sunucu R aralığı (0,55 sn) dolmadan geldi (R combo): vuruş kaybolmasın, kısa süre sonra yeniden denenir
       if (res.data.reason === 'bekle') lastAttack = performance.now() - saldiriAraligi() + 260;
       if (res.data.ok_yok) { attacking = false; setSlotActive(false); okYokUyari(); state.inv?.reload?.(); }
@@ -1189,7 +1189,7 @@ export async function startCombat(ctx) {
     const animDur = () => { pvFx?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } };   // sunucu reddetti (uzak, bekleme…): kol animasyonu kesilir
     if (res.error) { ucus?.iptal(); mpGeri(); animDur(); hud.notice(res.error.message, 'hata'); return false; }
     const d = res.data;
-    if (!d?.ok) { ucus?.iptal(); mpGeri(); animDur(); if (d?.hazir == null) hud.notice(d?.reason === 'ölü' ? 'The target is already dead.' : d?.reason || 'Casting failed', 'hata'); if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
+    if (!d?.ok) { ucus?.iptal(); mpGeri(); animDur(); if (d?.hazir == null) hud.notice(/^(ölü|hedef ölü\.?)$/i.test(String(d?.reason || '').trim()) ? 'The target is already dead.' : d?.reason || 'Casting failed', 'hata'); if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
     for (const pl of pvYayin) state.net?.fx?.(pl);
     if (d.ok_kalan != null) okYenile(d.ok_kalan);
     if (s.bicak) state.inv?.reload?.();   // Throwing Knife: çantadan 1 Throwing-knife harcandı
@@ -1705,7 +1705,7 @@ export async function startCombat(ctx) {
     finally { skillBusy = false; }
     if (res.error) { ucus?.iptal(); mpGeri(); reddet(); hud.notice(res.error.message, 'hata'); return false; }
     const d = res.data;
-    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (d?.reason === 'ölü') { if (n) { n.hp = 0; if (target === n) clearTarget(); } hud.notice('The target is already dead.', 'hata'); } else if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
+    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (/^(ölü|hedef ölü\.?)$/i.test(String(d?.reason || '').trim())) { if (n) { n.hp = 0; if (target === n) clearTarget(); } hud.notice('The target is already dead.', 'hata'); } else if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
       if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
     for (const pl of onYayin) state.net?.fx?.(pl);   // onaylandı: erken efektler artık diğer oyunculara da
     if (d.mp == null && mpDus) { S.mp = Math.max(0, S.mp - Number(s.mp)); showStats(); }   // (8.11) sunucu değer döndürmediyse onaydan sonra düş
