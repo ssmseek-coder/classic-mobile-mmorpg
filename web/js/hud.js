@@ -1026,11 +1026,11 @@ function mobilBilgiPenceresiSigdir(L) {
     const zoom = (parseFloat(getComputedStyle(kh).zoom) || 1) * uiScale();
     const w = el.offsetWidth, h = el.offsetHeight;
     if (!w || !h) return;
-    const vw = innerWidth / zoom, vh = innerHeight / zoom;
+    const vw = (window.visualViewport?.width || innerWidth) / zoom, vh = (window.visualViewport?.height || innerHeight) / zoom;
     const boslukY = 58 / zoom;
-    const scale = Math.min(1, (vw - 20 / zoom) / w, (vh - boslukY) / h);
+    const scale = Math.max(.3, Math.min(1, (vw - 20 / zoom) / w, (vh - boslukY) / h));
     el.style.transformOrigin = 'top left';
-    el.style.transform = `scale(${Math.max(.55, scale)})`;
+    el.style.transform = `scale(${scale})`;
     el.style.left = Math.max(8 / zoom, (vw - w * scale) / 2) + 'px';
     el.style.top = Math.max(8 / zoom, (vh - h * scale) / 2) + 'px';
   };
@@ -1056,11 +1056,12 @@ function mobilYanPencereSigdir(L) {
     const altBosluk = 112 / zoom;
     const kullanilabilirW = Math.max(1, vw - 24 / zoom);
     const kullanilabilirH = Math.max(1, vh - ustBosluk - altBosluk - 12 / zoom);
-    const scale = Math.min(1, kullanilabilirW / w, kullanilabilirH / h);
+    const scale = Math.max(.3, Math.min(1, kullanilabilirW / w, kullanilabilirH / h));
     el.style.transformOrigin = 'top right';
-    el.style.transform = `scale(${Math.max(.55, scale)})`;
-    const top = parseFloat(el.style.top);
-    if (Number.isFinite(top) && top < ustBosluk) el.style.top = ustBosluk + 'px';
+    el.style.transform = `scale(${scale})`;
+    // dikey: pencere (ölçeklenmiş yüksekliğiyle) üst çubuk ile alt kısayol çubuğu arasında kalır; telefon / tabletin altına taşmaz
+    const sigan = vh - altBosluk - h * scale;
+    el.style.top = Math.max(ustBosluk, Math.min(parseFloat(el.style.top) || parseFloat(getComputedStyle(el).top) || ustBosluk, sigan)) + 'px';
   };
   requestAnimationFrame(uygula);
 }
