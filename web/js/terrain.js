@@ -5,7 +5,7 @@
 //   aksi halde           : renk haritası
 // Uzakta (orijinaldeki düşük LOD yamaları gibi) renk haritasına yumuşak geçiş yapılır.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
 import { mipChain } from './mips.js';
 
 let _s3tc = null;
@@ -120,10 +120,11 @@ function makeTileArrayDXT(buf, tt, renderer, runtimeMips) {
     tex = new THREE.CompressedArrayTexture(mips, tt.levels[0][2], tt.levels[0][3], n, fmt);
     tex.minFilter = mips.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;   // mip üretilemediyse eksik doku (siyah) olmasın
   } else {
-    const [off, len, w, h] = tt.levels[0], per = len / n, lv0 = level(off, len);
-    const data = new Uint8Array(w * h * 4 * n);
-    for (let i = 0; i < n; i++) data.set(decodeDXT(lv0.subarray(i * per, (i + 1) * per), tt.fmt, w, h), i * w * h * 4);
-    tex = new THREE.DataArrayTexture(data, w, h, n); tex.format = THREE.RGBAFormat;
+    const [off, len, w, h] = tt.levels[0], per = len / n, lv0 = level(off, len), tavan = bellekTasarruf() ? 256 : 1 << 30;
+    let w2 = w, h2 = h; while (Math.max(w2, h2) > tavan && w2 > 1 && h2 > 1) { w2 >>= 1; h2 >>= 1; }
+    const data = new Uint8Array(w2 * h2 * 4 * n);
+    for (let i = 0; i < n; i++) data.set(kucultRGBA(decodeDXT(lv0.subarray(i * per, (i + 1) * per), tt.fmt, w, h), w, h, tavan).rgba, i * w2 * h2 * 4);
+    tex = new THREE.DataArrayTexture(data, w2, h2, n); tex.format = THREE.RGBAFormat;
     tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   }
   tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.LinearFilter;

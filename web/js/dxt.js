@@ -188,3 +188,21 @@ export function buildMipChain(top, fmt, w, h, { punch = false, cutoff = 0 } = {}
   }
   return levels;
 }
+
+/** Bellek tasarrufu: S3TC'siz cihazlarda (iOS / dokunmatik) DXT dokular RGBA8'e çözülür → 8× bellek (+mip). Dokunmatik cihazda
+ *  büyük dokular 2×2 kutu süzgeciyle tavan boyutuna küçültülür (iPad Safari bellek yetersizliğinden sayfayı yeniden yüklüyordu). */
+export const bellekTasarruf = () => {
+  try { return matchMedia('(pointer: coarse)').matches || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch { return false; }
+};
+export function kucultRGBA(rgba, w, h, tavan) {
+  while (Math.max(w, h) > tavan && w > 1 && h > 1) {
+    const nw = w >> 1, nh = h >> 1, out = new Uint8Array(nw * nh * 4);
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+      const a = ((2 * y) * w + 2 * x) * 4, b = a + 4, c = a + w * 4, d = c + 4, o = (y * nw + x) * 4;
+      out[o] = (rgba[a] + rgba[b] + rgba[c] + rgba[d] + 2) >> 2; out[o + 1] = (rgba[a + 1] + rgba[b + 1] + rgba[c + 1] + rgba[d + 1] + 2) >> 2;
+      out[o + 2] = (rgba[a + 2] + rgba[b + 2] + rgba[c + 2] + rgba[d + 2] + 2) >> 2; out[o + 3] = (rgba[a + 3] + rgba[b + 3] + rgba[c + 3] + rgba[d + 3] + 2) >> 2;
+    }
+    rgba = out; w = nw; h = nh;
+  }
+  return { rgba, w, h };
+}

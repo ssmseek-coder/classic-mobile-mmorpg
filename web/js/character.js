@@ -5,7 +5,7 @@
 // tam olarak gereken transpoz elde edilir.
 import { sesAnim } from './ses.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
 import { mipChain } from './mips.js';
 import { PART_RF } from './npc-rf.js';
 // Storage/CDN önbelleği yüklemeden sonra eski meta dosyasını döndürmesin: 10 dakikalık sürüm parametresi
@@ -36,7 +36,8 @@ function dxtTexture(bin, t, alpha) {
     }
   } else {
     const [o, l, w, h] = t.levels[0];
-    tex = new THREE.DataTexture(decodeDXT(lv(o, l), t.fmt, w, h), w, h, THREE.RGBAFormat);
+    const kc = kucultRGBA(decodeDXT(lv(o, l), t.fmt, w, h), w, h, bellekTasarruf() ? 512 : 1 << 30);
+    tex = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
     tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   }
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;

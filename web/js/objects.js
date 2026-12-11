@@ -1,7 +1,7 @@
 // Bölge nesneleri (binalar, ağaçlar, çitler...) — CN3ShapeMgr/CN3Shape/CN3SPart karşılığı
 // Aynı mesh+doku+malzemeyi paylaşan parçalar tek InstancedMesh ile çizilir.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
 import { mipChain } from './mips.js';
 
 const RF = { ALPHA: 0x1, NOFOG: 0x2, DOUBLE: 0x4, BOARD_Y: 0x8, WINDY: 0x20, NOLIGHT: 0x40, NOZWRITE: 0x100 };
@@ -36,8 +36,8 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
       tex = new THREE.CompressedTexture(mips, t.w, t.h, fmt);
       tex.minFilter = mips.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
     } else {
-      const rgba = decodeDXT(meta.texSplit ? joinDXT(top, t.fmt) : top, t.fmt, t.w, t.h);
-      tex = new THREE.DataTexture(rgba, t.w, t.h, THREE.RGBAFormat);
+      const kc = kucultRGBA(decodeDXT(meta.texSplit ? joinDXT(top, t.fmt) : top, t.fmt, t.w, t.h), t.w, t.h, bellekTasarruf() ? 512 : 1 << 30);
+      tex = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
       tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
     }
     tex.flipY = false;                       // D3D UV başlangıcı sol üst

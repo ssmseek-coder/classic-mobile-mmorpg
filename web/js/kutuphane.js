@@ -2,7 +2,7 @@
 // Yalnız GM kullanır, tembel yüklenir: kutup.json (dizin) + şekil başına mesh dosyası + doku başına dosya.
 // sekilKur(ad) → KO koordinatında (dünya grubunun içine konacak) THREE.Group; aynı şeklin geometri / malzemesi paylaşılır.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT } from './dxt.js';
+import { decodeDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
 import { addWind, addShine, loadFrames, kapiKareleri } from './objects.js';
 
 export const KUTUP_TABAN = './assets/dunya-kutup';
@@ -49,8 +49,8 @@ function doku(j, i) {
   if (i < 0 || !j.dokular[i]) return Promise.resolve(null);
   if (!dokuP.has(i)) dokuP.set(i, fetch(V(`${KUTUP_TABAN}/doku/${i}.bin`)).then((r) => r.arrayBuffer()).then((b) => {
     const d = j.dokular[i], u8 = new Uint8Array(b);
-    const rgba = d.fmt === 'rgba' ? u8 : decodeDXT(u8, d.fmt, d.w, d.h);
-    const t = new THREE.DataTexture(rgba, d.w, d.h, THREE.RGBAFormat);
+    const kc = kucultRGBA(d.fmt === 'rgba' ? u8 : decodeDXT(u8, d.fmt, d.w, d.h), d.w, d.h, bellekTasarruf() ? 512 : 1 << 30);
+    const t = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
     t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
     return t;
