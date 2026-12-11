@@ -172,6 +172,26 @@ export async function startCombat(ctx) {
     if (target === n) refreshTarget();
     if (!wasDead && isDead(n) && target === n) clearTarget();
   }
+  // Sunucu "hedef ölü" dediği mobun istemcideki hâli eskimiştir (Realtime kaydı kaçmış / geç gelmiş: iPad arka plan, bağlantı kopması) →
+  // satır sunucudan okunup uygulanır: mob ölü poza geçer, hedef temizlenir, sonraki skill ölü mobu hedef almaz
+  async function mobSenkron(n) {
+    if (!n || !(n.id > 0) || npcs.get(n.id) !== n) return;
+    try {
+      const { data } = await sb.from('mob_instances').select('hp,dead_until,last_hit_at,x,z').eq('id', n.id).maybeSingle();
+      if (data && npcs.get(n.id) === n) { n.okBekle = 0; rtUygula(n, data); if (isDead(n)) return; }
+    } catch { /* ağ: aşağıdaki geçici işaret */ }
+    if (!isDead(n)) { n.dead_until = new Date(Date.now() + serverOffset.v + 8000).toISOString(); n.hp = 0; if (target === n) clearTarget(); }
+  }
+  // sekme arka plandan dönünce yakındaki mobların hâli topluca yenilenir (arka planda Realtime olayları kaçmış olabilir)
+  async function yakinSenkron() {
+    try {
+      const list = [...npcs.values()].filter((n) => n.id > 0 && !isDead(n)).sort((a, b) => (Math.hypot(a.pos.x - player.position.x, a.pos.z - player.position.z)) - (Math.hypot(b.pos.x - player.position.x, b.pos.z - player.position.z))).slice(0, 60);
+      if (!list.length) return;
+      const { data } = await sb.from('mob_instances').select('id,hp,dead_until,last_hit_at,x,z').in('id', list.map((n) => n.id));
+      for (const r of data || []) { const n = npcs.get(r.id); if (n) { n.okBekle = 0; rtUygula(n, r); } }
+    } catch { /* ağ yok: sonraki dönüşte */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(yakinSenkron, 400); });
   // ok varınca bekleyen kayıt hemen uygulanır (applyHit ölümü zaten işlediyse tekrar ölmez)
   const okVardiMob = (n) => { n.okBekle = 0; if (n.bekleyenRt) { clearTimeout(n.rtT); const q = n.bekleyenRt; n.bekleyenRt = null; rtUygula(n, q); } };
   ch.on('postgres_changes', { event: '*', schema: 'public', table: 'spawners' }, (p) => {
@@ -544,7 +564,7 @@ export async function startCombat(ctx) {
     if (res.error || !res.data?.ok) { rGorsel = 0; okVardiMob(n); }
     if (res.error) { hud.notice(res.error.message, 'hata'); attacking = false; setSlotActive(false); return; }
     if (!res.data.ok) {
-      if (/^(ölü|hedef ölü\.?)$/i.test(String(res.data.reason || '').trim())) clearTarget();
+      if (/^(ölü|hedef ölü\.?)$/i.test(String(res.data.reason || '').trim())) { mobSenkron(n); clearTarget(); }
       // sunucu R aralığı (0,55 sn) dolmadan geldi (R combo): vuruş kaybolmasın, kısa süre sonra yeniden denenir
       if (res.data.reason === 'bekle') lastAttack = performance.now() - saldiriAraligi() + 260;
       if (res.data.ok_yok) { attacking = false; setSlotActive(false); okYokUyari(); state.inv?.reload?.(); }
@@ -1705,7 +1725,7 @@ export async function startCombat(ctx) {
     finally { skillBusy = false; }
     if (res.error) { ucus?.iptal(); mpGeri(); reddet(); hud.notice(res.error.message, 'hata'); return false; }
     const d = res.data;
-    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (/^(ölü|hedef ölü\.?)$/i.test(String(d?.reason || '').trim())) { if (n) { n.hp = 0; if (target === n) clearTarget(); } hud.notice('The target is already dead.', 'hata'); } else if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
+    if (!d?.ok) { ucus?.iptal(); mpGeri(); reddet(); if (/^(ölü|hedef ölü\.?)$/i.test(String(d?.reason || '').trim())) { if (n) { mobSenkron(n); if (target === n) clearTarget(); } hud.notice('The target is already dead.', 'hata'); } else if (d?.hazir == null) { hud.notice(d?.reason || 'Casting failed', 'hata'); hud.info?.(`${s.ad} failed`, 'harca'); }   // bekleme süresi mesajı yazılmaz (yuvada kararma görünür)
       if (d?.ok_yok) state.inv?.reload?.(); return d || false; }
     for (const pl of onYayin) state.net?.fx?.(pl);   // onaylandı: erken efektler artık diğer oyunculara da
     if (d.mp == null && mpDus) { S.mp = Math.max(0, S.mp - Number(s.mp)); showStats(); }   // (8.11) sunucu değer döndürmediyse onaydan sonra düş
