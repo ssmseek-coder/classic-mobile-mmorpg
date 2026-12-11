@@ -100,6 +100,8 @@ const SESSION = BOOT?.sb && BOOT.character ? await (async () => {
 // GM listesi (isim üstünde <GM> etiketi için; sunucu tablosu — istemci bildirimine güvenilmez)
 const GMS = new Set();
 if (BOOT?.sb) { try { const { data } = await BOOT.sb.from('gms').select('char_id'); data?.forEach((r) => GMS.add(Number(r.char_id))); } catch {} }
+let HESAP_GM = false;   // hesapta GM karakter varsa (ör. Warrior) hesabın diğer karakterlerinde de GM paneli düğmesi görünür
+if (BOOT?.sb) BOOT.sb.rpc('web_gm_mi').then(({ data }) => { HESAP_GM = data === true; if (HESAP_GM && document.getElementById('ust-dugmeler')) ustDugmeler(); }).catch(() => {});
 if (BOOT?.sb) { try { const { durusYukle } = await import('./donanim.js'); await durusYukle(BOOT.sb); } catch {} }   // kalkan / yay model duruşları (esya_durus)
 const ZONE = (BOOT?.character?.zone || params.get('bolge') || 'moradon').replace(/[^a-z0-9_]/gi, '');
 // KO klan görev arenaları (deadsoft Zones.tbl 54 / 93 / 94): her klana ayrı örnek "klanq_<boss>_<klan>"; harita dosyası ortak
@@ -1713,7 +1715,7 @@ function ustDugmeler() {
   btns.push(['bonus', 'PREMIUM']);
   btns.push(['klanprem', 'CLAN PREMIUM']);   // (10.12) yalnız klanın Clan Premium'u aktifken görünür (PREMIUM ile FULLSCREEN arasında)
   btns.push(['tamekran', 'FULLSCREEN']);   // herkes için tam ekran aç / kapat
-  if (state.ghost || GMS.has(Number(BOOT?.character?.id))) btns.push(['gm', 'GM']);   // GM karakterde GM paneli düğmesi (sarı)
+  if (state.ghost || HESAP_GM || GMS.has(Number(BOOT?.character?.id))) btns.push(['gm', 'GM']);   // GM karakterde GM paneli düğmesi (sarı)
   bar.innerHTML = '';
   import('./kui.js').then(({ hasLayout, buildLayout }) => {
     for (const [k, t] of btns) {
@@ -1745,7 +1747,7 @@ function ustDugmeler() {
     if (k === 'gm') {
       if (state.gmWin) return state.gmWin.toggle();
       // kuleler yüklenirken (ya da takılırsa) GM paneli henüz kurulmamış olabilir: düğme tıklanınca panel kendisi kurulur
-      if (!(state.ghost || GMS.has(Number(BOOT?.character?.id))) || !BOOT?.sb) return;
+      if (!(state.ghost || HESAP_GM || GMS.has(Number(BOOT?.character?.id))) || !BOOT?.sb) return;
       return import('./gm-pencere.js').then(({ initGmWindow }) => {
         state.gmWin ||= initGmWindow({ state, player, sb: BOOT.sb, character: BOOT.character, zone: ZONE, zoneName: () => hud.zoneName || ZONE, hud, say: (t, cls) => addLine(null, t, 0, cls), towers: () => state.towers });
         state.gmWin.toggle();
