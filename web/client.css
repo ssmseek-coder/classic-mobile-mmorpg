@@ -5600,6 +5600,8 @@ html.ko-tablet-ui-gizli #ko-joy, html.ko-tablet-ui-gizli #ko-atak, html.ko-table
     max-height: calc(100dvh - 52px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     box-sizing: border-box;
   }
+  /* envanter / yetenek / karakter: boyutlarını JS ölçekler (hud.js mobilYanPencereSigdir / mobilBilgiPenceresiSigdir); max-height kutuyu kısaltıp ölçek hesabını bozmasın */
+  #kohud .ko-inv, #kohud .ko-skill, #kohud .ko-bilgi, #kohud .ko-klan, #kohud .ko-basarim, #kohud .ko-arkadas { max-width: none; max-height: none; }
   #kohud button, #kohud [role="button"], #kohud .kui-btn,
   #hud button, #hud .ko-btn {
     -webkit-tap-highlight-color: transparent;
