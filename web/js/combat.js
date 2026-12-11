@@ -178,6 +178,10 @@ export async function startCombat(ctx) {
     if (!n || !(n.id > 0) || npcs.get(n.id) !== n) return;
     try {
       const { data } = await sb.from('mob_instances').select('hp,dead_until,last_hit_at,x,z').eq('id', n.id).maybeSingle();
+      if (hud.gmMi?.()) {   // GM tanılama: reddedilen mobun sunucu ve istemci hâli (saat farkı / kaçan Realtime kaydı ayrımı için)
+        const sn = data?.dead_until ? new Date(data.dead_until).getTime() : null;
+        hud.info?.(`[GM] mob #${n.id} ${n.t?.name || ''}: sunucu dead_until ${sn ? ((sn - Date.now()) / 1000).toFixed(1) + ' sn sonra' : 'yok'} · sunucu hp ${data?.hp} · istemci hp ${n.hp}, ölü=${!!isDead(n)} · saat ofseti ${Math.round(serverOffset.v)} ms`, 'ben');
+      }
       if (data && npcs.get(n.id) === n) { n.okBekle = 0; rtUygula(n, data); if (isDead(n)) return; }
     } catch { /* ağ: aşağıdaki geçici işaret */ }
     if (!isDead(n)) { n.dead_until = new Date(Date.now() + serverOffset.v + 8000).toISOString(); n.hp = 0; if (target === n) clearTarget(); }
