@@ -542,7 +542,7 @@ const kalkanSayac = { x: 0, y: 0, z: 0 };   // kalkan paneli
 const yaySayac = { x: 0, y: 0, z: 0 };       // yay paneli
 let sonKalkan = null, sonYay = null, kalkanPanelEl = null;
 // model başına duruş (public.esya_durus): kalkan 'ters' + (x,y,z) çeyrek dönüş; yay ham + (x,y,z). Kayıt yoksa varsayılan.
-const DURUS = new Map(), DURUS_VARS = { kalkan: { x: 0, y: 2, z: 1 }, yay: { x: 0, y: 2, z: 0 } }, panelGuncel = [];
+const DURUS = new Map(), DURUS_VARS = { kalkan: { x: 0, y: 0, z: 0 }, yay: { x: 0, y: 2, z: 0 } }, panelGuncel = [];
 let DURUS_SB = null;
 const durusAnahtar = (ad) => String(ad).replace(/\d$/, '');
 const durusSayac = (tur, ad) => DURUS.get(tur + ':' + durusAnahtar(ad)) || DURUS_VARS[tur];
