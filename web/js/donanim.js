@@ -587,6 +587,9 @@ const kalkanPanel = () => {
 // kalkan istisnaları: plug matrisi diğerlerinden farklı yazılmış modeller (varsayılan 'ters'). Test: ?kalkan=ham|ayna|ters|x180|z180
 const solDon = (anahtar, vars) => { try { return SOL_DON[new URLSearchParams(location.search).get(anahtar)] || SOL_DON[vars]; } catch { return SOL_DON[vars]; } };
 // kazma (Mattock / Golden Mattock): sap ekseni (Y) etrafında 90° — kazmanın ucu yatay değil dik (salınım düzleminde) durur
+// kalkan (Kind 60) model adları: sol elde yalnız bunlar 'ters' döner; diğer sol el silahları sağ el matrisini (SOL_TERS ise ayna) kullanır
+let KALKAN_ADLARI = null;
+const kalkanAdlariYukle = () => (KALKAN_ADLARI ||= fetch('./assets/esya/modeller.json').then((r) => r.json()).then((d) => new Set(d.filter((e) => e.k === 60).map((e) => durusAnahtar(e.i)))).catch(() => new Set()));
 const KAZMA = new Set(['3_8913_20_0', '3_8913_50_0']);
 // Kazma başı model Z ekseninde, sap Y'de. Ölçüm (a151 boyunca sağ el eklemi): orijinal plug matrisinde baş sallama düzlemine ~45° yan duruyor
 // (90° döndürme de öbür yana ~45° kaçıyordu). Sap ekseni etrafında +45°: baş tam sallanma düzleminde, sivri ucu kalkışta öne, vuruşta yere bakar.
@@ -893,7 +896,7 @@ export async function applyGear(api, race, codes, force = false) {
       continue;
     }
     if (!name || !G.plugs[name]) { if (slot === 8) { sonKalkan = null; sonYay = null; } api.setPlug(key, null); weaponGlow(api, slot, 0, 0); if (api._glowIstek) api._glowIstek[slot] = (api._glowIstek[slot] || 0) + 1; continue; }
-    jobs.push(createPlug(name).then((p) => {
+    jobs.push(createPlug(name).then(async (p) => {
       if (!p || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz) return;
       tozUygula(p.obj, tz, 1.2);   // silah çatlakları %20 daha belirgin
       rebUygula(api, 'yuva' + slot, p.obj, rb);
@@ -902,8 +905,9 @@ export async function applyGear(api, race, codes, force = false) {
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
       // slot 8 = kalkan (Kind 60): KO'da plug matrisi sağ el referansıyla dışa bakacak şekilde hazırlanmış →
       // sol ele takılınca (J.lh) yüzey içe/ters bakar; aynaM ile X ekseni çevrilerek düzeltilir
-      let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham') : solDon('kalkan', 'ters'))(p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
-      const tur = slot === 8 ? (pj === J.lh2 ? 'yay' : 'kalkan') : null;   // kalkan / yay: model başına kayıtlı duruş (esya_durus) ya da varsayılan; ayar paneli (?kalkanayar=1) o modeli canlı döndürür
+      const kalkanMi = slot === 8 && (await kalkanAdlariYukle()).has(durusAnahtar(name));
+      let pm = KAZMA.has(name) ? dik90(p.info.m) : HER_TERS.has(name) ? tersM(p.info.m) : slot === 8 ? (pj === J.lh2 ? solDon('yay', 'ham')(p.info.m) : kalkanMi ? solDon('kalkan', 'ters')(p.info.m) : SOL_TERS.has(name) ? aynaM(p.info.m) : p.info.m) : (slot !== 6 && SOL_TERS.has(name)) ? aynaM(p.info.m) : p.info.m;   // kalkan: aynalama değil 180° döndür (yüzey dışa baksın)
+      const tur = slot === 8 ? (pj === J.lh2 ? 'yay' : kalkanMi ? 'kalkan' : null) : null;   // kalkan / yay: model başına kayıtlı duruş (esya_durus) ya da varsayılan; ayar paneli (?kalkanayar=1) o modeli canlı döndürür
       let pmF = pm;
       if (tur) {
         const sy = tur === 'yay' ? yaySayac : kalkanSayac, efe = durusSayac(tur, name);
