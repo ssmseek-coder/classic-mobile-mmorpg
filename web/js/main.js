@@ -1742,7 +1742,15 @@ function ustDugmeler() {
   bar.onpointerdown = (e) => e.stopPropagation();
   bar.onclick = (e) => {
     const k = e.target.closest('[data-k]')?.dataset.k; if (!k) return;
-    if (k === 'gm') return state.gmWin?.toggle();
+    if (k === 'gm') {
+      if (state.gmWin) return state.gmWin.toggle();
+      // kuleler yüklenirken (ya da takılırsa) GM paneli henüz kurulmamış olabilir: düğme tıklanınca panel kendisi kurulur
+      if (!(state.ghost || GMS.has(Number(BOOT?.character?.id))) || !BOOT?.sb) return;
+      return import('./gm-pencere.js').then(({ initGmWindow }) => {
+        state.gmWin ||= initGmWindow({ state, player, sb: BOOT.sb, character: BOOT.character, zone: ZONE, zoneName: () => hud.zoneName || ZONE, hud, say: (t, cls) => addLine(null, t, 0, cls), towers: () => state.towers });
+        state.gmWin.toggle();
+      }).catch((e) => console.warn('gm panel', e));
+    }
     if (k === 'sunucu') {   // (31.10) KO: sunucu düğmesine basınca altında açılan kutu — "Time" + oyun (sunucu) saati, saniyede bir güncellenir
       const d = e.target.closest('[data-k]'); let p = d.querySelector(':scope > .ud-saat');
       if (p) { p.remove(); clearInterval(d._saatT); bar.style.removeProperty('z-index'); return; }
