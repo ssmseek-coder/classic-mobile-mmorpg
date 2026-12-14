@@ -6407,3 +6407,8 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
   html.ko-dokunmatik .ko-chat-re { scale: calc(var(--ui) * var(--k-sohbet, 1) * .62); }
   html.ko-dokunmatik .ko-info-re { scale: calc(var(--ui) * var(--k-bilgi, 1) * .62); }
 }
+
+/* telefon / tablet: FULLSCREEN ve GM zaten yan yuvarlak düğmelerde var → sağ üstteki kopyaları ve yüzen tam ekran düğmesi kalkar (üst üste biniyordu) */
+html.ko-dokunmatik #ust-dugmeler [data-k="tamekran"],
+html.ko-dokunmatik #ust-dugmeler [data-k="gm"],
+html.ko-dokunmatik #ko-tam-btn { display: none !important; }
