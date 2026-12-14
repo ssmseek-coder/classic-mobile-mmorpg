@@ -179,7 +179,50 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     koPos.set(lx, 0, lz); stage.group.worldToLocal(koPos);
     return stage.heightAt(koPos.x, koPos.z) - stage.h0;
   }
+  // (14.12) 1299: KO 1298 karakter seçim salonu (ChrSelect\ka_chairs / el_chairs.n3shape → assets/k1299sahne), ışıklar ve
+  // yerleşim CGameProcCharacterSelect'teki gibi. KO koordinatı → lobi: x aynalanır, orta karakter (KO 0, -1.16, 2.72) orijinde.
+  async function loadTaht(nation) {
+    if (stage.nation === nation) return stage.loading;
+    stage.nation = nation; document.documentElement.classList.toggle('ulus-2', nation === 2);
+    const u = nation === 1 ? 'ka' : 'el', V = window.KO_V || ((x) => x), B = './assets/k1299sahne/';
+    const run = (async () => {
+      const j = await (await fetch(V(B + u + '_taht.json'))).json();
+      const tl = new THREE.TextureLoader(), tex = {};
+      for (const [k, d] of Object.entries(j.dokular)) { const t = tl.load(V(B + d.f)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; tex[k] = t; }
+      const b64 = (x) => { const s = atob(x), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
+      const g = new THREE.Group(), ic = new THREE.Group(); g.add(ic);
+      const sh = j.shape; ic.position.set(...sh.pos); ic.scale.set(...sh.scale); if (sh.rot[3]) ic.quaternion.set(...sh.rot);
+      for (const p of j.parcalar) {
+        const ib = new THREE.InterleavedBuffer(new Float32Array(b64(p.v)), 8), geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.InterleavedBufferAttribute(ib, 3, 0)); geo.setAttribute('normal', new THREE.InterleavedBufferAttribute(ib, 3, 3)); geo.setAttribute('uv', new THREE.InterleavedBufferAttribute(ib, 2, 6));
+        geo.setIndex(new THREE.BufferAttribute(new Uint16Array(b64(p.i)), 1));
+        const t = p.tex[0] ? tex[p.tex[0]] : null, alfa = p.tex[0] && j.dokular[p.tex[0]]?.alfa, harman = !!(p.rf & 1);
+        const m = new THREE.MeshLambertMaterial({ map: t, color: new THREE.Color().setRGB(Math.min(1, p.diffuse[0]), Math.min(1, p.diffuse[1]), Math.min(1, p.diffuse[2]), THREE.SRGBColorSpace),
+          side: p.rf & 4 ? THREE.DoubleSide : THREE.FrontSide, transparent: harman, depthWrite: !harman, alphaTest: alfa && !harman ? 0.3 : 0 });
+        const me = new THREE.Mesh(geo, m); me.position.set(...p.pivot); ic.add(me);
+        if (p.tex.length > 1 && p.fps > 0) { let i = 0; setInterval(() => { i = (i + 1) % p.tex.length; m.map = tex[p.tex[i]]; }, 1000 / p.fps); }
+      }
+      // KO ışıkları: sahnenin kendi ışıkları (ka_/el_light_N.n3light, noktasal) + CGameProcCharacterSelect'in üç spot ışığı (gözün 2 m üstünden ortaya, iki yandan yanlara)
+      for (const l of j.isiklar || []) { const pl = new THREE.PointLight(new THREE.Color(l.diffuse[0], l.diffuse[1], l.diffuse[2]), 2.2, l.range * 1.4, 1); pl.position.set(...l.pos); g.add(pl); }
+      const eye = nation === 1 ? [0, -0.2, 7.4] : [0, -0.2, 7.0];
+      const spot = (p, hedef, phi) => { const s0 = new THREE.SpotLight(0xffffff, 9, 9, phi, 0.35, 1); s0.position.set(...p); s0.target.position.set(...hedef); g.add(s0, s0.target); };
+      if (nation === 1) { spot([eye[0], eye[1] + 2, eye[2]], [0, 0, 3.5], 0.6); spot([5.87, 2.4, 4.73], [2.32, 0, 2.54], 0.6); spot([-5.87, 2.4, 4.73], [-2.32, 0, 2.54], 0.6); }
+      else { spot([eye[0], eye[1] + 2, eye[2]], [0, -0.1, 3.0], 0.45); spot([5.6, 2.4, 4.68], [2.2, -0.1, 2.36], 0.45); spot([-5.6, 2.4, 4.68], [-2.4, -0.1, 2.23], 0.45); }
+      const ky = nation === 1 ? -1.16 : -1.20, kz = nation === 1 ? 2.72 : 2.74;
+      g.scale.x = -1; g.position.set(0, -ky, -kz); g.updateMatrixWorld(true);
+      if (stage.nation !== nation) return;
+      if (stage.group) { scene.remove(stage.group); if (stage.sky) scene.remove(stage.sky); }
+      Object.assign(stage, { group: g, heightAt: () => ky, h0: ky, terrain: null, objs: null, water: null, sky: null });
+      scene.add(g); decor.forEach((d) => (d.visible = false));
+      scene.fog = null; scene.background = new THREE.Color(0x000000);
+      hemi.color.set(0xffffff); hemi.groundColor.set(0x404040); hemi.intensity = 0.55; key.intensity = 0.25; rim.intensity = 0.1;
+      camera.far = 100; camera.updateProjectionMatrix();
+      arrangeHeights?.();
+    })().catch((e) => { console.warn('seçim salonu yüklenemedi', e); if (stage.nation === nation) stage.nation = 0; });
+    return (stage.loading = run);
+  }
   async function loadStage(nation) {
+    if (K1299) return loadTaht(nation);
     const cfg = INTRO[nation]; if (!cfg || stage.nation === nation) return stage.loading;
     stage.nation = nation; document.documentElement.classList.toggle('ulus-2', nation === 2);
     const run = (async () => {
@@ -217,7 +260,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   let arrangeHeights = null, stepActor = () => {}, lastDir = 0;
   // KO girişi gibi: kamera yukarıdan ve uzaktan karakterlere süzülür
   function startFly() {
-    if (!stage.group) return;
+    if (!stage.group || K1299) return;
     if (kyAktif()) { const hedef = kyDurak; kyOyna(KYOL.giris); if (hedef > 0 && kyol) kyol.sonra = KYOL.gecis[`0-${hedef}`]; return; }   // seçili karakter ilk değilse uçuştan sonra ona geçer   // KO: camera1 — uzaktan ilk karakterin önüne süzülür
     const c = INTRO[stage.nation] || {}, [f, l] = c.fly || [[6, 42, 24], [0, 0, -18]];   // ulusa göre engelsiz başlangıç
     stage.fly = { t0: clock.elapsedTime, dur: 4.5, orbit: c.orbit, from: new THREE.Vector3(...f), look: new THREE.Vector3(...l) };
@@ -264,7 +307,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   const KY_YAKLAS = 0.8;   // (7.11) kamera bakış yönünde bu kadar öne alınır (karakterler ekrana daha yakın)
   const KY_UZAK = 4.7;   // duraktan karaktere uzaklık (KO 1.298 seçim çerçevesi: göz → karakter 4,7 m)
   let kyol = null, kyDurak = 0;   // oynayan yol { k: kamera, t0 } ve kameranın durduğu durak
-  const kyAktif = () => !!(KYOL && stage.group && kamKo);
+  const kyAktif = () => !K1299 && !!(KYOL && stage.group && kamKo);
   const _kyA = new THREE.Vector3(), _kyB = new THREE.Vector3();
   const koDunya = (v, out) => stage.group.localToWorld(out.set(v[0], v[1], v[2]));
   function kyPoz(kam, f) {   // kare f (kesirli) → kamera
@@ -319,7 +362,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       if (stage.group) {
         koPos.copy(camera.position); stage.group.worldToLocal(koPos);
         stage.objs?.userData.tick(t); stage.objs?.userData.cull(koPos, 400);
-        stage.terrain.userData.cull?.(koPos.x, koPos.z, 400);
+        stage.terrain?.userData.cull?.(koPos.x, koPos.z, 400);
         stage.water?.userData.tick?.(t);
         stage.sky?.userData.tick(t, camera.position);
         key.intensity = 0.8 + Math.sin(t * 0.11) * 0.12 + Math.sin(t * 0.047 + 1.3) * 0.1;   // geçen bulutlarla ışık hafifçe açılıp kapanır
@@ -910,10 +953,11 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       camTarget = { pos: new THREE.Vector3(KAM.pivot.x + Math.sin(kamAci) * KAM.r, KAM.pivot.y + KAM.h, KAM.pivot.z + Math.cos(kamAci) * KAM.r), look: KAM.pivot.clone() };   // iki kat aralıklı üç karakter kadraja sığar (soldaki seçim penceresinin arkasında kalmaz)
       if (fly) startFly();
       // KO 2369 (deadsoft co_characterselect): altta tek şerit — Seviye / Ad / Sınıf, ◀ ▶, Karakter Oluştur · Oyuna Başla · Karakter Sil · Geri · Çıkış
-      const yeni = hasLayout('co_characterselect');
-      const g = L(yeni ? 'co_characterselect' : 're_characterselect', yeni ? 'ko-secim-co' : 'ko-secim');
+      const yeni = !K1299 && hasLayout('co_characterselect');
+      const g = K1299 ? buildLayout(nation === 1 ? 'k_secim_ka' : 'k_secim_el', { className: 'ko-secim-k1299' }) : L(yeni ? 'co_characterselect' : 're_characterselect', yeni ? 'ko-secim-co' : 'ko-secim');
       ui.append(g.el);
-      if (yeni) {
+      if (K1299) center(g.el);   // KO 1298: Delete üstte, ◀ Back / Exit ▶ altta, bilgi yazısı; oyun seçili karaktere tıklanınca başlar
+      else if (yeni) {
         translateLayout(g, { 'Level :': 'Seviye :', 'I D :': 'Ad :', 'Class :': 'Class :', 'Create Character': 'Create Character', Start: 'Start Game', 'Delete Character': 'Karakter Sil', Back: 'Geri', Exit: 'Exit' });
         const fb = () => { const k = Math.min(1.3, (innerWidth - 16) / 1024); g.el.style.transform = `translateX(-50%) scale(${k})`; }; fit.push(fb); fb();
       } else {
@@ -925,9 +969,10 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         g.text('str_id', c ? c.name : '');
         g.text('str_lev', c ? String(c.level) : '');
         g.text('str_job', c ? `${(JOB_EN[c.nation] || JOB_EN[1])[c.class] || CLASS[c.class] || ''}` : '');
-        g.get('btn_start').classList.toggle('kui-pasif', !c);
+        g.get('btn_start')?.classList.toggle('kui-pasif', !c);
         g.get('btn_delete')?.classList.toggle('kui-pasif', !c);
-        g.get('btn_create').classList.toggle('kui-pasif', !!c);
+        g.get('btn_create')?.classList.toggle('kui-pasif', !!c);
+        if (K1299) g.text('str_bilgi', c ? `Level : ${c.level}\nSpecialty : ${(JOB_EN[c.nation] || JOB_EN[1])[c.class] || CLASS[c.class] || ''}\nID : ${c.name}` : 'Left click and you can create a new character.');
         arrange();
       };
       let basliyor = false;   // oyuna giriş başladı: hiçbir tuş / tık işlenmez (sağ-sol, sil, geri…)
@@ -1005,7 +1050,9 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       canvas.onclick = (e) => {   // karaktere tıklamak yalnızca seçer (oyunu başlatmaz)
         if (basliyor) return;
         const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
-        for (const a of actors) if (ray.intersectObject(a.hit, false).length) { if (a.slot !== cur) { lastDir = ((a.slot - cur + 3) % 3) === 1 ? 1 : -1; cur = a.slot; refresh(); } }
+        let vurdu = false;
+        for (const a of actors) if (ray.intersectObject(a.hit, false).length) { vurdu = true; if (a.slot !== cur) { lastDir = ((a.slot - cur + 3) % 3) === 1 ? 1 : -1; cur = a.slot; refresh(); } else if (K1299) start(); }
+        if (K1299 && !vurdu && !chars[cur]) createScreen(cur);   // KO 1298: boş tahta tıklamak yeni karakter açar
       };
       refresh();
     }

@@ -6430,3 +6430,5 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 /* giriş arka planı tek parça (512'lik dört doku ölçeklenince aralarında ince çizgi kalıyordu) */
 .k1299.kui-root { background: url(assets/ui/k1299/giris_arka.jpg) 0 0 / 1024px 768px no-repeat; }
 .k1299.kui-root > .kui-img:nth-child(-n+4) { visibility: hidden; }
+.ko-secim-k1299 [data-id="str_bilgi"] { white-space: pre-line; font: bold 13px Arial, sans-serif !important; line-height: 1.35 !important; text-shadow: 1px 1px 0 #000; }
+.ko-secim-k1299 .kui-btn > .kui-tx { z-index: 2; pointer-events: none; }
