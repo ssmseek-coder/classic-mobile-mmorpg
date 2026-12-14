@@ -26,6 +26,10 @@ const KAPI_BOLGE = {
   ],
 };
 let KAPILAR = KAPI_BOLGE.moradon;
+/** Haritadan bulunan kapı yerleri (1299 dünyası eski Moradon): adlar ve gidilecek yerler aynı kalır, yalnız konum değişir */
+export function kapiKonumAyarla(zone, l) {
+  for (const k of KAPI_BOLGE[zone] || []) { const y = l.find((q) => q.ulus === k.ulus); if (y) { k.x = y.x; k.y = y.y; k.z = y.z; k.boy = 7; k.gen = 3.5; } }
+}
 const UZAK = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? './zones' : 'https://vjduauwcxpnlxztvjdin.supabase.co/storage/v1/object/public/zones');   // yerel kurulum (localhost): harita dosyaları site/zones klasöründen   // (artık kullanılmıyor: görseller yerel)
 // KO warpinfo.tbl → npcimg\<ad>.dxt (162×186, altın çerçeveli bölge resmi). Ulusa göre farklı olanlar: Eslant / Eslant Entrance / Lunar Valley (ka_ / el_)
 const WARP_RESIM = {"Moradon": "moradon", "Bellua Village": "velua", "Kalluga Valley": "ka_kaluga", "Raon Camp": "laoncamp", "Ardream": "cultivation_middlelv", "Ronark Land Base": "ronak_base", "Ronark Land": "cultivation", "Luferson Castle": "luperson", "Linate Village": "linate", "Asga Village": "asga", "Doda Camp": "dodacamp", "Kalluga Valley Entrance": "el_kaluga", "El Morad Castle": "elmorad", "Laiba Village": "liva", "Folk Village": "fork_village", "Tale Village": "tail_village", "Delos": "dellos", "Abyss Dungeon": "abyss_of_despair", "Naredis Southeast Fort": "war_d_south", "Naredis Northwest Fort": "war_d_south", "Alseids Plain Combat Area": "battlezone_b_gate", "Nieds Triangle Combat Area": "battlezone_d_gate"};

@@ -169,6 +169,16 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
   group.userData.collision = meta.collision;
   group.userData.gizlenen = gizlenen;
   group.userData.stats = { groups: meta.groups.length, parts: meta.parts, shapes: meta.shapes, s3tc, textures: textures.length };
+  // doku adı desene uyan nesne örneklerinin konumları (harita yerleşimi bilinmeyen haritalarda örs / kapı yerini bulmak için)
+  group.userData.noktalar = (desen) => {
+    const o = [];
+    for (const gm of meta.groups) {
+      const ad = gm.tex >= 0 ? meta.textures[gm.tex]?.name || '' : ''; if (!desen.test(ad)) continue;
+      const a = new Float32Array(instBuf, gm.inst[0], gm.inst[1] * 16);
+      for (let j = 0; j < gm.inst[1]; j++) o.push({ ad, x: a[j * 16 + 12], y: a[j * 16 + 13], z: a[j * 16 + 14] });
+    }
+    return o;
+  };
   return group;
 }
 

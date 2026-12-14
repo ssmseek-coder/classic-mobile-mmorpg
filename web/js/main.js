@@ -9,6 +9,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { loadZone, buildTerrain, makeHeightFn, makeNormalFn, yuzeyYukle } from './terrain.js';
 import { Collision, moveStep } from './collision.js';
 import { loadObjects } from './objects.js';
+import { haritaNoktalari } from './harita-nokta.js';
 import { loadWater } from './water.js';
 import { loadSky, buildSky } from './sky.js';
 import { hud, relayout } from './hud.js';
@@ -1302,15 +1303,19 @@ $('mini-dot').addEventListener('click', (e) => {
         BOOT.sb.rpc('ceza_durum').then(({ data }) => { if (data?.sustur) state.sustur = { bitis: data.bitis, neden: data.neden }; }, () => {});
         if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) import('./skor.js').then(({ initSkor }) => { state.skor = initSkor({ sb: BOOT.sb, character: BOOT.character, state }); }).catch((e) => console.warn('skor', e));   // Ardream Ulus Puanı Sıralaması (Alt basılı)
         import('./arena.js').then(({ initArena }) => { state.arena = initArena({ sb: BOOT.sb, character: BOOT.character, state, hud, player, remotes }); }).catch((e) => console.warn('arena', e));
-        if (['moradon', 'freezone_a', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004'].includes(ZONE)) import('./kapi.js').then(({ initKapi }) => { state.kapi = initKapi({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world });
+        // 1299 dünyası: Moradon eski Moradon haritası — örs ve kapı yerleri haritanın kendi nesnelerinden
+        const ESKI_NOKTA = HARITA === '14th_oldmoradon' ? haritaNoktalari(state.objects) : null;
+        if (ESKI_NOKTA) console.info('eski Moradon noktaları', JSON.stringify(ESKI_NOKTA));
+        if (['moradon', 'freezone_a', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004'].includes(ZONE)) import('./kapi.js').then(({ initKapi, kapiKonumAyarla }) => { if (ESKI_NOKTA?.kapilar.length) kapiKonumAyarla('moradon', ESKI_NOKTA.kapilar); state.kapi = initKapi({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world });
           // (31.10) Moradon base'deki iki ışınlanma kapısının üstünde adı: El Morad kırmızı, Karus mavi
-          if (ZONE === 'moradon') for (const [ad, renk, x, z] of [['El Morad Warp Gate', '#ff4a3a', 837.4, 526.8], ['Karus Warp Gate', '#4aa8ff', 797.7, 526.9]]) {
+          const kn = (u, x, z) => ESKI_NOKTA?.kapilar.find((k) => k.ulus === u) || { x, z };
+          if (ZONE === 'moradon') for (const [ad, renk, { x, z }] of [['El Morad Warp Gate', '#ff4a3a', kn(2, 837.4, 526.8)], ['Karus Warp Gate', '#4aa8ff', kn(1, 797.7, 526.9)]]) {
             const t = textSprite(ad, { color: renk, cls: 'kapi-ad' }); const y = (state.heightAt?.(x, z) ?? 5) + 7.2; t.position.set(x, y, z); t.userData.menzil = 70; world.add(t);
           } }).catch((e) => console.warn('kapı', e));
         // kale klan bayrakları: ulusun ilk 5 klanı bayrak direklerinde
         if (ZONE === 'elmo2004' || ZONE === 'karus2004' || ZONE === 'moradon') import('./bayrak.js').then(({ startBayraklar }) => { state.bayrak = startBayraklar({ sb: BOOT.sb, zone: ZONE, world }); }).catch((e) => console.warn('bayraklar', e));
         if (ZONE === 'moradon' && BOOT?.sb) import('./heykel.js').then(({ heykeller }) => { state.heykel = heykeller({ sb: BOOT.sb, world, state, serverId: BOOT.character?.server_id }); }).catch((e) => console.warn('heykel', e));   // KO sıralama heykelleri
-        if (ZONE === 'moradon') import('./ors.js').then(({ initOrs }) => { state.ors = initOrs({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world }); }).catch((e) => console.warn('örs', e));
+        if (ZONE === 'moradon') import('./ors.js').then(({ initOrs, ORS }) => { if (ESKI_NOKTA?.ors) Object.assign(ORS, ESKI_NOKTA.ors); state.ors = initOrs({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world }); }).catch((e) => console.warn('örs', e));
         import('./duello.js').then(({ initDuello }) => { state.duello = initDuello({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('duello', e));   // (3.11) KO Duel
         import('./takas.js').then(({ initTakas }) => { state.takas = initTakas({ sb: BOOT.sb, character: BOOT.character, hud, state, pvp: { saldirabilir: (id) => state.arena?.saldirabilir(id), hedefle: (id) => state.arena?.hedefle(id) },
           adOf: (id) => remotes.get(String(id))?.meta?.name || remotes.get(Number(id))?.meta?.name, konum: () => player.position,
