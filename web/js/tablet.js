@@ -11,7 +11,7 @@ export const dokunmatik = () => {
   try { return navigator.maxTouchPoints > 0 || 'ontouchstart' in window; }
   catch { return false; }
 };
-let serit = null, jest = null, kumanda = null, hover = null, joyApi = null;
+let serit = null, jest = null, kumanda = null, hover = null, joyApi = null, mykoModul = null;
 
 // ── Mobil kontrol konumları (Z/R ve skill bar) ──
 // Konumlar ekran yönüne göre ayrı saklanır (dikeyde kaydedilen piksel konumu yatayda ekranın ortasına
@@ -134,8 +134,11 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   // kamera jestleri, Z/R ve skill bar her zaman çalışır; tablet modu yalnız GM şeridini etkiler.
   if (state && dokunmatik()) {
     jestKur(state); hoverKur(); kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle();
+    // Myko tarzı HUD (js/myko.js + myko.css): 1299 dünyasında varsayılan açık, ana dünyada ?hud=myko ile; ?hud=klasik eski düzene döner.
+    import('./myko.js').then((m) => { mykoModul = m; if (m.mykoAcik()) m.mykoUygula(state); else m.mykoKaldir(); }).catch((e) => console.warn('Myko HUD', e));
   } else {
     jest?.(); jest = null; hover?.(); hover = null;
+    mykoModul?.mykoKaldir();
     kumanda?.(); kumanda = null; mobilBeceriTemizle();
     if (state) state.joy = null;
   }

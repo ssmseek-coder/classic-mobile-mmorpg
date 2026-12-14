@@ -20,6 +20,16 @@ function dunyaSec() {
 }
 export const DUNYA_98 = dunyaSec();
 export const DUNYA_SEMA = DUNYA_98 ? 'ko98' : 'public';
+// 1299 dünyasında karakter kimlikleri ana dünyayla çakışır: karaktere bağlı yerel ayarlar (ko-…-<id>, ör. kısayol sayfaları) ayrı anahtarda tutulur
+if (DUNYA_98) {
+  try {
+    const S = Storage.prototype, RX = /^ko-.+-\d+$/, cevir = (k) => (typeof k === 'string' && RX.test(k) ? 'k98:' + k : k);
+    for (const ad of ['getItem', 'setItem', 'removeItem']) {
+      const asil = S[ad];
+      S[ad] = function (k, ...r) { return asil.call(this, this === globalThis.localStorage ? cevir(k) : k, ...r); };
+    }
+  } catch {}
+}
 /** createClient seçeneklerine veritabanı şemasını ekler (ana dünyada seçenekler aynen döner) */
 export const dunyaSecenek = (o = {}) => (DUNYA_98 ? { ...o, db: { ...(o.db || {}), schema: DUNYA_SEMA } } : o);
 /** 1299 dünyasında gerçek zamanlı kanalları ayırır ("k98:" öneki) ve postgres_changes aboneliklerini ko98 şemasına çevirir; ana dünyada istemciye dokunmaz */

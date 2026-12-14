@@ -35,6 +35,7 @@ async function kur(hud) {
     ['Store', p('magaza')],
     ['Looking for party', () => { kapat(); const S = window.__ko?.state; if (S?.partiBoard) { S.partiBoard.ac(true); S.partiBoard.ac_kapa(); } else hud.notice?.('The Party Board is loading.', 'hata'); }],   // (5.11) KO: Party Board (parti arayanlar)
     ['Invite to party', () => { kapat(); const S = window.__ko?.state; if (S?.koKomut) S.koKomut.calistir('/Party'); }],   // (5.11) seçili oyuncuya parti daveti (/Party)
+    ...(document.documentElement.classList.contains('ko-myko') ? [['Daily Rank', () => { kapat(); hud.onGunlukSira?.(); }]] : []),   // Myko HUD'da eski görev çubuğu (btn_rank) gizli
     ['Option', p('ayar')],
     ['Achieve', p('basarim')],
     ['End', p('sistem_cikis')],
