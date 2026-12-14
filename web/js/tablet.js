@@ -74,6 +74,18 @@ function mobilYerlestir(el, x, y, onemli = false) {
 
 // Tam ekran API'si olmayan iOS Safari için görünür alanı kullanan CSS geri dönüşü.
 export const tamEkranda = () => !!(document.fullscreenElement || document.webkitFullscreenElement || document.documentElement.classList.contains('ko-css-tam-ekran'));
+// iPhone Safari web sayfasını gerçek tam ekran yapamaz (Fullscreen API yok): tek yol Ana Ekrana Ekle → uygulama olarak aç.
+function anaEkranIpucu() {
+  try {
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+    if (document.getElementById('ko-ana-ekran-ipucu')) return;
+    const d = document.createElement('div'); d.id = 'ko-ana-ekran-ipucu';
+    d.style.cssText = 'position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483600;max-width:min(92vw,420px);padding:10px 14px;border:1px solid #c9a24a;border-radius:8px;background:rgba(10,9,7,.94);color:#f6e7bd;font:13px/1.45 Arial,sans-serif;text-align:center;box-shadow:0 4px 18px #000';
+    d.textContent = 'iPhone Safari tam ekrana geçemez. Tam ekran için: Paylaş (kare ve ok) → Ana Ekrana Ekle → oyunu oradaki ASGARD simgesinden aç. (Dokunarak kapat)';
+    d.addEventListener('click', () => d.remove()); document.body.append(d);
+    setTimeout(() => d.remove(), 12000);
+  } catch {}
+}
 export function tamEkranDegis() {
   const d = document, e = d.documentElement;
   try {
@@ -86,6 +98,7 @@ export function tamEkranDegis() {
     const request = e.requestFullscreen || e.webkitRequestFullscreen;
     if (request) return Promise.resolve(request.call(e, { navigationUI: 'hide' })).catch(() => e.classList.add('ko-css-tam-ekran'));
     e.classList.add('ko-css-tam-ekran');
+    anaEkranIpucu();
     return Promise.resolve();
   } catch {
     e.classList.add('ko-css-tam-ekran');
