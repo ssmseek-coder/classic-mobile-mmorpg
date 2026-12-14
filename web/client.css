@@ -6414,3 +6414,19 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
 html.ko-dokunmatik #ust-dugmeler [data-k="tamekran"],
 html.ko-dokunmatik #ust-dugmeler [data-k="gm"],
 html.ko-dokunmatik #ko-tam-btn { display: none !important; }
+
+/* (14.12) 1299 sunucusu — 1298 istemcisinin giriş / sunucu listesi / yükleme ekranları */
+.k1299 [data-id="List_Server"] { font: 12px Arial, sans-serif !important; color: #fefbda; white-space: nowrap; overflow: hidden; }
+.k1299 [data-id="List_Server"].k-secili { color: #46ff3c !important; }
+.k1299 [data-id="List_Server"].kapali { color: #9a8f80 !important; }
+.k1299 .kui-input { color: #fef5d1; background: transparent; border: 0; outline: 0; font: 13px Arial, sans-serif; text-align: center; width: 100%; height: 100%; padding: 0; }
+.k-yukleme { position: fixed; inset: 0; background: #000; z-index: 50; }
+.k-yukleme .ky-surum { position: absolute; left: 6px; top: 6px; color: #f00; font: bold 13px Arial, sans-serif; z-index: 2; }
+.k-yukleme .ky-cerceve { position: absolute; top: 50%; left: 50%; height: min(100%, calc(100vw * 768 / 556)); aspect-ratio: 556 / 768; transform: translate(-50%, -50%); container-type: size; }
+.k-yukleme .ky-resim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.k-yukleme .ky-yazi { position: absolute; left: 17.1%; width: 65.8%; top: 89.97%; height: 2.34%; display: flex; align-items: center; justify-content: center; color: #fff; font: bold 2cqh Arial, sans-serif; text-shadow: 1px 1px 0 #000; }
+.k-yukleme .ky-cubuk { position: absolute; left: 25.72%; width: 47.48%; top: 93.75%; height: 2.34%; background-size: 100% 100%; }
+.k-yukleme .ky-cubuk > i { position: absolute; inset: 0; background-size: 100% 100%; clip-path: inset(0 100% 0 0); }
+/* giriş arka planı tek parça (512'lik dört doku ölçeklenince aralarında ince çizgi kalıyordu) */
+.k1299.kui-root { background: url(assets/ui/k1299/giris_arka.jpg) 0 0 / 1024px 768px no-repeat; }
+.k1299.kui-root > .kui-img:nth-child(-n+4) { visibility: hidden; }

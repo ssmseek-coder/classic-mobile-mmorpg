@@ -152,6 +152,24 @@ if (BOOT?.character) $('yukleniyor').classList.add('ko-yukle');   // genel "Knig
 if (BOOT?.character) (() => {
   try {
     const y = $('yukleniyor'); if (y.classList.contains('bitti')) { y.classList.remove('ko-yukle'); return; }
+    if (DUNYA_98) {   // (14.12) 1299: 1298 istemcisinin ulus yükleme ekranı (el_loading_us / ka_loading_us): 556×768 resim ortada, sol üstte "Ver. 1.299", altta durum yazısı ve kırmızı çubuk
+      const u = Number(BOOT.character.nation) === 1 ? 'ka' : 'el', V = window.KO_V || ((x) => x), B = './assets/ui/k1299/yukleme_' + u;
+      const el = document.createElement('div'); el.className = 'k-yukleme';
+      el.innerHTML = `<div class="ky-surum">Ver. 1.299</div><div class="ky-cerceve"><img class="ky-resim" src="${V(B + '.jpg')}" alt="">
+        <div class="ky-yazi"></div><div class="ky-cubuk" style="background-image:url(${V(B + '_cubuk0.png')})"><i style="background-image:url(${V(B + '_cubuk1.png')})"></i></div></div>`;
+      y.classList.add('ko-yukle'); y.append(el);
+      const yazi = el.querySelector('.ky-yazi'), dolu = el.querySelector('.ky-cubuk > i');
+      yazi.textContent = $('yukleniyor-yazi').textContent || 'Loading...';
+      const L = { text: (id, t) => { if (id === 'Text_Info') yazi.textContent = t; }, progress: (id, v) => { dolu.style.clipPath = `inset(0 ${(100 - Math.max(0, Math.min(1, v)) * 100).toFixed(2)}% 0 0)`; } };
+      koYukleme = { L, hedef: 0.04, deger: 0 };
+      const adim = () => {
+        if (!koYukleme) return;
+        koYukleme.deger += (koYukleme.hedef - koYukleme.deger) * 0.06; L.progress('Progress_Loading', koYukleme.deger);
+        if (!y.classList.contains('bitti')) requestAnimationFrame(adim);
+        else { el.remove(); y.classList.remove('ko-yukle'); koYukleme = null; }
+      };
+      adim(); return;
+    }
     const n = Math.floor(Math.random() * 14), src = (window.KO_V || ((u) => u))(`./assets/ui/yukleme/yukleme2022_${String(n).padStart(2, '0')}.jpg`);   // orijinal KO re_loadingscreen2022 (loadingscreen2022_00…13, rastgele biri)
     const el = document.createElement('div'); el.className = 'ko-yeni-yukleme';
     el.innerHTML = `<div class="yy-arka" style="background-image:url(${src})"></div><img class="yy-resim" src="${src}" alt="">

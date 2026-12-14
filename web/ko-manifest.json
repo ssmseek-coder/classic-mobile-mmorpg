@@ -1,5 +1,5 @@
 {
-  "v": "mxnpemz8",
+  "v": "mxnq2q5s",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -13529,6 +13529,98 @@
       1814,
       "8355fe73dbc4"
     ],
+    "assets/ui/k1299/charactercreate_02_us.webp": [
+      54996,
+      "fa2bdb500a3b"
+    ],
+    "assets/ui/k1299/el_login01_img_us.webp": [
+      76146,
+      "e2cfac84ab88"
+    ],
+    "assets/ui/k1299/el_login02_img_us.webp": [
+      86240,
+      "07c888af4242"
+    ],
+    "assets/ui/k1299/el_login03_img_us.webp": [
+      75472,
+      "d13694c5daf2"
+    ],
+    "assets/ui/k1299/giris_arka.jpg": [
+      233426,
+      "f10d5396ba33"
+    ],
+    "assets/ui/k1299/service_logos_us.webp": [
+      10632,
+      "e96a7d9e1898"
+    ],
+    "assets/ui/k1299/ui.json": [
+      51675,
+      "f86a8c34e92a"
+    ],
+    "assets/ui/k1299/ui_charactercreate_03_us.webp": [
+      43284,
+      "3e951eccf7e0"
+    ],
+    "assets/ui/k1299/ui_el_charcreate01_us.webp": [
+      94614,
+      "cee23879a992"
+    ],
+    "assets/ui/k1299/ui_el_loding_01_us.webp": [
+      87420,
+      "9818249ef0f6"
+    ],
+    "assets/ui/k1299/ui_el_loding_02_us.webp": [
+      74166,
+      "956266ad0210"
+    ],
+    "assets/ui/k1299/ui_ka_loding_01_us.webp": [
+      74438,
+      "7eb30004c6cb"
+    ],
+    "assets/ui/k1299/ui_ka_loding_02_us.webp": [
+      65480,
+      "efc0b5d36922"
+    ],
+    "assets/ui/k1299/ui_login_01_us.webp": [
+      57746,
+      "a9ef0b4a37b6"
+    ],
+    "assets/ui/k1299/ui_login_02_us.webp": [
+      33876,
+      "e6357c63f175"
+    ],
+    "assets/ui/k1299/ui_login_us.webp": [
+      78536,
+      "5139c1797e31"
+    ],
+    "assets/ui/k1299/ui_message_us.webp": [
+      85490,
+      "107b505b3854"
+    ],
+    "assets/ui/k1299/yukleme_el.jpg": [
+      136096,
+      "f73e351e9b28"
+    ],
+    "assets/ui/k1299/yukleme_el_cubuk0.png": [
+      138,
+      "e2e74c241800"
+    ],
+    "assets/ui/k1299/yukleme_el_cubuk1.png": [
+      1207,
+      "d6f63fe530dd"
+    ],
+    "assets/ui/k1299/yukleme_ka.jpg": [
+      122648,
+      "a3897badcbad"
+    ],
+    "assets/ui/k1299/yukleme_ka_cubuk0.png": [
+      138,
+      "e2e74c241800"
+    ],
+    "assets/ui/k1299/yukleme_ka_cubuk1.png": [
+      1207,
+      "d6f63fe530dd"
+    ],
     "assets/ui/karinfo/atlas_0.webp": [
       196562,
       "ac3ded46d416"
@@ -14634,8 +14726,8 @@
       "f5845d5e29e7"
     ],
     "js/lobby.js": [
-      101826,
-      "274bcfddf720"
+      107142,
+      "10721e48f9aa"
     ],
     "js/logos.js": [
       3336,
@@ -14654,8 +14746,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      189993,
-      "36748c3116b4"
+      191572,
+      "4c911ec71412"
     ],
     "js/mineguard.js": [
       6321,
@@ -14938,8 +15030,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      706926,
-      "4785a9b63714"
+      708720,
+      "1a38ed2709b9"
     ]
   }
 }

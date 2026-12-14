@@ -3,7 +3,7 @@
 //   → re_characterselect (3B kaideler) ⇄ re_charactercreate → oyun
 // Karakter seçildiğinde çözülür; main.js o karakterle dünyayı yükler.
 import * as THREE from '../vendor/three.module.min.js';
-import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, DUNYA_98 } from './config.js';
 import { loadCharacterMeta, createCharacter, appearanceOptions } from './character.js';
 import { loadUI, buildLayout, translateLayout, UI_BASE, findSprite, paintSprite, hasLayout, ekUI } from './kui.js';
 import { loadZone, buildTerrain, makeHeightFn } from './terrain.js';
@@ -336,6 +336,19 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
 
   await Promise.all([loadCharacterMeta(chrBase).catch(() => null), loadUI(UI_BASE)]);
   await ekUI('orj').catch(() => false);   // orijinal KO giriş / karakter seçim / oluşturma yerleşimleri (atlaslar ilk görünüşte iner)
+  // (14.12) 1299 sunucusu: 1298 istemcisinin kendi giriş / sunucu listesi / karakter seçimi / yükleme yerleşimleri (assets/ui/k1299)
+  const K1299 = DUNYA_98 && await ekUI('k1299').catch(() => false);
+  // 1298 uif canlandırılan görüntüleri (an_<10×kare/sn>): kareler sırayla tek tek görünür (giriş ekranındaki ateş izleri vb.)
+  const kAnim = (kok) => {
+    for (const el of kok.querySelectorAll('[data-id^="an_"]')) {
+      const kareler = [...el.children].filter((c) => c.classList.contains('kui-img')); if (!kareler.length) continue;
+      const fps = Math.max(1, Number(el.dataset.id.slice(3)) / 10); let i = 0;
+      kareler.forEach((k, j) => { k.style.visibility = j ? 'hidden' : ''; });
+      const t = setInterval(() => { if (!el.isConnected) { clearInterval(t); return; } kareler[i].style.visibility = 'hidden'; i = (i + 1) % kareler.length; kareler[i].style.visibility = ''; }, 1000 / fps);
+    }
+  };
+  // 1298 yerleşimlerinde gruplar (giriş kutusu, sunucu listesi, duyurular) 0,0'da tasarlanmış: KO gibi ekran ortasına
+  const kOrtala = (g, ids) => { for (const id of ids) { const e = g.get(id); if (!e) continue; e.style.left = (1024 - parseFloat(e.style.width)) / 2 + 'px'; e.style.top = (768 - parseFloat(e.style.height)) / 2 + 'px'; } };
   document.getElementById('yukleniyor')?.classList.add('bitti');
 
   let onKey = null;
@@ -426,7 +439,8 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         return intro;
       }
       clear(); set3D(false); clearActors();
-      intro = L('re_login_intro', 'ko-giris');
+      intro = K1299 ? buildLayout('k_login', { className: 'ko-giris' }) : L('re_login_intro', 'ko-giris');   // 1298 yazıları (O K, Homepage) olduğu gibi
+      if (K1299) { intro.el.classList.add('k1299'); kAnim(intro.el); kOrtala(intro, ['Group_Login', 'Group_ServerList_01', 'Group_Notice_1', 'Group_Notice_2', 'Group_Notice_3']); }
       import('./muzik.js').then((M) => M.muzikCal('21_moradon')).catch(() => {});   // giriş ekranı: klasik KO Moradon müziği (bgm_login yerine)
       // arka plan: KO'daki gibi bg_ground0-9 kareleri sırayla oynar (şimşek/ateş animasyonu), ekranı kaplar
       const grounds = [...intro.el.querySelectorAll('[data-id^="bg_ground"]')].sort((a, b) => a.dataset.id.localeCompare(b.dataset.id, 'en', { numeric: true }));
@@ -660,6 +674,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       durum(); root.append(bar);
     }
     async function serverScreen() {
+      if (K1299) return serverScreenK();
       const g = introLayout();
       gmUstDugmeler().catch(() => {});
       // orijinal düzendeki örnek adlar (Geronique, Skei…) görünmesin: önce tüm satırlar gizli
@@ -774,6 +789,60 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
           const i = servers?.indexOf(selected); const b = i >= 0 ? g.get(`Btn_list_${i + 1}`) : null; if (b && selected?.is_open) { b.onclick?.(e); } return; }
         if (e.key === 'Escape') location.href = 'index.html';
       };
+    }
+
+    // ================= 1299 SUNUCU LİSTESİ (1298 el_login_intro Group_ServerList_01) =================
+    // Her satır bir sunucunun bir kanalı ("ARES1299 1"), yanında 12 kademeli doluluk çubuğu; tıklayınca seçilir (ok işareti), Connect / çift tık / Enter bağlanır.
+    async function serverScreenK() {
+      const g = introLayout();
+      g.show('Group_ServerList_01', true);
+      for (let i = 1; i <= 20; i++) { g.show(`server_${i}`, false); g.show(`img_arrow${i}`, false); }
+      const servers = (await fetchServers()) || [];
+      let doluluk = [], bakim = false;
+      dolulukAl().then((d) => { doluluk = d || []; ciz(); }); bakimAl().then((b) => { bakim = !!b; ciz(); });
+      serversP = null; dolulukP = null; bakimP = null;
+      if (!servers.length) message({ title: 'Server', text: 'Could not get the server list.' });
+      const satirlar = [];
+      for (const s of servers) { const n = Math.max(1, s.kanal_sayisi || 1); for (let k = 1; k <= n && satirlar.length < 20; k++) satirlar.push({ s, k }); }
+      let secili = satirlar.findIndex((r) => r.s.is_open); if (secili < 0) secili = 0;
+      const oyuncu = (sid, k) => doluluk.filter((d) => d.server === sid && d.kanal === k).reduce((t, d) => t + (d.oyuncu || 1), 0);
+      function ciz() {
+        satirlar.forEach(({ s, k }, i) => {
+          const row = g.get(`server_${i + 1}`); if (!row) return;
+          g.show(`server_${i + 1}`, true); g.show(`img_arrow${i + 1}`, i === secili);
+          const t = row.querySelector('[data-id="List_Server"]');
+          if (t) { t.textContent = `${s.name} ${k}` + (s.is_open && !bakim ? '' : ' (maintenance)'); t.classList.toggle('k-secili', i === secili); t.classList.toggle('kapali', !s.is_open || bakim); }
+          const kap = Math.max(1, Math.round((s.max_users || 3000) / Math.max(1, s.kanal_sayisi || 1)));
+          const o = oyuncu(s.id, k), lv = o <= 0 ? 1 : Math.max(1, Math.min(12, Math.ceil((o / kap) * 12)));
+          for (let j = 1; j <= 12; j++) { const b = row.querySelector(`:scope > [data-id="${j}"]`); if (b) b.hidden = j !== lv; }
+        });
+      }
+      let baglaniyor = false;
+      const connect = async () => {
+        otoTamEkran();
+        if (baglaniyor) return;
+        const r = satirlar[secili]; if (!r) return;
+        if (!r.s.is_open) return message({ title: 'Server', text: 'This server is under maintenance.' });
+        baglaniyor = true;
+        try {
+          if (await bakimAl() && !(await gmHesap())) { message({ title: 'Maintenance', text: 'The server is currently under maintenance. Please try again later.' }); baglaniyor = false; return; }
+          try { sessionStorage.setItem('ko-kanal', String(r.k)); localStorage.setItem('ko-kanal', String(r.k)); localStorage.setItem('ko-kanal-' + r.s.id, String(r.k)); } catch {}
+          enterServer({ ...r.s, kanal: r.k, gorunen: `${r.s.name} ${r.k}` });
+        } catch (e) { baglaniyor = false; throw e; }
+      };
+      satirlar.forEach((_, i) => {
+        const row = g.get(`server_${i + 1}`); if (!row) return;
+        row.style.pointerEvents = 'auto'; row.style.cursor = 'pointer';
+        row.onpointerdown = (ev) => { ev.stopPropagation(); secili = i; ciz(); };
+        row.ondblclick = () => { secili = i; ciz(); connect(); };
+      });
+      g.click('Btn_Connect', connect);
+      onKey = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) connect(); }
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); secili = Math.max(0, Math.min(satirlar.length - 1, secili + (e.key === 'ArrowDown' ? 1 : -1))); ciz(); }
+        else if (e.key === 'Escape') location.href = 'index.html';
+      };
+      ciz();
     }
 
     // ================= ULUS SEÇİMİ (re_nation_select) =================
