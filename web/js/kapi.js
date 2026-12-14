@@ -55,9 +55,9 @@ const TUM_HEDEFLER = [
   { id: 'ronarkbase', ad: 'Ronark Land Base', seviye: 'Lv 50  ~  Lv 80', ucret: 17000, resim: warpResim('Ronark Land Base'),
     aciklama: 'You will be transported to Ronark Land Base. Only level 50-80 players will be allowed entry. Transport fee is 17,000 Noahs.' },
 ];
-// 1299 dünyası: Moradon kapısında Ardream ve Ronark Land Base yok, Ronark Land açık (ulus puanı gerekir)
+// 1299 dünyası: Moradon kapısında Folk Village, Ardream ve Ronark Land Base yok, Ronark Land açık (ulus puanı gerekir)
 if (DUNYA_98) {
-  for (const k of KAPI_BOLGE.moradon) k.hedef = ['folk', k.ulus === 2 ? 'elmo' : 'luferson', 'ronark'];
+  for (const k of KAPI_BOLGE.moradon) k.hedef = [k.ulus === 2 ? 'elmo' : 'luferson', 'ronark'];   // Folk Village, Ardream, Ronark Land Base yok
   Object.assign(TUM_HEDEFLER.find((h) => h.id === 'ronark'), { kapali: false,
     aciklama: 'You will be transported to Ronark Land, the battlefield of El Morad and Karus. You need National Points to enter. There is no transport fee.' });
 }
