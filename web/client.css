@@ -6401,3 +6401,9 @@ html.ko-dokunmatik #ko-etkiler { max-width: calc(100vw - 16px); }
 .ko-info { z-index: 1; }
 .ko-premium-option.ko-premium-klan { border-color: #e1bd68 !important; background: #4a3b1e !important; color: #ffe5a4 !important; cursor: default !important; box-sizing: border-box; }
 .ko-premium-option.ko-premium-klan[hidden] { display: none !important; }
+
+/* telefon (iPhone/Android, dikey ve yatay): sohbet ve bilgi pencereleri küçülür → skill yuvaları ve joystick açıkta kalır */
+@media (max-width: 640px) and (orientation: portrait), (max-height: 430px) and (orientation: landscape) {
+  html.ko-dokunmatik .ko-chat-re { scale: calc(var(--ui) * var(--k-sohbet, 1) * .62); }
+  html.ko-dokunmatik .ko-info-re { scale: calc(var(--ui) * var(--k-bilgi, 1) * .62); }
+}
