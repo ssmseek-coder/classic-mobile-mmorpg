@@ -36,9 +36,9 @@
 <div id="mg-bilgi"></div>
 <div id="mg-giris" hidden></div>
 <script type="module">
-import { SUPABASE_URL, SUPABASE_KEY } from './js/config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.js';
 import { pusAc } from './js/pus.js';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));
 const bilgi = document.getElementById('mg-bilgi');
 const yaz = (m, t = '') => { const d = document.createElement('div'); d.className = t; d.textContent = m; bilgi.append(d); setTimeout(() => d.remove(), 6000); while (bilgi.children.length > 3) bilgi.firstChild.remove(); };
 const hud = { notice: (m, t) => yaz(m, t === 'hata' ? 'hata' : ''), info: (m) => yaz(m, 'tamam'), banner: (m) => yaz(m) };

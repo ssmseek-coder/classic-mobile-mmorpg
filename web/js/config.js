@@ -10,7 +10,12 @@ export const YEREL_KURULUM = YEREL;
 
 // Dünya seçimi: oyun.html?sunucu=98 → 1299 test dünyası (Supabase "ko98" şeması + ayrı gerçek zamanlı kanallar); ?sunucu=0 → ana dünya.
 // Seçim sekmeye özeldir (sessionStorage): sayfalar arası geçişte (bölge değişimi, yeniden yükleme) korunur; diğer sekmeleri ve ana siteyi etkilemez.
+// (14.12) Ana sunucu artık 1299 (ko98): her sayfa 1299 dünyasını açar, eski ana dünyaya (public şeması) giriş kapalı.
 function dunyaSec() {
+  try { sessionStorage.setItem('ko-dunya', 'ko98'); } catch {}
+  return true;
+}
+function dunyaSecEski() {   // eski seçim mantığı (?sunucu=98 / 0) — kullanılmıyor
   let q = null; try { q = new URLSearchParams(location.search).get('sunucu'); } catch {}
   try {
     if (q === '98') sessionStorage.setItem('ko-dunya', 'ko98');

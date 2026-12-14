@@ -25,9 +25,9 @@
 <div id="kok"></div>
 <div id="env-durum">Yükleniyor…</div>
 <script type="module">
-import { SUPABASE_URL, SUPABASE_KEY } from './js/config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.js';
 import { webEnvanter } from './js/web-envanter.js';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));
 const d = document.getElementById('env-durum'), kok = document.getElementById('kok');
 const durum = (m, h) => { d.textContent = m; d.className = h ? 'hata' : ''; };
 const id = Number(new URLSearchParams(location.search).get('c'));
