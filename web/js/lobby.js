@@ -945,7 +945,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         placeActors(),
       ]);
       wait?.close();
-      set3D(true);
+      set3D(true); if (stage.group) stage.group.visible = true;   // (1299) karakter oluşturmada gizlenen salon geri gelir
       cur = Math.max(0, chars.findIndex(Boolean));
       lastDir = 0;
       kamUlus(nation); kamKo = true; kamAci = kamHedef = KAM.aci[cur]; kyDurak = cur; kyol = null;
@@ -1163,7 +1163,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     async function createScreen(slot, { duzenle = null } = {}) {
       // (7.11) karakter oluşturma seçim ekranının kamerasıyla, olduğu yerde: kamera açısı / görüş alanı değişmez, önizleme karakteri o yuvanın
       //   durduğu yerde ve diğer karakterler gibi kameraya dönük kurulur (eskiden kamera geriye, sahnenin ortasına gidiyordu)
-      const yerinde = !!stage.group && show3D;
+      const yerinde = !K1299 && !!stage.group && show3D;   // 1299: KO 1298 gibi ayrı pencere, karakter ortadaki siyah kutuda
       let yer = null;
       if (yerinde) {
         if (kyAktif()) { const k = kyKarakter(slot), w = koDunya(k.p, new THREE.Vector3()), e = koDunya(k.goz, new THREE.Vector3()); yer = { p: w, ry: Math.PI + Math.atan2(e.x - w.x, e.z - w.z) }; }
@@ -1177,7 +1177,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         camera.fov = kamFov; camera.updateProjectionMatrix();
       } else clearActors();
       // (7.11) kamera hemen sabitlenir: aşağıdaki sunucu sorguları beklenirken döngü kamerayı serbest bırakıp kaydırıyordu (kayıp geri gelme)
-      camTarget = yerinde ? { pos: kamPoz, look: kamBak } : { pos: new THREE.Vector3(0, 1.45, 4.3), look: new THREE.Vector3(0, 1.05, 0) };
+      camTarget = yerinde ? { pos: kamPoz, look: kamBak } : K1299 ? { pos: new THREE.Vector3(0, 1.05, 4.6), look: new THREE.Vector3(0, 0.98, 0) } : { pos: new THREE.Vector3(0, 1.45, 4.3), look: new THREE.Vector3(0, 1.05, 0) };
       stage.fly = null; kyol = null; sabitKam = true; camera.position.copy(camTarget.pos); camera.lookAt(camTarget.look);
       const nation = duzenle ? Number(duzenle.nation) : pickedNation || 1;
       const races = Object.entries(RACE).filter(([, r]) => r.nation === nation && !r.kapali).map(([id]) => +id);   // Kurian / Porutu kapalı
@@ -1192,10 +1192,17 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       if (duzenle) { st.sacRenk = duzenle.sac_renk ?? null; st.cls = dSinif; st.race = races.includes(Number(duzenle.race)) ? Number(duzenle.race) : races.find((r) => sinifOk(r, dSinif)) || races[0]; }
       const { data: bases } = await sb.from('race_bases').select('*');
       const baseOf = (r) => bases?.find((b) => b.race === r) || { str: 60, sta: 60, dex: 60, intel: 60, cha: 50 };
-      const g = L('re_charactercreate', 'ko-olustur');
+      const g = K1299 ? buildLayout(nation === 1 ? 'k_olustur_ka' : 'k_olustur_el', { className: 'ko-olustur-k1299' }) : L('re_charactercreate', 'ko-olustur');
       ui.append(g.el);
-      const race = g.get('Group_race'), cls = g.get('Group_class'), nm = g.get('Group_name');
-      race.classList.add('ko-irk'); cls.classList.add('ko-sinif'); nm.classList.add('ko-isim');
+      if (K1299) {
+        center(g.el);
+        if (stage.group) stage.group.visible = false;   // salon gizli: önizleme siyah zemin üzerinde
+        // ortadaki karakter kutusunun siyah dolgusu saydam: arkadaki 3B önizleme görünsün (çerçeve kenarları kalır)
+        const A = [376, 82, 654, 609];
+        for (const e of g.el.querySelectorAll(':scope > .kui-img')) { const x = parseFloat(e.style.left), y = parseFloat(e.style.top), w = parseFloat(e.style.width), h = parseFloat(e.style.height); if (x >= A[0] - 1 && y >= A[1] - 1 && x + w <= A[2] + 1 && y + h <= A[3] + 1) e.style.visibility = 'hidden'; }
+      }
+      const race = g.get('Group_race'), cls = g.get('Group_class') || g.el, nm = g.get('Group_name');
+      race?.classList.add('ko-irk'); cls.classList.add('ko-sinif'); nm?.classList.add('ko-isim');
       // KO re_charactercreate birebir: ırk düğmeleri (Kurian / Porutu dahil) orijinal yerleşimdeki yerinde ve yazısıyla; yalnız seçilen ulusunkiler görünür
       for (const r of Object.values(RACE)) if (r.btn) g.show(r.btn, r.nation === nation && !r.kapali);
       const raceBtn = {};

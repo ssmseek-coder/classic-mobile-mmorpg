@@ -1,5 +1,5 @@
 {
-  "v": "mxnq95bs",
+  "v": "mxnqewg4",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -13614,16 +13614,16 @@
       "e96a7d9e1898"
     ],
     "assets/ui/k1299/ui.json": [
-      51691,
-      "7fabd61cc7c9"
-    ],
-    "assets/ui/k1299/ui_charactercreate_03_us.webp": [
-      43284,
-      "3e951eccf7e0"
+      81495,
+      "c83ae3ca9e81"
     ],
     "assets/ui/k1299/ui_el_charcreate01_us.webp": [
       94614,
       "cee23879a992"
+    ],
+    "assets/ui/k1299/ui_el_charcreate02_us.webp": [
+      75158,
+      "3dd99dba3f53"
     ],
     "assets/ui/k1299/ui_el_loding_01_us.webp": [
       87420,
@@ -13632,6 +13632,10 @@
     "assets/ui/k1299/ui_el_loding_02_us.webp": [
       74166,
       "956266ad0210"
+    ],
+    "assets/ui/k1299/ui_ka_charcreate02_us.webp": [
+      78462,
+      "29a093c1cf9f"
     ],
     "assets/ui/k1299/ui_ka_loding_01_us.webp": [
       74438,
@@ -13652,10 +13656,6 @@
     "assets/ui/k1299/ui_login_us.webp": [
       78536,
       "5139c1797e31"
-    ],
-    "assets/ui/k1299/ui_message_us.webp": [
-      85490,
-      "107b505b3854"
     ],
     "assets/ui/k1299/yukleme_el.jpg": [
       136096,
@@ -14786,8 +14786,8 @@
       "f5845d5e29e7"
     ],
     "js/lobby.js": [
-      112204,
-      "1effb126e134"
+      113218,
+      "4297b2c69c78"
     ],
     "js/logos.js": [
       3336,
