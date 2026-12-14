@@ -1,5 +1,5 @@
 {
-  "v": "mxnnhygk",
+  "v": "mxno62be",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -14570,8 +14570,8 @@
       "15e35b129cd4"
     ],
     "js/kapi.js": [
-      16937,
-      "eb1a9236ec44"
+      17451,
+      "872dacf6a9da"
     ],
     "js/karakter-bilgi.js": [
       5930,
@@ -14938,8 +14938,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      706753,
-      "e37f796cb90a"
+      706926,
+      "4785a9b63714"
     ]
   }
 }

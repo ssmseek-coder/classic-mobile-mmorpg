@@ -2,6 +2,7 @@
 // Liste (warpinfo.tbl): Folk Village, El Morad Castle, Luferson Castle (kendi ulusu), Ardream. Sunucu: warp_git(p_char, p_hedef, p_x, p_z).
 import * as THREE from '../vendor/three.module.min.js';
 import { hasLayout, buildLayout, draggable } from './kui.js';
+import { DUNYA_98 } from './config.js';
 
 export const KAPI = { zone: 'moradon', x: 837.4, y: 5.2, z: 526.8 };
 // Moradon'da iki kapı: doğuda El Morad kapısı (obj_el_potal_gate_2005), batıda Karus kapısı (obj_2005_potal_karu)
@@ -54,6 +55,12 @@ const TUM_HEDEFLER = [
   { id: 'ronarkbase', ad: 'Ronark Land Base', seviye: 'Lv 50  ~  Lv 80', ucret: 17000, resim: warpResim('Ronark Land Base'),
     aciklama: 'You will be transported to Ronark Land Base. Only level 50-80 players will be allowed entry. Transport fee is 17,000 Noahs.' },
 ];
+// 1299 dünyası: Moradon kapısında Ardream ve Ronark Land Base yok, Ronark Land açık (ulus puanı gerekir)
+if (DUNYA_98) {
+  for (const k of KAPI_BOLGE.moradon) k.hedef = ['folk', k.ulus === 2 ? 'elmo' : 'luferson', 'ronark'];
+  Object.assign(TUM_HEDEFLER.find((h) => h.id === 'ronark'), { kapali: false,
+    aciklama: 'You will be transported to Ronark Land, the battlefield of El Morad and Karus. You need National Points to enter. There is no transport fee.' });
+}
 let HEDEFLER = TUM_HEDEFLER;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 

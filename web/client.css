@@ -6212,6 +6212,8 @@ html.ko-dokunmatik #kohud .ko-pazar,
 html.ko-dokunmatik #kohud [role="dialog"] {
   z-index: 4050 !important;
 }
+/* onay / uyarı kutuları (Yes / No, ör. örste "Upgrade … ?") her zaman açık pencerelerin önünde */
+html.ko-dokunmatik #kohud .ko-msg { z-index: 5000 !important; }
 
 /* iOS Safari fallback when the Fullscreen API is unavailable. */
 html.ko-css-tam-ekran,
