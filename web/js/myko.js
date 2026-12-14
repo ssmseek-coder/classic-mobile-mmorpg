@@ -1,5 +1,5 @@
 // Myko tarzı mobil HUD (yalnız dokunmatik cihazlar): sağ altta büyük saldırı düğmesi + yay dizilimli yetenek yuvaları + adetli kutular,
-// üstte M / P / C düğmeleri, altta yazılı düğme çubuğu. Oyun mantığına dokunmaz: var olan hud / kisayol / combat işlevlerini çağırır.
+// oyuncu çerçevesinin yanında menü düğmesi, altta klasik KO düğme çubuğu (Map / Inventory / Character / Skill … Trade / Invite / Command / Exit). Oyun mantığına dokunmaz: var olan hud / kisayol / combat işlevlerini çağırır.
 //   Açma: 1299 dünyasında (?sunucu=98) varsayılan açık · ana dünyada ?hud=myko ile açılır (hatırlanır) · ?hud=klasik ile kapanır (hatırlanır).
 //   Görünüm: myko.css (html.ko-myko). Yetenek yuvaları tablet.js'in kurduğu kümedeki gerçek .slot düğümleridir.
 import { DUNYA_98 } from './config.js';
@@ -7,7 +7,6 @@ import { hud } from './hud.js';
 
 const ANAHTAR = 'ko-hud';
 const KUME = 'ko-myko-kume', ESKI_KUME = 'ko-mobile-skills';
-const SERIT_K = .8;   // client.css: dokunmatikte #ust-dugmeler scale(.8)
 
 export function mykoAcik() {
   let q = null; try { q = new URLSearchParams(location.search).get('hud'); } catch {}
@@ -57,36 +56,34 @@ export function mykoUygula(state) {
 
   // ── üst: M / P / C ───────────────────────────────────────────────────────
   const ust = D.ust = document.createElement('div'); ust.id = 'ko-myko-ust';
-  ust.innerHTML = '<button data-a="menu" title="Menu" aria-label="Menu">M</button><button data-a="parti" title="Party" aria-label="Party">P</button><button data-a="klan" title="Clan" aria-label="Clan">C</button>';
+  ust.innerHTML = '<button data-a="menu" title="Menu" aria-label="Menu"><i></i></button>';
   // sistem menüsü kendi dışındaki dokunuşta kapanır; M'ye basılınca zaten açıksa yeniden açılmasın (kapat-aç yerine kapat)
   dinle(window, 'pointerdown', (e) => { D.sonSis = !!e.target.closest?.('#ko-myko-ust [data-a="menu"]') && document.querySelector('.ko-sismenu:not([hidden])') != null; }, true);
   ust.addEventListener('pointerdown', (e) => e.stopPropagation());
   ust.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
-    if (a === 'menu') { if (!D.sonSis) hud.panel('sismenu'); D.sonSis = false; } else if (a === 'parti') hud.panel('parti'); else if (a === 'klan') hud.panel('klan');
+    if (a === 'menu') { if (!D.sonSis) hud.panel('sismenu'); D.sonSis = false; }
   });
 
   // ── alt: yazılı düğme çubuğu ─────────────────────────────────────────────
   const alt = D.alt = document.createElement('div'); alt.id = 'ko-myko-alt';
   // uzun etiket geniş ekranda, kısa etiket dar (dikey telefon) ekranda görünür (myko.css)
   const dg = (a, uzun, kisa = uzun) => `<button data-a="${a}"><span class="u">${uzun}</span><span class="k">${kisa}</span></button>`;
-  alt.innerHTML = dg('pm', 'PM') + dg('char', 'Character', 'Char') + dg('map', 'Map') + dg('skill', 'Skills', 'Skill') + dg('otur', 'Sit')
+  alt.innerHTML = dg('map', 'Map') + dg('inv', 'Inventory', 'Inv') + dg('char', 'Character', 'Char') + dg('skill', 'Skill')
     + '<div class="myko-exp"><i><u></u></i><span>EXP 0.00%</span></div>'
-    + dg('town', 'Town') + dg('cmd', 'Commands', 'Cmd') + dg('inv', 'Inventory', 'Inv') + dg('trade', 'Trade') + dg('exit', 'Exit');
+    + dg('trade', 'Trade') + dg('invite', 'Invite') + dg('cmd', 'Command', 'Cmd') + dg('exit', 'Exit');
   alt.addEventListener('pointerdown', (e) => e.stopPropagation());
   alt.addEventListener('click', (e) => {
     const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return;
     const S = D.state;
     switch (a) {
-      case 'pm': { const s = S?.seciliOyuncu; if (s?.id) hud.onWhisper?.(); else hud.notice?.('Select a player to whisper.', 'hata'); break; }
       case 'char': hud.panel('karakter'); break;
       case 'map': if (S?.haritaAc) S.haritaAc(); else tus('KeyM', 'm'); break;
       case 'skill': hud.panel('beceri'); break;
-      case 'otur': hud._otur?.(); break;
-      case 'town': hud.panel('ev'); break;
-      case 'cmd': tus('KeyH', 'h'); break;
       case 'inv': hud.panel('envanter'); break;
       case 'trade': hud.panel('takas'); break;
+      case 'invite': { const K = window.__ko?.state?.koKomut; if (K) K.calistir('/Party'); else hud.notice?.('Select a player to invite.', 'hata'); break; }
+      case 'cmd': tus('KeyH', 'h'); break;
       case 'exit': hud.panel('sistem'); break;
     }
   });
@@ -106,36 +103,11 @@ export function mykoUygula(state) {
   const yerlestir = () => {
     const w = innerWidth, h = innerHeight, yatay = w > h;
     root.style.setProperty('--myko-k', (yatay ? sinirla(h / 520, .66, 1.1) : sinirla(w / 470, .7, 1.05)).toFixed(3));
-    // M / P / C oyuncu çerçevesinin görünen sağ kenarının hemen yanında (çerçeve yoksa sabit bir yerde)
+    // menü düğmesi oyuncu çerçevesinin görünen sağ kenarının hemen yanında (çerçeve yoksa sabit bir yerde)
     const hp = gorunenKutu(document.querySelector('.ko-hp'));
     const x0 = Math.round(hp ? hp.right + 4 : 176), y0 = Math.round(hp ? hp.top + 4 : 6);
-    // sağ üstteki sunucu / kanal şeritlerinin (#ust-dugmeler) soluna kadar olan yer: düğmeler ona göre küçülür (en az 24 px, en çok 38 px)
-    // dar dikey ekranda yer yetmezse şeritler biraz küçülür (en az %60)
-    const sag = document.getElementById('ust-dugmeler'), sr = sag?.getClientRects().length ? sag.getBoundingClientRect() : null;
-    let seritK = SERIT_K, bos = w - 8 - x0, seritSol = w;
-    if (sr && sr.top < y0 + 36) {
-      const tam = sr.width / (D.seritK || SERIT_K), gerek = 3 * 26 + 8, kalan = sr.right - x0 - 8;
-      if (kalan - tam * SERIT_K < gerek) seritK = sinirla((kalan - gerek) / tam, .6, SERIT_K);
-      seritSol = sr.right - tam * seritK; bos = seritSol - 4 - x0;
-    }
-    if (seritK !== D.seritK) { D.seritK = seritK; root.style.setProperty('--myko-serit-k', seritK.toFixed(3)); }
-    const boy = Math.floor(sinirla((bos - 8) / 3, 24, !yatay || h < 430 ? 32 : 38));
+    const boy = h < 430 ? 30 : 36;
     ust.style.left = x0 + 'px'; ust.style.top = y0 + 'px'; ust.style.setProperty('--myko-ust-boy', boy + 'px');
-    // hedef çubuğu M / P / C ile aynı satıra düşüyorsa (yatay ekran) sağa kaydırılır
-    const tg = document.querySelector('.ko-target');
-    if (tg && !tg.hidden && tg.getClientRects().length) {
-      const kh = document.getElementById('kohud'), z = (kh && parseFloat(getComputedStyle(kh).zoom)) || 1, kay = D.hedefKay || 0;
-      const ad = tg.querySelector('[data-id="name"]'), bar = tg.querySelector('[data-id="base_mon_hp_level"]');
-      const rs = [ad, bar].filter((e) => e?.getClientRects().length).map((e) => e.getBoundingClientRect());
-      if (rs.length) {
-        const l = Math.min(...rs.map((r) => r.left), bar ? bar.getBoundingClientRect().left - 24 * z : 1e9) - kay;   // barın solunda sembol / sandık kutusu
-        const r = Math.max(...rs.map((q) => q.right)) - kay, t = Math.min(...rs.map((q) => q.top)), b = Math.max(...rs.map((q) => q.bottom));
-        const ustSag = x0 + 3 * boy + 8;
-        let yeni = 0;
-        if (t < y0 + boy + 4 && b > y0 - 4 && l < ustSag + 8) yeni = Math.max(0, Math.min(ustSag + 8 - l, seritSol - 6 - r));
-        if (Math.abs(yeni - kay) > .5) { D.hedefKay = yeni; tg.style.translate = yeni ? (yeni / z).toFixed(1) + 'px 0' : ''; }
-      }
-    }
     // sohbet + bilgi kutusu: dikeyde küme bu satırın üstüne çıkar; yatayda bilgi kutusu sohbetin sağına geçer (kümeye çarpacaksa gizlenir)
     const ch = gorunenKutu(document.querySelector('.ko-chat')), inf = gorunenKutu(document.querySelector('.ko-info'));
     const kume = document.getElementById(KUME), kr = kume?.getBoundingClientRect();
@@ -174,11 +146,6 @@ export function mykoUygula(state) {
       if (kume.id !== KUME) { kume.id = KUME; setTimeout(() => D.state?.kisayol?.ciz?.(), 300); }   // yuva boyutu değişti: ikonlar yeni boyutta çizilsin
       if (!kume.querySelector('[data-myko="R"]')) kume.append(dugmeYap('Z', 'myko-z', SVG_HEDEF, 'Select nearest target'), dugmeYap('R', 'myko-r', SVG_KILIC, 'Attack'));
     }
-    // hedef çubuğu görünür olunca hemen (aynı karede) yerleşim yenilensin
-    if (!D.hedefGozcu) { const tg = document.querySelector('.ko-target'); if (tg) { const mo = D.hedefGozcu = new MutationObserver(() => durum === D && yerlestir()); mo.observe(tg, { attributes: true, attributeFilter: ['hidden'] }); D.dinleyiciler.push(() => mo.disconnect()); } }
-    // otur / kalk etiketi
-    const t = D.state?.otur ? 'Stand' : 'Sit';
-    for (const o of alt.querySelectorAll('[data-a="otur"] .u, [data-a="otur"] .k')) if (o.textContent !== t) o.textContent = t;
     yerlestir();
   };
   tik();
@@ -196,6 +163,5 @@ export function mykoKaldir() {
   const root = document.documentElement;
   root.classList.remove('ko-myko');
   root.classList.remove('ko-myko-bilgi-gizli');
-  for (const v of ['--myko-k', '--myko-sohbet-h', '--myko-info-left', '--myko-serit-k']) root.style.removeProperty(v);
-  const tg = document.querySelector('.ko-target'); if (tg && D.hedefKay) tg.style.translate = '';
+  for (const v of ['--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
 }

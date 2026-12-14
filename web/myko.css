@@ -1,6 +1,6 @@
 /* ASGARD · Myko tarzı mobil HUD (yalnız dokunmatik cihazlar, html.ko-myko açıkken; js/myko.js açar).
    Düzen: sağ altta büyük saldırı düğmesi + çevresinde yay dizilimli 6 yetenek yuvası + sayfa okları,
-   solunda adet rozetli 2x2 iksir / ok düğmeleri; üstte M / P / C düğmeleri; altta yazılı düğme çubuğu.
+   solunda adet rozetli 2x2 iksir / ok düğmeleri; üstte menü düğmesi; altta klasik KO düğme çubuğu.
    Yuvalar kisayol.js'in gerçek .slot düğümleridir (tıklama, sürükle-bırak, bekleme aynen çalışır); bu dosya yalnız görünümü değiştirir.
    Eski sürükle-kilit kümesi (#ko-mobile-skills) bu modda #ko-myko-kume kimliğini alır → eski kuralların hiçbiri bu kümeye uygulanmaz. */
 
@@ -130,43 +130,47 @@ html.ko-myko #ko-myko-kume .myko-z {
 }
 html.ko-myko #ko-myko-kume .myko-z svg { width: 26px; height: 26px; }
 
-/* ══ Üst M / P / C düğmeleri (oyuncu çerçevesinin sağında) ═══════════════════ */
-#ko-myko-ust { position: fixed; left: 172px; top: 6px; z-index: 2; display: none; gap: 4px; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+/* ══ Menü düğmesi (oyuncu çerçevesinin sağında; turuncu yuvarlak, klasik KO "P" simgesi gibi) ═══════ */
+#ko-myko-ust { position: fixed; left: 172px; top: 6px; z-index: 2; display: none; pointer-events: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 html.ko-myko #ko-myko-ust { display: flex; }
 #ko-myko-ust button {
   appearance: none; -webkit-appearance: none; margin: 0; padding: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation;
-  width: var(--myko-ust-boy, 32px); height: var(--myko-ust-boy, 32px); display: grid; place-items: center; box-sizing: border-box;
-  border: 2px solid #8fb1e6; border-radius: 6px;
-  background: linear-gradient(#456ca3 0%, #213a63 52%, #152642 100%);
-  box-shadow: 0 0 0 1px #0a1428, 0 2px 6px rgba(0,0,0,.7), inset 0 1px 2px rgba(255,255,255,.4);
-  color: #fff; font: 700 calc(var(--myko-ust-boy, 32px) * .56)/1 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 2px #000, 0 0 4px rgba(120,170,255,.6);
+  width: var(--myko-ust-boy, 36px); height: var(--myko-ust-boy, 36px); display: grid; place-items: center; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid #f7d58a;
+  background: radial-gradient(circle at 38% 30%, #ffd37a 0%, #f08a1c 46%, #a8480a 100%);
+  box-shadow: 0 0 0 1px #3a1a04, 0 2px 6px rgba(0,0,0,.7), inset 0 1px 3px rgba(255,255,255,.55);
 }
-#ko-myko-ust button:active { filter: brightness(1.35); transform: scale(.94); }
+#ko-myko-ust button i { display: block; width: 46%; height: 2px; background: #fff; border-radius: 1px; box-shadow: 0 -5px 0 #fff, 0 5px 0 #fff, 0 1px 1px rgba(0,0,0,.5); }
+#ko-myko-ust button:active { filter: brightness(1.3); transform: scale(.94); }
 
-/* ══ Alt yazılı düğme çubuğu ═════════════════════════════════════════════ */
+/* ══ Alt düğme çubuğu: klasik KO (koyu metal zemin, çerçeveli düğmeler, ortada EXP) ═════════════════ */
 #ko-myko-alt {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: none; box-sizing: border-box;
-  height: calc(var(--myko-bar, 34px) + var(--myko-pay, 0px)); padding: 0 env(safe-area-inset-right, 0px) var(--myko-pay, 0px) env(safe-area-inset-left, 0px);
-  background: linear-gradient(#34291c 0%, #1a130c 46%, #0d0a06 100%); border-top: 1px solid #b8913f;
-  box-shadow: 0 -2px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,225,150,.18);
+  height: calc(var(--myko-bar, 34px) + var(--myko-pay, 0px)); padding: 3px env(safe-area-inset-right, 0px) calc(3px + var(--myko-pay, 0px)) env(safe-area-inset-left, 0px);
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, rgba(0,0,0,.05) 2px 4px), linear-gradient(#4a4338 0%, #2a241c 12%, #14110c 60%, #0a0805 100%);
+  border-top: 2px solid #7d6c48;
+  box-shadow: 0 -2px 8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,235,180,.22);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-html.ko-myko #ko-myko-alt { display: flex; align-items: stretch; }
+html.ko-myko #ko-myko-alt { display: flex; align-items: stretch; gap: 3px; }
 #ko-myko-alt button {
-  appearance: none; -webkit-appearance: none; background: none; margin: 0; padding: 0 2px; cursor: pointer; touch-action: manipulation;
-  flex: 1 1 0; min-width: 0; display: grid; place-items: center; border: 0; border-left: 1px solid rgba(184,145,63,.32);
-  color: #f3e6c2; font: 700 12px/1 Arial, Tahoma, sans-serif; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden;
+  appearance: none; -webkit-appearance: none; margin: 0; padding: 0 2px; cursor: pointer; touch-action: manipulation;
+  flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box;
+  border: 1px solid #a9b2b8; border-radius: 6px;
+  background: linear-gradient(#5b5f66 0%, #34373d 45%, #1d1f23 55%, #2b2d32 100%);
+  box-shadow: 0 0 0 1px #050505, inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 3px rgba(0,0,0,.55);
+  color: #fff; font: 700 13px/1 Tahoma, Verdana, Arial, sans-serif; letter-spacing: .1px; text-shadow: 0 1px 2px #000, 0 0 1px #000; white-space: nowrap; overflow: hidden;
 }
-#ko-myko-alt button:first-child { border-left: 0; }
-#ko-myko-alt button:active { background: linear-gradient(#6b5226, #3a2b12); color: #fff; }
+#ko-myko-alt button:active { background: linear-gradient(#8a6a2c, #4a3512 55%, #2c1f0a); border-color: #ffe39a; color: #fff6d6; }
 #ko-myko-alt button .k { display: none; }
-#ko-myko-alt .myko-exp { position: relative; flex: 2.2 1 0; min-width: 0; display: grid; place-items: center; border-left: 1px solid rgba(184,145,63,.32); pointer-events: none; }
-#ko-myko-alt .myko-exp i { position: absolute; left: 7px; right: 7px; top: 50%; height: 62%; transform: translateY(-50%); border-radius: 3px; overflow: hidden; border: 1px solid #55703a; background: linear-gradient(#0a120a, #16241a); }
-#ko-myko-alt .myko-exp u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; text-decoration: none; background: linear-gradient(#b6f59a, #4fc23a 48%, #237a1c); }
+#ko-myko-alt .myko-exp { position: relative; flex: 1.6 1 0; min-width: 0; display: grid; place-items: center; pointer-events: none; }
+#ko-myko-alt .myko-exp i { position: absolute; left: 2px; right: 2px; top: 50%; height: 70%; transform: translateY(-50%); border-radius: 3px; overflow: hidden; border: 1px solid #6c7a58; background: linear-gradient(#050805, #101a10); box-shadow: 0 0 0 1px #000, inset 0 1px 3px rgba(0,0,0,.8); }
+#ko-myko-alt .myko-exp u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; text-decoration: none; background: linear-gradient(#c6f7a8, #55c640 48%, #237a1c); }
 #ko-myko-alt .myko-exp span { position: relative; font: 700 11px/1 Arial, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
-/* dar ekran (dikey telefon): 5 + 5 kısa etiket; EXP çubuğun hemen üstünde ince şerit */
+/* dar ekran (dikey telefon): kısa etiketler, EXP çubuğun hemen üstünde ince şerit */
 @media (max-width: 700px) {
-  #ko-myko-alt button { font-size: 11px; }
+  #ko-myko-alt { gap: 2px; padding-left: 2px; padding-right: 2px; }
+  #ko-myko-alt button { font-size: 11px; border-radius: 5px; }
   #ko-myko-alt button .u { display: none; }
   #ko-myko-alt button .k { display: inline; }
   #ko-myko-alt .myko-exp { position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; flex: none; border: 0; }
@@ -177,13 +181,3 @@ html.ko-myko #ko-myko-alt { display: flex; align-items: stretch; }
 /* klavye açıkken (sohbet yazarken) ve GM "arayüzü gizle" açıkken görünmez */
 .asgard-klavye-acik #ko-myko-kume, .asgard-klavye-acik #ko-myko-alt, .asgard-klavye-acik #ko-myko-ust { visibility: hidden !important; pointer-events: none !important; }
 html.ko-tablet-ui-gizli #ko-myko-kume, html.ko-tablet-ui-gizli #ko-myko-alt, html.ko-tablet-ui-gizli #ko-myko-ust { display: none !important; }
-
-/* ══ Hedef çubuğu: sade kırmızı çubuk (orijinal süslü çerçeve gizli) ═════════ */
-html.ko-myko #hud .ko-target [data-id="frame_4"] > .kui-img { visibility: hidden; }
-html.ko-myko #hud .ko-target .kui-17 > .st0, html.ko-myko #hud .ko-target .kui-17 > .st2 { background: none !important; background-color: rgba(20,4,4,.88) !important; }
-html.ko-myko #hud .ko-target .kui-17 > .st1 { background: linear-gradient(#ee4a4a, #b4181c 52%, #760c10) !important; }
-html.ko-myko #hud .ko-target [data-id="base_mon_hp_level"] { box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a6a32, 0 2px 5px rgba(0,0,0,.7); border-radius: 2px; }
-html.ko-myko #hud .ko-target [data-id="name"] { font-weight: 700 !important; text-shadow: 0 0 3px #000, 1px 1px 0 #000, -1px -1px 0 #000 !important; }
-
-/* dar dikey ekranda M / P / C sığsın diye sunucu şeritleri biraz küçülür (myko.js --myko-serit-k) */
-html.ko-myko.ko-dokunmatik #ust-dugmeler { transform: scale(var(--myko-serit-k, .8)); }
