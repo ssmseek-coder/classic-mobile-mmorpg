@@ -1,6 +1,6 @@
 // oyun.html: KO giriş ekranı (oturum yoksa) → duyuru → sunucu seçimi → karakter seçimi/oluşturma (lobby.js) → main.js dünyayı yükler
 import './tarayici-kilidi.js';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './config.js';
 import { tamEkranDugme } from './tamekran-dugme.js';
 tamEkranDugme();   // herkes için sabit tam ekran düğmesi
 
@@ -10,7 +10,8 @@ window.KO_BOOT = (async () => {
   // (6.11) GM çoklu hesap: GM hesabıyla oyun içinden giriş yapılan sekmenin oturumu yalnız o sekmeye aittir (sessionStorage, sekmeye özel anahtar) →
   //   aynı tarayıcıda her sekmede ayrı GM hesabı; diğer sekmelerin (ve sitenin) ortak oturumuna dokunmaz, sekmeler arası oturum yayını da gelmez
   let ayrik = null; try { ayrik = sessionStorage.getItem('ko-ayrik'); } catch {}
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { ...(ayrik ? { auth: { storageKey: ayrik, storage: window.sessionStorage } } : {}), realtime: { ...(typeof Worker === 'function' ? { worker: true } : {}), heartbeatIntervalMs: 15000, reconnectAfterMs: (n) => [500, 1000, 2000, 4000][n - 1] || 5000 } });
+  // (14.12) ?sunucu=98: 1299 test dünyası — veritabanı şeması "ko98", gerçek zamanlı kanallar ayrı (config.js dunyaSecenek / dunyaSar); ana dünyada değişiklik yok
+  const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek({ ...(ayrik ? { auth: { storageKey: ayrik, storage: window.sessionStorage } } : {}), realtime: { ...(typeof Worker === 'function' ? { worker: true } : {}), heartbeatIntervalMs: 15000, reconnectAfterMs: (n) => [500, 1000, 2000, 4000][n - 1] || 5000 } })));
   // sb.rpc / sb.from(...) sorgu nesneleri yalnız then'li (thenable): .catch / .finally yok → kodun her yerinde güvenle zincirlenebilsin
   { const r0 = sb.rpc.bind(sb); sb.rpc = (...a) => { const q = r0(...a); if (q && typeof q.catch !== 'function') { q.catch = (f) => Promise.resolve(q).catch(f); q.finally = (f) => Promise.resolve(q).finally(f); } return q; }; }
   const hold = () => new Promise(() => {});

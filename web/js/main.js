@@ -1,5 +1,6 @@
 // KO Web Client — v0: bölge yükleme, arazi, yürüme, kamera, mini harita
 import { tamEkranTik } from './tamekran-dugme.js';
+import { DUNYA_98 } from './config.js';   // (14.12) ?sunucu=98: 1299 test dünyası
 import { emoYaz } from './emoticon.js';
 import { kurOyunSaati, gmSaat, oyunSaatiDegisti, koSaat } from './oyun-saati.js';
 import './arkaplan.js';   // gizli sekmede oyun sürer (worker zamanlayıcı) — ilk yüklenmeli
@@ -89,7 +90,7 @@ const SESSION = BOOT?.sb && BOOT.character ? await (async () => {
     try { state?.net?.ayril?.(); } catch {}
     const url = BOOT.sb.supabaseUrl || BOOT.sb.restUrl?.replace(/\/rest\/v1$/, ''), key = BOOT.sb.supabaseKey;
     if (url && key && erisim) {
-      try { fetch(`${url}/rest/v1/rpc/session_release`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + erisim }, body: JSON.stringify({ p_token: token }) }); return; } catch {}
+      try { fetch(`${url}/rest/v1/rpc/session_release`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + erisim, ...(BOOT.sb.dunyaSema ? { 'Content-Profile': BOOT.sb.dunyaSema } : {}) }, body: JSON.stringify({ p_token: token }) }); return; } catch {}
     }
     BOOT.sb.rpc('session_release', { p_token: token });
   };
@@ -109,7 +110,8 @@ const KLAN_ARENA = { caitharos: ['clanfight_b', 'Caitharos Arena'], isiloon: ['d
 // Monster Stone yuvaları: her oyuncuya ayrı örnek "ms<harita>_<aile>_<karakter>"; harita dosyası In_dungeon01/02/03
 const MS_YUVA = /^ms([1-3])_(\d+)_/.exec(ZONE);
 const ARENA = ZONE.startsWith('klanq_') ? KLAN_ARENA[ZONE.split('_')[1]] || null : MS_YUVA ? ['in_dungeon0' + MS_YUVA[1], 'Monster Stone'] : null;
-const HARITA = ARENA ? ARENA[0] : ZONE;
+// 1299 dünyasında Moradon eski (512x512) Moradon haritasıdır (KO 1299 K_NPCPOS / START_POSITION koordinatları bu haritaya göre); bölge kimliği "moradon" kalır
+const HARITA = ARENA ? ARENA[0] : DUNYA_98 && ZONE === 'moradon' ? '14th_oldmoradon' : ZONE;
 if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE, ZONE);
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
 const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|eslant|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);

@@ -7,3 +7,30 @@ const yerelAyar = (k) => { try { return localStorage.getItem(k); } catch { retur
 export const SUPABASE_URL = YEREL ? (yerelAyar('ko-yerel-url') || 'http://127.0.0.1:54321') : 'https://vjduauwcxpnlxztvjdin.supabase.co';
 export const SUPABASE_KEY = YEREL ? (yerelAyar('ko-yerel-key') || YEREL_ANON) : 'sb_publishable_KJe03ql9wFwzRnewEGlIoA_HRvUZDJl';
 export const YEREL_KURULUM = YEREL;
+
+// Dünya seçimi: oyun.html?sunucu=98 → 1299 test dünyası (Supabase "ko98" şeması + ayrı gerçek zamanlı kanallar); ?sunucu=0 → ana dünya.
+// Seçim sekmeye özeldir (sessionStorage): sayfalar arası geçişte (bölge değişimi, yeniden yükleme) korunur; diğer sekmeleri ve ana siteyi etkilemez.
+function dunyaSec() {
+  let q = null; try { q = new URLSearchParams(location.search).get('sunucu'); } catch {}
+  try {
+    if (q === '98') sessionStorage.setItem('ko-dunya', 'ko98');
+    else if (q === '0' || q === 'ana') sessionStorage.removeItem('ko-dunya');
+    return sessionStorage.getItem('ko-dunya') === 'ko98';
+  } catch { return q === '98'; }
+}
+export const DUNYA_98 = dunyaSec();
+export const DUNYA_SEMA = DUNYA_98 ? 'ko98' : 'public';
+/** createClient seçeneklerine veritabanı şemasını ekler (ana dünyada seçenekler aynen döner) */
+export const dunyaSecenek = (o = {}) => (DUNYA_98 ? { ...o, db: { ...(o.db || {}), schema: DUNYA_SEMA } } : o);
+/** 1299 dünyasında gerçek zamanlı kanalları ayırır ("k98:" öneki) ve postgres_changes aboneliklerini ko98 şemasına çevirir; ana dünyada istemciye dokunmaz */
+export function dunyaSar(sb) {
+  if (!DUNYA_98 || !sb || sb.dunyaSema) return sb;
+  sb.dunyaSema = DUNYA_SEMA;
+  const kanal0 = sb.channel.bind(sb);
+  sb.channel = (ad, ...a) => {
+    const c = kanal0(`k98:${ad}`, ...a), on0 = c.on.bind(c);
+    c.on = (tip, f, ...r) => on0(tip, tip === 'postgres_changes' && f && f.schema === 'public' ? { ...f, schema: DUNYA_SEMA } : f, ...r);
+    return c;
+  };
+  return sb;
+}

@@ -3,7 +3,7 @@
 //   → re_characterselect (3B kaideler) ⇄ re_charactercreate → oyun
 // Karakter seçildiğinde çözülür; main.js o karakterle dünyayı yükler.
 import * as THREE from '../vendor/three.module.min.js';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek } from './config.js';
 import { loadCharacterMeta, createCharacter, appearanceOptions } from './character.js';
 import { loadUI, buildLayout, translateLayout, UI_BASE, findSprite, paintSprite, hasLayout, ekUI } from './kui.js';
 import { loadZone, buildTerrain, makeHeightFn } from './terrain.js';
@@ -461,7 +461,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         }
         // (6.11) giriş önce kalıcı olmayan geçici istemciyle: hesap GM ise oturum yalnız bu sekmeye yazılır (aynı tarayıcıda birden çok GM hesabı),
         //   değilse eskisi gibi ortak oturuma (site + diğer sekmeler)
-        const gecici = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ko-gecici-giris' } });
+        const gecici = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek({ auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ko-gecici-giris' } }));
         const { data: gd, error } = await gecici.auth.signInWithPassword({ email, password: pw.value });
         if (error) { wait.close(); return message({ title: 'Login', text: trErr(error), ok: () => pw.focus() }); }
         let gmHesap = false;
@@ -473,7 +473,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
           let anahtar = null; try { anahtar = sessionStorage.getItem('ko-ayrik'); } catch {}
           if (!anahtar) {   // sekmeye özel istemciye geçiş: oturumu sekmeye yazıp sayfa yeniden açılır (oto giriş → sunucu listesi)
             anahtar = 'sb-ko-gm-' + crypto.getRandomValues(new Uint32Array(2)).join('');
-            const ozel = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: anahtar, storage: window.sessionStorage, autoRefreshToken: false } });
+            const ozel = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek({ auth: { storageKey: anahtar, storage: window.sessionStorage, autoRefreshToken: false } }));
             await ozel.auth.setSession({ access_token: gd.session.access_token, refresh_token: gd.session.refresh_token });
             try { sessionStorage.setItem('ko-ayrik', anahtar); sessionStorage.setItem('ko-gm-yeni-giris', '1'); } catch {}   // (8.11) yeniden açılışta şifre bir kez daha sorulmaz (az önce girildi)
             wait.close(); location.replace('oyun.html'); return;

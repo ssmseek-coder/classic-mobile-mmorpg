@@ -2,6 +2,7 @@
 // Veri: assets/yetenek/yetenekler.json (client Skill_Magic_Main + sunucu MAGIC; ad, Türkçe açıklama, ikon, gereksinim, MP, bekleme…)
 // Sekmeler (KO iNeedSkill % 10): 0 temel, 5/6/7 uzmanlık, 8 usta. Temel yetenek karakter seviyesiyle, uzmanlık o sekmeye verilen puanla açılır.
 // Yeteneklerin kullanımı (hasar, buff, kısayol çubuğu) sonraki aşamada — burada altyapı: veri, pencere, ipucu, seçim olayı.
+import { DUNYA_98 } from './config.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let DATA = null, loading = null;
 let BAG = null, BILGI = null;   // {sb, character}; sunucudaki yetenek puanları (skill_info)
@@ -21,8 +22,35 @@ export const futbolYet = (s) => !!s && Number(s.tip1) === 8 && [32086, 32088].in
 let FUTBOL = false;
 export const futbolAcik = () => FUTBOL;
 export function futbolAyarla(v) { FUTBOL = !!v; dispatchEvent(new Event('ko-futbol')); }
+// (14.12) 1299 dünyası (?sunucu=98): yetenek kimlikleri / adları / mekanikleri ko98 veritabanından (OpenKO MAGIC 1299) gelir;
+//   görsel alanlar (ikon, animasyon, efekt, açıklama) aynı sınıftaki aynı adlı yetenekten (yoksa aynı kimlikten) alınır, bulunamazsa boş kalır
+async function ko98Yetenek(d) {
+  if (!DUNYA_98) return d;
+  try {
+    const sb = (await window.KO_BOOT)?.sb; if (!sb) return d;
+    const [{ data: yet }, { data: mg }] = await Promise.all([
+      sb.from('yetenek').select('id,sinif,sekme,seviye,mp,hp,bekleme,dokum,tip1,tip2,menzil,hedef,ad').gte('id', 101000).lte('id', 212999).range(0, 1999),
+      sb.from('magic').select('magicnum,skill,useitem,successrate').gte('magicnum', 101000).lte('magicnum', 212999).range(0, 1999),
+    ]);
+    if (!yet?.length) return d;
+    const mgId = new Map((mg || []).map((m) => [m.magicnum, m]));
+    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const eskiAd = new Map();
+    for (const s of Object.values(d.yetenekler)) { const k = `${Math.floor(s.id / 1000)}|${norm(s.ad)}`; if (!eskiAd.has(k)) eskiAd.set(k, s); }
+    const yeni = {}, liste = {};
+    for (const y of yet) {
+      const o = d.yetenekler[y.id], g = mgId.get(y.id) || {};
+      const gorsel = (o && norm(o.ad) === norm(y.ad) ? o : eskiAd.get(`${y.sinif}|${norm(y.ad)}`)) || { ikon: 0, anim: 0, fx: [0, 0, 0], en: '', aciklama: '', ka: [0, 0], sp: 0, tp: -1, ozel: 0 };
+      yeni[y.id] = { ...gorsel, id: y.id, ad: y.ad, seviye: y.seviye, ihtiyac: g.skill ?? gorsel.ihtiyac ?? 0, mp: y.mp, hp: y.hp, esya: g.useitem || 0, dokum: y.dokum, bekleme: y.bekleme, basari: g.successrate ?? 100, tip1: y.tip1, tip2: y.tip2, menzil: y.menzil, hedef: y.hedef, sekme: y.sekme };
+      (liste[y.sinif] ||= []).push(y.id);
+    }
+    const siniflar = {};
+    for (const [k, v] of Object.entries(d.siniflar)) siniflar[k] = { ...v, liste: (liste[k] || []).sort((a, b) => a - b) };
+    return { ...d, siniflar, yetenekler: yeni };
+  } catch (e) { console.warn('ko98 yetenek verisi', e); return d; }
+}
 export function loadYetenekler() {
-  return (loading ||= fetch('./assets/yetenek/yetenekler.json?v=fx1211').then((r) => r.json()).then((d) => (DATA = d)).catch((e) => { loading = null; throw e; }));
+  return (loading ||= fetch('./assets/yetenek/yetenekler.json?v=fx1211').then((r) => r.json()).then(ko98Yetenek).then((d) => (DATA = d)).catch((e) => { loading = null; throw e; }));
 }
 export const sinifKodu = (me) => (Number(me?.nation) === 2 ? 200 : 100) + (Number(me?.class) || 1);
 const BTN = { savasci: 'blade', rogue: 'ranger', buyucu: 'mage', rahip: 'cleric', kurian: 'blade' };
