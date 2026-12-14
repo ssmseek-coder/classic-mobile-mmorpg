@@ -146,6 +146,9 @@ export function mykoUygula(state) {
       if (kume.id !== KUME) { kume.id = KUME; setTimeout(() => D.state?.kisayol?.ciz?.(), 300); }   // yuva boyutu değişti: ikonlar yeni boyutta çizilsin
       if (!kume.querySelector('[data-myko="R"]')) kume.append(dugmeYap('Z', 'myko-z', SVG_HEDEF, 'Select nearest target'), dugmeYap('R', 'myko-r', SVG_KILIC, 'Attack'));
     }
+    // klasik KO sohbet sekme adları (hud.js'in verdiği All / Whisper / Alliance yerine)
+    for (const [id, ad] of [['btn_normal', 'Normal'], ['btn_private', 'Private'], ['btn_union', 'Ally']])
+      for (const o of document.querySelectorAll(`.ko-chat-re [data-id="${id}"] .kui-tx`)) if (o.textContent !== ad) o.textContent = ad;
     yerlestir();
   };
   tik();
