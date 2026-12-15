@@ -6502,3 +6502,7 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
   html:not(.asgard-klavye-acik) { --asgard-vh: 100dvh !important; --asgard-sh: 100dvh !important; }
   #kohud { top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1)); }
 }
+
+/* standalone: sahne ve HUD katmanı gerçek (layout) görünüm alanını tamamen doldurur */
+html.ko-standalone:not(.asgard-klavye-acik) #sahne { inset: 0; width: auto; height: auto; }
+html.ko-standalone, html.ko-standalone body { min-height: 100%; height: 100dvh; }
