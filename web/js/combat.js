@@ -676,7 +676,10 @@ export async function startCombat(ctx) {
         if (n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8, onStrike: vur })) n.atkUntil = performance.now() + 1125; else vur();
         setTimeout(vur, 900);
       }
-      Object.assign(S, { hp: data.hp, max_hp: data.max_hp, mp: data.mp, max_mp: data.max_mp, exp: Number(data.exp), level: data.level, gold: Number(data.gold) });
+      { // art arda / üst üste gelen yanıtlar (yetenek + DoT) sırasız dönebilir: eski (düşük EXP / seviye) yanıt çubuğu geri çekmesin
+        const eski = (Number(data.level) < Number(S.level)) || (Number(data.level) === Number(S.level) && Number(data.exp) < Number(S.exp) && !data.levelup);
+        Object.assign(S, { hp: data.hp, max_hp: data.max_hp, mp: data.mp, max_mp: data.max_mp, gold: Number(data.gold) });
+        if (!eski) Object.assign(S, { exp: Number(data.exp), level: data.level }); }
       if (data.killed) {
         n.dead_until = data.respawn_at; n.hp = 0;
         if (Number(data.gained) > 0) hud.info(`Earned ${data.gained} Experience Points`, 'exp');
