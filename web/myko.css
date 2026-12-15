@@ -208,3 +208,6 @@ html.ko-myko .ko-ust-simge .tk-yardim { left: 46px !important; }
 
 /* yatay ekran: sohbet + bilgi kutusu yan yana, yuva kümesine çarpmasın diye birlikte küçülür (--myko-ys, js'de) */
 @media (orientation: landscape) { html.ko-myko .ko-chat, html.ko-myko .ko-info { transform: scale(var(--myko-ys, 1)); transform-origin: left bottom; } }
+
+/* Myko (KO 1298 görünümü): mini harita çerçevesi gösterilmez (referansta yok; harita Map düğmesinden açılır) */
+html.ko-myko #mini.ko-mini { display: none !important; }
