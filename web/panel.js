@@ -114,6 +114,17 @@ const PAGES = {
         <article class="icerik-kutu"><h3>Hızlı başlangıç</h3><ol class="rehber-liste"><li>Hesap oluştur ve giriş yap.</li><li>Oyna'ya bas, Ares sunucusunu seç.</li><li>Ulusunu (Karus ya da El Morad) ve sınıfını seçip karakterini oluştur.</li><li>Yeni karakterler başlangıç klanına otomatik katılır; 60. seviyede klan kendiliğinden biter.</li></ol></article>
         <article class="icerik-kutu"><h3>Telefonda oynarken</h3><ul class="rehber-liste"><li>Safari'de siteyi Ana Ekrana ekle, tam ekran açılır.</li><li>Güncelleme sonrası sekmeyi kapatıp yeniden aç.</li><li>Arka planda çok sekme açıkken oyun yavaşlayabilir; diğerlerini kapat.</li><li>Pil tasarrufu modunu kapat.</li></ul></article>
         <article class="icerik-kutu"><h3>Bilgisayarda performans</h3><ul class="rehber-liste"><li>Chrome'da donanım hızlandırmayı aç.</li><li>Bellek ve enerji tasarrufu özelliklerini kapat.</li><li>Oyun sırasında gereksiz sekmeleri kapat.</li></ul></article>
+        <article class="icerik-kutu rehber-genis"><h3>Eşya güçlendirme (upgrade) oranları</h3>
+          <p>Büyülü Örs Moradon'dadır ve ücretsizdir. Parşömen sınıfı eşya sınıfıyla uyumlu olmalıdır (Low, Middle, High). Başarısız olursa eşya yok olur.</p>
+          <table class="liste"><thead><tr><th>Basılan artı</th><th class="sag">Başarı şansı</th></tr></thead><tbody>
+            <tr><td>+0 → +3</td><td class="sag">%100</td></tr><tr><td>+3 → +4</td><td class="sag">%90</td></tr><tr><td>+4 → +5</td><td class="sag">%70</td></tr><tr><td>+5 → +6</td><td class="sag">%50</td></tr>
+            <tr><td>+6 → +7</td><td class="sag">%20</td></tr><tr><td>+7 → +8</td><td class="sag">%5</td></tr><tr><td>+8 → +9</td><td class="sag">%1</td></tr><tr><td>+9 → +10</td><td class="sag">%0,1</td></tr></tbody></table>
+          <ul class="rehber-liste"><li><b>Trina:</b> mevcut şansı %20 artırır (ör. %50 → %60). Reb güçlendirmesinde kullanılmaz.</li>
+            <li><b>Elemental Scroll:</b> efektsiz eşyayı zehir hasarlı sürümüne çevirir, her artıda sabit %97.</li>
+            <li><b>Enchant Scroll:</b> en az +1 zırhlara STR, HP, DEX, INT ya da MAGIC efekti verir, sabit %100 ve eşya yanmaz. Eşyada başka efekt olmamalı.</li>
+            <li><b>Rebirth Scroll:</b> +7 ve üstü High Class efektli silah ve zırhı reb eşyasına çevirir (+7 → reb +1, +8 → +5, +9 → +11, +10 → +21), %100.</li>
+            <li><b>Reverse Item Strengthen Scroll:</b> reb eşyasını bir üst reb seviyesine çıkarır. Düz reb kağıdı %20; Tears of Karivdis ile %50.</li>
+            <li>Kiralık, nadir, büyülü ve beta eşyalara + basılamaz.</li></ul></article>
         <article class="icerik-kutu"><h3>Knight Cash ve Premium</h3><ul class="rehber-liste"><li>Knight Cash hesabına bağlıdır, hesaptaki tüm karakterlerde ortaktır.</li><li>Premium (Bronz, Gold, Platinum) da hesaba bağlıdır.</li><li>Power Up Store'dan eşya ve premium alabilirsin; PUS eşyaları NPC'ye satılamaz, pazarda satılabilir ya da takas edilebilir.</li></ul></article>
       </div>
       <p class="soluk">Hata bulursan <a href="#iletisim">İletişim</a> sayfasından bildir.</p>`;

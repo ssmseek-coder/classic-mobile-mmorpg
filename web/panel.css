@@ -729,3 +729,5 @@ input.oy-uz {
 .rehber-izgara { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
 .rehber-liste { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
 @media (max-width: 700px) { .rehber-izgara { grid-template-columns: 1fr; } }
+
+.rehber-genis { grid-column: 1 / -1; }
