@@ -26,7 +26,7 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 /** pelerin hareket ayarları (radyan / boy oranı) */
-export const PEL = { donusKos: 0.85, donusYur: 0.5, donusDur: 0.02, supur: 0.05, genKos: 0.05, genDur: 0.012, hizKos: 2.6, hizDur: 1.2 };   // (15.12) KO videosuna göre: pelerin sert bir levha gibi — koşarken tek parça geriye / yana uçar, dalgalanma az   // (15.12) dalgalanma belirgin: koşarken geriye savrulur, dururken hafif rüzgâr
+export const PEL = { donusKos: 1.3, donusYur: 0.7, donusDur: 0.02, supur: 0.05, genKos: 0.05, genDur: 0.012, hizKos: 2.6, hizDur: 1.2 };   // (15.12) KO videosuna göre: pelerin sert bir levha gibi — koşarken tek parça geriye / yana uçar, dalgalanma az   // (15.12) dalgalanma belirgin: koşarken geriye savrulur, dururken hafif rüzgâr
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
@@ -121,14 +121,14 @@ export async function pelerinUygula(sb, api, race, pel) {
   const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
   let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
   const boy = Math.max(0.1, yUst - yAlt), uA = new Float32Array(n); for (let i = 0; i < n; i++) uA[i] = (yUst - baz[i * 3 + 1]) / boy;
-  for (let i = 0; i < n; i++) baz[i * 3] *= 0.86 + 0.06 * uA[i];   // KO videosu: dikdörtgen geniş levha — üstte %86, altta %92 (hafif açılan etek)
+  for (let i = 0; i < n; i++) baz[i * 3] *= 0.95 + 0.05 * uA[i];   // KO videosu (yeşil pelerin): karakter genişliğinde dikdörtgen levha — üstte %95, altta %100
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
     const c = api.clip || '', kos = /run/.test(c) ? 1 : /walk/.test(c) ? 0.55 : 0;
     aci += ((kos ? PEL.donusKos * kos : PEL.donusDur) - aci) * Math.min(1, dt * 3);
-    salla.rotation.x = aci + Math.sin(t * (kos ? 7 : 1.3)) * (kos ? 0.09 : 0.012);   // sert levha: tek eksende sallanır
-    salla.rotation.z = Math.sin(t * (kos ? 5.3 : 0.9) + 1.1) * (kos ? 0.10 : 0.008);   // yana hafif savrulma
+    salla.rotation.x = aci + Math.sin(t * (kos ? 7 : 1.3)) * (kos ? 0.06 : 0.012);   // sert levha: tek eksende sallanır
+    salla.rotation.z = Math.sin(t * (kos ? 5.3 : 0.9) + 1.1) * (kos ? 0.07 : 0.008);   // yana hafif savrulma
     dalgaT += dt; if (dalgaT < 1 / 30) return; const ddt = dalgaT; dalgaT = 0;   // ağ güncellemesi en çok 30 Hz
     genlik += ((kos ? 0.07 + (PEL.genKos - 0.07) * kos : PEL.genDur) - genlik) * Math.min(1, ddt * 4);
     faz += ddt * (kos ? PEL.hizKos + 5 * kos : PEL.hizDur);
