@@ -6475,3 +6475,8 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-klan .klan-us-satir:not(.cevrimici) { opacity: .55; }
 .ko-klan .klan-us-satir.ben { color: #ffe9a0; }
 .ko-klan .klan-us-satir.secili { background: rgba(255,214,102,.28); outline: 1px solid rgba(255,214,102,.6); opacity: 1; }
+
+/* UI_US ışınlanma penceresi */
+.ko-warp-us .warp-us-satir { font: 12px/20px Tahoma, sans-serif; padding: 0 6px; box-sizing: border-box; text-shadow: 0 1px 0 #000; white-space: nowrap; overflow: hidden; }
+.ko-warp-us .warp-us-satir.secili { background: rgba(255,214,102,.28); outline: 1px solid rgba(255,214,102,.6); color: #fff3b0; }
+.ko-warp-us [data-id="Text_Agreement"], .ko-warp-us [data-id="Text_Agreement"] .kui-tx { color: #e8e0c8 !important; font-size: 12px; }

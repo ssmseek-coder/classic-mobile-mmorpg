@@ -130,8 +130,9 @@ export function initKapi({ sb, character, hud, state, player, camera, canvas, wo
   });
 
   function kur() {
-    if (!hasLayout('re_warp')) { hud.notice?.('Could not load the warp interface.', 'hata'); return null; }
-    const L = buildLayout('re_warp', { className: 'ko-warp ko-pencere kui-dokulu' });
+    const usAd = 'us_' + (document.documentElement.classList.contains('ulus-2') ? 'el' : 'ka') + '_warp_us', US = hasLayout(usAd);   // UI_US tek paket
+    if (!US && !hasLayout('re_warp')) { hud.notice?.('Could not load the warp interface.', 'hata'); return null; }
+    const L = buildLayout(US ? usAd : 're_warp', { className: 'ko-warp ko-pencere kui-dokulu' + (US ? ' ko-warp-us' : '') });
     layer().append(L.el); draggable(L, 36);
     L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     // ESC ya da pencere dışına tıklama (yürümek dahil) kapatır
@@ -143,6 +144,17 @@ export function initKapi({ sb, character, hud, state, player, camera, canvas, wo
       else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && HEDEFLER.length) { e.preventDefault(); e.stopImmediatePropagation(); secili = (secili + (e.key === 'ArrowDown' ? 1 : HEDEFLER.length - 1)) % HEDEFLER.length; ciz(); }
     }, true);
     addEventListener('pointerdown', (e) => { if (!L.el.hidden && !L.el.contains(e.target)) L.el.hidden = true; }, true);
+    if (US) {   // List_Infos içinde 9 satır; açıklama Text_Agreement'ta (bölge resmi ve seviye alanı yeni yerleşimde yok)
+      const c = L.get('List_Infos'); c.style.pointerEvents = 'auto'; L.usSatir = [];
+      for (let i = 0; i < 9; i++) {
+        const r = document.createElement('div'); r.className = 'warp-satir warp-us-satir'; r.style.cssText = `position:absolute;left:0;top:${i * 21}px;width:100%;height:20px;`;
+        r.addEventListener('click', () => { if (HEDEFLER[i]) { secili = i; ciz(); } });
+        r.addEventListener('dblclick', () => { if (HEDEFLER[i]) { secili = i; ciz(); git(); } });
+        c.append(r); L.usSatir.push(r);
+      }
+      L.click('btn_ok', git); L.click('btn_cancel', () => (L.el.hidden = true));
+      return L;
+    }
     // liste satırları (str_warp0..8) tıklanabilir
     for (let i = 0; i < 9; i++) {
       const t = L.get('str_warp' + i); if (!t) continue;
@@ -157,6 +169,11 @@ export function initKapi({ sb, character, hud, state, player, camera, canvas, wo
   }
   function ciz() {
     const L = pen, h = HEDEFLER[secili];
+    if (L.usSatir) {
+      L.usSatir.forEach((r, i) => { r.textContent = HEDEFLER[i]?.ad || ''; r.style.color = HEDEFLER[i]?.kapali ? '#ff3c3c' : ''; r.classList.toggle('secili', !!HEDEFLER[i] && i === secili); });
+      const ack = L.get('Text_Agreement'); if (ack) ack.textContent = h ? h.aciklama : '';
+      return;
+    }
     for (let i = 0; i < 9; i++) {
       L.text('str_warp' + i, HEDEFLER[i]?.ad || '');
       const t = L.get('str_warp' + i); if (t) t.style.color = HEDEFLER[i]?.kapali ? '#ff3c3c' : '';   // açık olmayan haritalar kırmızı
