@@ -46,7 +46,7 @@ export async function pusAc(c) {
     const { data, error } = await c.sb.rpc('pus_liste');
     if (error || !data) { c.hud.notice?.(error?.message || 'Could not load the store list.', 'hata'); return; }
     veri = data;
-    if (!veri.beta) (veri.esyalar ||= []).push(...PREMIUM_URUN.map((p) => ({ ...p })));
+    // Premium artık normal PUS eşyası (kategori 3): satın alınca envantere gelir, çift tıklayınca etkinleşir (eski doğrudan satın alma kapalı)
     if (veri.esyalar.some((x) => x.premium) && !(veri.kategoriler || []).some((k) => k.id === 3)) (veri.kategoriler ||= []).push({ id: 3, ad: 'Premium' });
     const nums = [...new Set((veri.esyalar || []).map((x) => x.num))];
     for (let i = 0; i < nums.length; i += 150) {
