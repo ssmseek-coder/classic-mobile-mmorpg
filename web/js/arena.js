@@ -189,6 +189,7 @@ export function initArena({ sb, character, state, hud, player, remotes }) {
         setTimeout(() => state.inv?.stats?.(), 300); setTimeout(() => state.inv?.stats?.(), (Number(p.sure) || 10) * 1000 + 400);
         if (!p.damage) return;
       }
+      if (Number(p.damage) > 0) dispatchEvent(new Event('ko-pvp-vuruldum'));
       state.combat?.hurt?.({ ok: true, damage: p.damage, hp: p.hp, max_hp: p.max_hp, dead: p.dead }, p.ad);
       if (p.dead && p.npk) { hud.info?.(`Lost ${p.npk} national points.`, 'np-kayip'); setTimeout(() => state.inv?.stats?.(), 500); }
     } else {

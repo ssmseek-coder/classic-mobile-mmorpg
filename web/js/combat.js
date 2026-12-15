@@ -1309,12 +1309,13 @@ export async function startCombat(ctx) {
     let iptal = false;
     const tik = (ev) => { if (ev.button === 0) iptal = true; };
     const tus = (ev) => { if (!ev.repeat && /^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(ev.code) && !/^(INPUT|TEXTAREA)$/.test(ev.target?.tagName || '')) iptal = true; };
-    canvas.addEventListener('pointerdown', tik, true); addEventListener('keydown', tus, true);
+    const vur = () => { iptal = true; };   // PvP: rakipten hasar yiyen büyücünün dökümü bozulur (kol iner)
+    canvas.addEventListener('pointerdown', tik, true); addEventListener('keydown', tus, true); addEventListener('ko-pvp-vuruldum', vur);
     return new Promise((r) => {
       const bak = () => {
         if (state.joy && (state.joyBasT || 0) > t0) iptal = true;   // mobil: döküm sırasında joystick'e yeniden basılıp itildi
         if (!iptal && !S.dead && performance.now() < bit) { setTimeout(bak, 15); return; }
-        canvas.removeEventListener('pointerdown', tik, true); removeEventListener('keydown', tus, true);
+        canvas.removeEventListener('pointerdown', tik, true); removeEventListener('keydown', tus, true); removeEventListener('ko-pvp-vuruldum', vur);
         if (iptal) { state.okKilit = 0; state.dokumBit = 0; }
         r(iptal);
       };

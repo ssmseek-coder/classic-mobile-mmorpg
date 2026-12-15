@@ -1,5 +1,5 @@
 {
-  "v": "mxp7i5lp",
+  "v": "mxp7j4ow",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15430,8 +15430,8 @@
       "ad573d5e5bb5"
     ],
     "js/arena.js": [
-      17484,
-      "df6eca103a51"
+      17561,
+      "79a08be78fca"
     ],
     "js/arkadas.js": [
       20229,
@@ -15482,8 +15482,8 @@
       "0da088bb2676"
     ],
     "js/combat.js": [
-      185960,
-      "4e2b8c25eb0f"
+      186162,
+      "dc9e9bb64f03"
     ],
     "js/config.js": [
       3447,
