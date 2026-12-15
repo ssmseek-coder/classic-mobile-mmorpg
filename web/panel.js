@@ -1,7 +1,7 @@
 // KO Web paneli — tek sayfa, adres çubuğundaki #bölüm ile gezinir. Veriler Supabase'den (RLS korumalı) gelir.
-import { SUPABASE_URL, SUPABASE_KEY } from './js/config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.js';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));   // 1299 dünyası: ko98 şeması
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');

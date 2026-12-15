@@ -2,7 +2,7 @@
 // muzik paketleri — launcher_dosyalar RPC) tarayıcının kalıcı önbelleğine (Cache Storage, sw.js) indirir, eskiyenleri tazeler,
 // yüklenecek boyutu / hızı / kalan süreyi gösterir. Bitince START GAME → oyun.html. Haritalar oyunda yalnız harita geçişinde yüklenir
 // (ilk ziyaretten sonra o da önbellekten).
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './config.js';
 import { launcherKur, sunucuIzle } from './launcher-ui.js';
 
 const CACHE = 'ko-dosyalar-v1';
@@ -14,7 +14,7 @@ const MB = (b) => (b / 1048576).toLocaleString('tr-TR', { minimumFractionDigits:
 const sure = (s) => (s >= 60 ? `${Math.floor(s / 60)} dk ${Math.round(s % 60)} sn` : `${Math.max(1, Math.round(s))} sn`);
 const ADIMLAR = ['Preparing game files...', 'Loading map data...', 'Starting game...'];
 
-const sb = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = window.supabase?.createClient ? dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek())) : undefined;   // 1299 dünyası: ko98 şeması
 // OPTION ekranı (launcher-ui.js): önindirme seçimleri, önbellek boyutu, doğrula / temizle
 const SECENEK = {
   durum: () => ({ modeller: ayar.modeller, muzik: ayar.muzik, onbellek: toplamOnbellek }),
