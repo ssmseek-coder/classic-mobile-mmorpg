@@ -7,6 +7,12 @@ import { loadMeta, fromDb, iconHtml, tooltipHtml } from './esya.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
 const SAYFA = 20;
+// Bronze / Gold / Platinum Premium: KC ile 30 gün (sunucu premium_satin_al); ikon olarak Ultra Premium Service itemi
+const PREMIUM_URUN = [
+  { id: -1, k: 3, num: 800038000, ad: 'Bronze Premium', fiyat: 1000, adet: 1, premium: 'bronze', aciklama: '30 gün: EXP +%20, her öldürmede +2 NP, tamir −%50. Süre üst üste eklenir (en fazla 90 gün).' },
+  { id: -2, k: 3, num: 800038000, ad: 'Gold Premium', fiyat: 2000, adet: 1, premium: 'gold', aciklama: '30 gün: EXP +%30, Noah +%50, her öldürmede +5 NP, tamir −%50, mühürleme. Süre üst üste eklenir (en fazla 90 gün).' },
+  { id: -3, k: 3, num: 800038000, ad: 'Platinum Premium', fiyat: 3000, adet: 1, premium: 'platinum', aciklama: '30 gün: EXP 1–50 arası +%400, 51+ +%100, Noah +%100, her öldürmede +5 NP, tamir −%50, mühürleme. Hediye: Trina\'s Piece. Süre üst üste eklenir (en fazla 90 gün).' },
+];
 const V = (u) => (window.KO_V ? window.KO_V(u) : u);
 
 let win = null, veri = null, IT = new Map(), sekme = 0, sayfa = 0, arama = '', tip = null, ctx = null, sepet = [];
@@ -33,6 +39,8 @@ export async function pusAc(c) {
     const { data, error } = await c.sb.rpc('pus_liste');
     if (error || !data) { c.hud.notice?.(error?.message || 'Could not load the store list.', 'hata'); return; }
     veri = data;
+    if (!veri.beta) (veri.esyalar ||= []).push(...PREMIUM_URUN.map((p) => ({ ...p })));
+    if (veri.esyalar.some((x) => x.premium) && !(veri.kategoriler || []).some((k) => k.id === 3)) (veri.kategoriler ||= []).push({ id: 3, ad: 'Premium' });
     const nums = [...new Set((veri.esyalar || []).map((x) => x.num))];
     for (let i = 0; i < nums.length; i += 150) {
       const { data: rows } = await c.sb.from('items').select('*').in('num', nums.slice(i, i + 150));
@@ -142,7 +150,7 @@ function ciz() {
   win.querySelector('.pus-izgara').innerHTML = parca.map((x) => { const it = IT.get(Number(x.num)); return `<div class="pus-kutu">
       <div class="pus-ikon" data-num="${x.num}">${it ? iconHtml(it, 46) : ''}</div>
       <div class="pus-bilgi"><div class="pus-ad" title="${esc(x.ad)}">${esc(x.ad)}</div><div class="pus-fiyat">${fmt(x.fiyat)} <i>KC</i></div><div class="pus-adet">Quantity: ${fmt(x.adet)}</div></div>
-      <div class="pus-kutu-alt"><button class="pus-satin" data-al="${x.id}">Purchase</button><button class="pus-sepete" data-sp="${x.id}" title="Sepete Ekle"><span class="pus-sepet-ikon"></span>Sepete</button></div>${gmMi() ? `<div class="pus-gm-k"><button data-gd="${x.id}" title="Düzenle">✎</button><button data-gk="${x.id}" title="Kaldır">✕</button></div>` : ''}</div>`; }).join('') || `<div class="pus-bos">${arama ? 'Aradığınız eşya bulunamadı.' : 'Bu başlıkta eşya yok.'}</div>`;
+      <div class="pus-kutu-alt"><button class="pus-satin" data-al="${x.id}">Purchase</button>${x.premium ? '' : `<button class="pus-sepete" data-sp="${x.id}" title="Sepete Ekle"><span class="pus-sepet-ikon"></span>Sepete</button>`}</div>${gmMi() ? `<div class="pus-gm-k"><button data-gd="${x.id}" title="Düzenle">✎</button><button data-gk="${x.id}" title="Kaldır">✕</button></div>` : ''}</div>`; }).join('') || `<div class="pus-bos">${arama ? 'Aradığınız eşya bulunamadı.' : 'Bu başlıkta eşya yok.'}</div>`;
   win.querySelector('.pus-no').textContent = `${sayfa + 1} / ${top}`;
   const [g, i] = win.querySelectorAll('.pus-ok'); g.disabled = sayfa <= 0; i.disabled = sayfa >= top - 1;
 }
@@ -225,20 +233,21 @@ function al(id) {
         <div class="pus-onay-satir"><span>Fiyat:</span><b class="pus-onay-fiyat">${fmt(x.fiyat)}</b> <i>Knight Cash</i></div>
         <div class="pus-onay-satir"><span>Miktar:</span><input class="pus-onay-miktar" type="number" min="1" max="99" value="1">${x.adet > 1 ? `<i>× ${fmt(x.adet)} adet</i>` : ''}</div>
         <div class="pus-onay-satir"><span>Toplam:</span><b class="pus-onay-toplam">${fmt(x.fiyat)}</b> <i>Knight Cash</i></div>
-        <div class="pus-onay-dugmeler"><button class="pus-btn pus-btn-altin" data-o="al">Satın Al</button><button class="pus-btn" data-o="sepet">Sepete Ekle</button><button class="pus-btn" data-o="iptal">İptal</button></div>
+        <div class="pus-onay-dugmeler"><button class="pus-btn pus-btn-altin" data-o="al">Satın Al</button>${x.premium ? '' : '<button class="pus-btn" data-o="sepet">Sepete Ekle</button>'}<button class="pus-btn" data-o="iptal">İptal</button></div>
       </div>
       <div class="pus-onay-sag ko-ipucu">${it ? tooltipHtml(x.aciklama ? { ...it, Aciklama: x.aciklama } : it, { satisGizle: true }) : `<b>${esc(x.ad)}</b><br>${esc(x.aciklama || '')}`}</div>
     </div>`;
   ic().append(o);
   const mk = o.querySelector('.pus-onay-miktar');
-  const miktar = () => Math.max(1, Math.min(99, Math.floor(Number(mk.value) || 1)));
+  const miktar = () => (x.premium ? 1 : Math.max(1, Math.min(99, Math.floor(Number(mk.value) || 1))));
+  if (x.premium) { mk.value = 1; mk.disabled = true; }
   mk.addEventListener('input', () => { o.querySelector('.pus-onay-toplam').textContent = fmt(x.fiyat * miktar()); });
   mk.focus(); mk.select();
   let mesgul = false;
   const yap = async () => {
     if (mesgul) return; mesgul = true;
     const n = miktar();
-    let { data: r, error } = ctx.web ? await sb.rpc('web_pus_al', { p_char: character.id, p_sepet: [{ id, adet: n }] }) : await sb.rpc('pus_al', { p_char: character.id, p_id: id, p_adet: n });
+    let { data: r, error } = x.premium ? (ctx.web ? { data: { ok: false, mesaj: 'Premium yalnızca oyun içinden satın alınır.' } } : await sb.rpc('premium_satin_al', { p_char: character.id, p_tip: x.premium })) : ctx.web ? await sb.rpc('web_pus_al', { p_char: character.id, p_sepet: [{ id, adet: n }] }) : await sb.rpc('pus_al', { p_char: character.id, p_id: id, p_adet: n });
     if (ctx.web && r?.ok) r = { ...r, ad: r.esyalar?.[0]?.ad, adet: r.esyalar?.[0]?.adet };
     mesgul = false;
     if (error || !r?.ok) { hud.notice?.(r?.mesaj || error?.message || 'Purchase failed.', 'hata'); o.querySelector('.pus-onay-ad').dataset.hata = '1'; return; }

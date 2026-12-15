@@ -1825,6 +1825,9 @@ async function premiumPencereAc() {
     ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP · tamir −%50 · ölümde en fazla %1 EXP kaybı'],
     ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
     ['war','WAR Premium','+%100 EXP · +%30 Noah','+15 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
+    ['bronze','Bronze Premium','+%20 EXP','+2 NP · tamir −%50'],
+    ['gold','Gold Premium','+%30 EXP · +%50 Noah','+5 NP · tamir −%50 · mühürleme'],
+    ['platinum','Platinum Premium','1–50: +%400 EXP · 51+: +%100 EXP · +%100 Noah','+5 NP · tamir −%50 · mühürleme'],
   ];
   const kartlar = modlar.map(([key,ad,bonus,ek]) => {
     const bitis = durum[key] ? Date.parse(durum[key]) : 0;

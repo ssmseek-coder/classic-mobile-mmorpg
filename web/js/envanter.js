@@ -69,7 +69,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     const pop = document.createElement('div'); pop.className = 'ko-premium-pop';
     const status = document.createElement('div'); status.className = 'ko-premium-status'; status.textContent = 'Premium durumu yükleniyor…';
     const options = new Map();
-    for (const type of ['exp', 'disc', 'war']) {
+    for (const type of ['exp', 'disc', 'war', 'bronze', 'gold', 'platinum']) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'ko-premium-option'; button.dataset.type = type; button.disabled = true;
       button.addEventListener('click', async (e) => {
         e.preventDefault(); e.stopPropagation();
@@ -393,7 +393,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       if (error) { hud.notice?.(error.message, 'hata'); return; }
       if (!data?.ok) { hud.notice?.(data?.reason || 'Premium etkinleştirilemedi.', 'hata'); return; }
       await load();
-      const ad = data.premium === 'switch' ? 'Switching Premium' : ({exp:'EXP Premium',disc:'DISC Premium',war:'WAR Premium'}[data.premium] || 'Premium');
+      const ad = data.premium === 'switch' ? 'Switching Premium' : ({exp:'EXP Premium',disc:'DISC Premium',war:'WAR Premium',bronze:'Bronze Premium',gold:'Gold Premium',platinum:'Platinum Premium'}[data.premium] || 'Premium');
       hud.info?.(data.premium === 'clan' ? `Clan Premium ${data.days} gün etkinleştirildi: tüm klan üyeleri bonus kazanır.` : data.premium === 'switch' ? 'EXP, DISC ve WAR Premium üyelikleri etkinleştirildi. Aktif modu Premium menüsünden değiştirebilirsin.' : `${ad} ${data.days} gün etkinleştirildi.`, 'beceri');
       dispatchEvent(new CustomEvent('ko-premium-yenile'));
     } finally { bekleyen.delete(slot); }
