@@ -173,7 +173,6 @@ html.ko-myko #ko-myko-alt { display: flex; align-items: flex-end; justify-conten
 }
 
 /* klavye açıkken (sohbet yazarken) ve GM "arayüzü gizle" açıkken görünmez */
-.asgard-klavye-acik #ko-myko-kume, .asgard-klavye-acik #ko-myko-alt, .asgard-klavye-acik #ko-myko-ust { visibility: hidden !important; pointer-events: none !important; }
 html.ko-tablet-ui-gizli #ko-myko-kume, html.ko-tablet-ui-gizli #ko-myko-alt, html.ko-tablet-ui-gizli #ko-myko-ust { display: none !important; }
 
 /* ══ Oyuncu çerçevesi: klasik KO (isim + LV, HP kırmızı, MP mavi, EXP yeşil, altta ulus + koordinat bandı) ═════════════ */

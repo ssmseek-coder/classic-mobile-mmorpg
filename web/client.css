@@ -6107,12 +6107,6 @@ body.alan-surukle { user-select: none; -webkit-user-select: none; }
 .asgard-klavye-acik #sohbet-giris {
   scroll-margin-bottom: calc(var(--asgard-keyboard-inset) + 12px);
 }
-.asgard-klavye-acik #ko-mobile-skills,
-.asgard-klavye-acik #ko-joy,
-.asgard-klavye-acik #ko-atak {
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
 .asgard-klavye-acik #hud,
 .asgard-klavye-acik #kohud {
   max-height: var(--asgard-vh, 100dvh);
