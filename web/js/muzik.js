@@ -35,7 +35,7 @@ export function muzikCal(ad) {
   simdiki = ad;
   const yeni = new Audio(BASE + ad + '.ogg'); yeni.loop = true; yeni.preload = 'auto';
   // launcher önbelleğinde varsa oradan (ağdan yeniden indirilmez)
-  if (window.caches) caches.open('ko-dosyalar-v1').then((c) => c.match(BASE + ad + '.ogg')).then((r) => r?.blob()).then((b) => { if (b && audio === yeni) { const t = yeni.currentTime; yeni.src = URL.createObjectURL(b); yeni.currentTime = t || 0; oynat(); } }).catch(() => {});
+  if (window.caches) caches.open('ko-dosyalar-v3').then((c) => c.match(BASE + ad + '.ogg')).then((r) => r?.blob()).then((b) => { if (b && audio === yeni) { const t = yeni.currentTime; yeni.src = URL.createObjectURL(b); yeni.currentTime = t || 0; oynat(); } }).catch(() => {});
   yeni.addEventListener('error', () => {}, { once: true });   // dosya henüz yüklenmediyse sessiz geç
   const eski = audio; audio = yeni;
   if (eski) { const v0 = eski.volume, t0 = performance.now(); const kis = () => { const k = Math.min(1, (performance.now() - t0) / 800); eski.volume = v0 * (1 - k); if (k < 1) requestAnimationFrame(kis); else eski.pause(); }; kis(); }

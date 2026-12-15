@@ -5,7 +5,7 @@
 import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './config.js';
 import { launcherKur, sunucuIzle } from './launcher-ui.js';
 
-const CACHE = 'ko-dosyalar-v1';
+const CACHE = 'ko-dosyalar-v3';
 const DEPO = SUPABASE_URL + '/storage/v1/object/public/zones/';
 const AYAR_KEY = 'ko-launcher-ayar';
 let ayar = { modeller: true, muzik: true }; try { Object.assign(ayar, JSON.parse(localStorage.getItem(AYAR_KEY) || '{}')); } catch {}

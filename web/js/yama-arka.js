@@ -2,7 +2,7 @@
 // Ana sayfadaki "Oyuna giriş" doğrudan oyun.html'e gelir; dosyalar burada giriş ekranının altında küçük bir çubukla güncellenir.
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
-const CACHE = 'ko-dosyalar-v1';
+const CACHE = 'ko-dosyalar-v3';
 const DEPO = SUPABASE_URL + '/storage/v1/object/public/zones/';
 const SURUM_KEY = 'ko-yama-surum';
 const AYAR_KEY = 'ko-launcher-ayar';

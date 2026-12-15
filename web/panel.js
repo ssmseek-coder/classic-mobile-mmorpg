@@ -2,6 +2,8 @@
 import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.js';
 
 const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));   // 1299 dünyası: ko98 şeması
+// ana sayfa açılınca oyun dosyaları arka planda kontrol edilir / güncellenir (alt ortada küçük bir çubuk; güncel ise hiç görünmez)
+setTimeout(() => import('./js/yama-arka.js').then((m) => m.yamaBaslat(sb)).catch(() => {}), 1200);
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
