@@ -1822,9 +1822,6 @@ async function premiumPencereAc() {
   if (!durum) { await koMesaj('Premium', '<p>Premium bilgisi şu anda alınamadı. Biraz sonra tekrar dene.</p>'); return; }
   const esc = (v) => String(v ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
   const modlar = [
-    ['exp','EXP Premium','1–50: +%400 · 51–60: +%300 · 61–70: +%200 · 71–80: +%120','+%100 Noah · +12 NP · tamir −%50 · ölümde en fazla %1 EXP kaybı'],
-    ['disc','DISC Premium','+%30 EXP · +%100 Noah · +%15 göreli drop','+12 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
-    ['war','WAR Premium','+%100 EXP · +%30 Noah','+15 NP · NPC satış +%50 · tamir −%50 · ölümde en fazla %2,5 EXP kaybı'],
     ['bronze','Bronze Premium','+%20 EXP','+2 NP · tamir −%50'],
     ['gold','Gold Premium','+%30 EXP · +%50 Noah','+5 NP · tamir −%50 · mühürleme'],
     ['platinum','Platinum Premium','1–50: +%400 EXP · 51+: +%100 EXP · +%100 Noah','+5 NP · tamir −%50 · mühürleme'],
@@ -1836,7 +1833,7 @@ async function premiumPencereAc() {
     const tarih = aktif ? new Date(bitis).toLocaleString('tr-TR') : 'Aktif değil';
     return `<section class=\"ay-not\" style=\"margin:8px 0;padding:10px;border:1px solid #5555;border-radius:8px\"><b>${ad}${secili ? ' · AKTİF' : ''}</b><div>${bonus}</div><small>${ek}</small><div><small>Bitiş: ${tarih}</small></div><button class=\"ay-dugme\" data-premium-mode=\"${key}\" ${!aktif || secili ? 'disabled' : ''}>${secili ? 'Aktif mod' : aktif ? 'Bu moda geç' : 'Üyelik yok'}</button></section>`;
   }).join('');
-  const w = await koMesaj('Hesap Premium üyelikleri', `<p><b>${esc(c.name)}</b> · Hesap bazlı üyelikler</p><p>Switching Premium, EXP, DISC ve WAR sürelerini birlikte tanımlar. Aktif bonusları aşağıdan değiştirebilirsin.</p>${kartlar}`);
+  const w = await koMesaj('Hesap Premium üyelikleri', `<p><b>${esc(c.name)}</b> · Hesap bazlı üyelikler</p><p>Power Up Store'dan aldığın Bronze, Gold ve Platinum Premium sürelerin. Aktif olanı aşağıdan değiştirebilirsin.</p>${kartlar}`);
   w?.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-premium-mode]'); if (!b || b.disabled) return;
     b.disabled = true;

@@ -65,11 +65,11 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   function premiumUi(root) {
     if (premiumUiKuruldu || root.querySelector('.ko-premium-switcher')) { premiumUiKuruldu = true; return; }
     const wrap = document.createElement('div'); wrap.className = 'ko-premium-switcher';
-    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'ko-premium-toggle'; toggle.textContent = 'PRE'; toggle.title = 'EXP / DISC / WAR Premium modu';
+    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'ko-premium-toggle'; toggle.textContent = 'PRE'; toggle.title = 'Bronze / Gold / Platinum Premium modu';
     const pop = document.createElement('div'); pop.className = 'ko-premium-pop';
     const status = document.createElement('div'); status.className = 'ko-premium-status'; status.textContent = 'Premium durumu yükleniyor…';
     const options = new Map();
-    for (const type of ['exp', 'disc', 'war', 'bronze', 'gold', 'platinum']) {
+    for (const type of ['bronze', 'gold', 'platinum']) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'ko-premium-option'; button.dataset.type = type; button.disabled = true;
       button.addEventListener('click', async (e) => {
         e.preventDefault(); e.stopPropagation();
