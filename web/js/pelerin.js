@@ -116,7 +116,7 @@ export async function pelerinUygula(sb, api, race, pel) {
   const tut = new THREE.Group(), salla = new THREE.Group(); salla.add(mesh); tut.add(salla); tut.name = 'pelerin';
   api.setPlug('pelerin', tut, md.joint, md.m);
   // koşarken / yürürken pelerin geriye savrulur ve dalgalanır
-  let aci = 0, t = Math.random() * 10;
+  let aci = 0, t = Math.random() * 10; const vk = new THREE.Vector3(); let vSon = null, hizS = 0, kosS = 0;
   // (10.12) kumaş dalgası: ağ köşeleri tepeden (Y=0) uzaklaştıkça artan genlikle Z'de (sırt-geri) ve X'te (yan) salınır; koşarken büyür, dururken hafif rüzgâr
   const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
   let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
@@ -132,7 +132,11 @@ export async function pelerinUygula(sb, api, race, pel) {
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
-    const c = api.clip || '', kos = /run/.test(c) ? 1 : /walk/.test(c) ? 0.55 : 0;
+    // hareket: animasyon adına değil, gerçek yer değiştirme hızına göre (Karus modellerinde durağan klip adı 'run/walk' gibi okunup pelerin açık kalıyordu)
+    salla.getWorldPosition(vk); if (vSon) { const hz = Math.min(12, Math.hypot(vk.x - vSon.x, vk.z - vSon.z) / Math.max(dt, 1e-3)); hizS += (hz - hizS) * Math.min(1, dt * 8); }
+    (vSon ||= new THREE.Vector3()).copy(vk);
+    const kosH = hizS > 3.6 ? 1 : hizS > 0.6 ? 0.55 : 0; kosS += (kosH - kosS) * Math.min(1, dt * 5);
+    const kos = kosS < 0.04 ? 0 : kosS;
     aci += ((kos ? PEL.donusKos * kos : PEL.donusDur) - aci) * Math.min(1, dt * 3);
     salla.rotation.x = aci + Math.sin(t * (kos ? 7 : 1.3)) * (kos ? 0.06 : 0.012);   // sert levha: tek eksende sallanır
     salla.rotation.z = Math.sin(t * (kos ? 5.3 : 0.9) + 1.1) * (kos ? 0.07 : 0.008);   // yana hafif savrulma
