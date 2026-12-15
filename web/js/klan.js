@@ -138,6 +138,7 @@ export function initKlan({ sb, character, hud, state, addLine, nameTag }) {
   // ---- pencere
   const ROW = 5;
   function bagla() {
+    if (L.get('List_clan_ChrID')) return baglaUS();   // UI_US klan sayfası
     // (7.11) KO yazıları İngilizce kalır (orijinal re_clan_window)
     for (let i = 0; i < ROW; i++) for (const g of L.all('grp_member_list_' + i)) g.querySelectorAll('[data-id="edit_title"] .kui-tx').forEach((e) => (e.textContent = ''));
     // orijinal KO yerleşiminde başlık yazıları boş (UIText'ten gelir): sütun başlıkları, duyuru başlığı, rütbe etiketi
@@ -398,10 +399,86 @@ export function initKlan({ sb, character, hud, state, addLine, nameTag }) {
     requestAnimationFrame(() => requestAnimationFrame(() => PP.querySelector('input')?.focus()));   // koWindow ortalarken bir kare gizli
   }
 
+  // ---- UI_US klan sayfası (us_*_page_clan_us): Rank / Name / Level / Job sütunları, Join (davet) · Appoint · Remove · Whisper · Party · Refresh.
+  // Duyuru, not, bağış, ittifak, devir düğmeleri bu sayfada yok.
+  const ROWU = 7;
+  function baglaUS() {
+    const sutun = { rank: 'List_clan_Grade', ad: 'List_clan_ChrID', sv: 'List_clan_Level', job: 'List_clan_Job' };
+    for (const id of Object.values(sutun)) {
+      const c = L.get(id); if (!c) continue; c.style.pointerEvents = 'auto'; c.style.overflow = 'hidden';
+      for (let i = 0; i < ROWU; i++) {
+        const r = document.createElement('div'); r.className = 'klan-us-satir'; r.dataset.i = i; r.style.cssText = `position:absolute;left:0;top:${i * 19.5}px;width:100%;height:19px;`;
+        r.addEventListener('click', () => { const u = uyeler()[sayfa + i]; if (!u) return; secili = u.id; ciz(); });
+        r.addEventListener('dblclick', () => { const u = uyeler()[sayfa + i]; if (u && u.id !== me) state.pm?.ac?.(String(u.id), u.ad); });
+        c.append(r);
+      }
+    }
+    const kaydir = (d) => { const n = uyeler().length; sayfa = Math.max(0, Math.min(Math.max(0, n - ROWU), sayfa + d * ROWU)); ciz(); };
+    L.click('btn_clan_up', () => kaydir(-1)); L.click('btn_clan_down', () => kaydir(1));
+    L.el.addEventListener('wheel', (e) => { if (uyeler().length <= ROWU) return; e.preventDefault(); const n = uyeler().length; sayfa = Math.max(0, Math.min(n - ROWU, sayfa + (e.deltaY > 0 ? 1 : -1))); ciz(); }, { passive: false });
+    L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const benimRutbe = () => Number(B?.ben?.rutbe || 0);
+    const seciliUye = () => uyeler().find((u) => u.id === secili) || null;
+    const gerekSecim = () => { const u = seciliUye(); if (!u) hud.notice?.('Select a member from the list first.', 'hata'); return u; };
+    L.click('btn_clan_refresh', () => yukle());
+    L.click('btn_Clan_party', () => { const u = gerekSecim(); if (u && u.id !== me) hud.mesaj?.('Party', 'The party system is not available yet.'); });
+    L.click('btn_clan_whisper', () => { const u = gerekSecim(); if (u && u.id !== me) state.pm?.ac?.(String(u.id), u.ad); });
+    L.click('btn_clan_admit', () => {
+      if (!B?.klan) return hud.notice?.('Not a clan member.', 'hata');
+      if (![1, 2].includes(benimRutbe())) return hud.notice?.('Only the clan leader and assistant leaders can invite members.', 'hata');
+      const so = state.seciliOyuncu;
+      if (so?.id) {
+        if (Number(so.meta?.nation) && Number(so.meta.nation) !== Number(character.nation)) return hud.notice?.('You can only invite players of your own nation.', 'hata');
+        if (so.meta?.klan) return hud.notice?.(`${so.meta.name} is already in a clan.`, 'hata');
+        return davetEt(so.id);
+      }
+      hud.girdi?.('Clan Invitation', 'Enter the name of the player you want to invite.', { max: 20 }, async (ad) => {
+        if (!ad) return;
+        const { data: h } = await sb.from('characters').select('id,name').ilike('name', ad).limit(1).maybeSingle();
+        if (!h) return hud.notice?.('Player not found.', 'hata');
+        davetEt(h.id);
+      });
+    });
+    L.click('Btn_clan_Remove', () => {
+      const u = gerekSecim(); if (!u) return;
+      if (![1, 2].includes(benimRutbe())) return hud.notice?.('Only the clan leader and assistant leaders can expel members.', 'hata');
+      if (u.id === me) return hud.notice?.('You cannot expel yourself. Talk to the [Knight Clerk] to leave the clan.', 'hata');
+      hud.soru?.('Expel', `Do you want to expel ${u.ad} from the clan?`, async () => {
+        const d = await rpc('klan_at', { p_hedef: u.id }); if (!d) return;
+        hud.info?.(`${d.ad} has been expelled from the clan.`, 'beceri'); secili = null; yay('degisti', { olay: 'atildi', ad: d.ad }); yukle();
+      });
+    });
+    L.click('Btn_clan_Appoint', () => {
+      const u = gerekSecim(); if (!u) return;
+      if (benimRutbe() !== 1) return hud.notice?.('Only the clan leader can appoint assistant leaders.', 'hata');
+      if (u.id === me) return;
+      const yeni = Number(u.rutbe) === 2 ? 4 : 2;
+      hud.soru?.('Appoint', yeni === 2 ? `Appoint ${u.ad} as Assistant Leader?` : `Remove ${u.ad} from Assistant Leader?`, async () => {
+        const d = await rpc('klan_yetki', { p_hedef: u.id, p_rutbe: yeni }); if (!d) return;
+        hud.info?.(`${d.ad}: ${{ 1: 'Leader', 2: 'Assistant Leader', 4: 'Member' }[d.rutbe] || RUTBE[d.rutbe]}.`, 'beceri'); yay('degisti'); yukle();
+      });
+    });
+  }
+  function cizUS(k) {
+    const U = uyeler(); sayfa = Math.max(0, Math.min(sayfa, Math.max(0, U.length - ROWU)));
+    L.text('Text_ClansName', k ? k.ad : ''); L.text('Text_clan_Duty', k ? (RUTBE[B.ben?.rutbe] || '') : '');
+    L.text('Text_clan_MemberCount', k ? `${U.length}/50` : '0'); L.text('Text_clan_Page', String(Math.floor(sayfa / ROWU) + 1));
+    const d = k ? Math.max(1, Math.min(5, Number(seviyeOf(k).derece) || 5)) : 0;
+    for (let i = 0; i < 5; i++) L.show('image_grade0' + i, !!k && i === d - 1);
+    const sutun = [['List_clan_Grade', (u) => RUTBE[u.rutbe] || ''], ['List_clan_ChrID', (u) => u.ad], ['List_clan_Level', (u) => String(u.sv)], ['List_clan_Job', (u) => sinifAdi(u.sinif, u.ulus ?? u.nation ?? k?.ulus ?? character.nation)]];
+    for (const [id, f] of sutun) {
+      const rows = L.get(id)?.querySelectorAll('.klan-us-satir') || [];
+      rows.forEach((r, i) => { const u = U[sayfa + i]; r.textContent = u ? f(u) : ''; r.classList.toggle('secili', !!u && u.id === secili); r.classList.toggle('cevrimici', !!u?.cevrimici); r.classList.toggle('ben', !!u && u.id === me); });
+    }
+    const r = Number(B?.ben?.rutbe || 0);
+    const pasif = { btn_clan_admit: ![1, 2].includes(r), Btn_clan_Remove: ![1, 2].includes(r), Btn_clan_Appoint: r !== 1, btn_clan_whisper: !k, btn_Clan_party: !k };
+    for (const [id, p] of Object.entries(pasif)) L.all(id).forEach((e) => e.classList.toggle('kui-pasif', p));
+  }
   function ciz() {
     { const y = hud.klanL?.(); if (y !== L) { L = y; if (L) bagla(); } }
     if (!L) return;
     const k = B?.klan;
+    if (L.get('List_clan_ChrID')) return cizUS(k);
     // KO: klansız oyuncu — klan alanı bulanık, önünde bilgi yazısı (sekmeler ve kapat düğmesi açık kalır)
     let ort = L.el.querySelector('.klan-yok');
     if (!ort) {

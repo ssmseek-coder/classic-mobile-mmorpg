@@ -506,7 +506,18 @@ function applyKO() {
       for (const [b, k] of Object.entries(STAT)) { ps.get(b)?.classList.add('kui-pasif'); ps.click(b, () => { if ((charStats?.points || 0) > 0) hud.onAddStat?.(k); }); }
     }
     // klan penceresi (KO re_clan_window: Karakter Bilgisi → Klan sekmesi); içerik klan.js
-    if (hasLayout('re_clan_window')) {
+    const k98k = sohbet1298Mi() && hasLayout('k99_frame_' + u98) && hasLayout('us_' + u98 + '_page_clan_us');   // UI_US tek paket: Karakter penceresiyle aynı çerçeve
+    if (k98k) {
+      const kw = add('klan', 'k99_frame_' + u98, 'ko-klan ko-pencere ko-k98'); kw.el.hidden = true;
+      for (const id of ['btn_knights', 'btn_force']) kw.show(id, false);
+      kw.get('btn_clan')?.classList.add('secili');
+      kw.all('btn_state').forEach((e) => (e.title = 'Karakter (U)')); kw.all('btn_clan').forEach((e) => (e.title = 'Klan (G)')); kw.all('btn_friends').forEach((e) => (e.title = 'Arkadaşlar'));
+      const pc = buildLayout('us_' + u98 + '_page_clan_us'); pc.el.classList.add('ko-ic', 'ko-klan-sayfa'); pc.el.style.left = '0px'; pc.el.style.top = '0px';
+      kw.el.append(pc.el); kw.sayfa = pc;
+      kw.click('btn_close', () => (kw.el.hidden = true)); draggable(kw, 48);
+      kw.click('btn_state', () => sekmeGec(kw, 'karakter'));
+      kw.click('btn_friends', () => sekmeGec(kw, 'arkadas'));
+    } else if (hasLayout('re_clan_window')) {
       const kw = add('klan', 're_clan_window', 'ko-klan ko-pencere'); kw.el.hidden = true;
       for (const id of ['btn_force', 'group_purge', 'group_notice', 'group_memo']) kw.show(id, false);
       kw.all('btn_friends').forEach((e) => (e.title = 'Arkadaşlar')); kw.click('btn_friends', () => sekmeGec(kw, 'arkadas'));
@@ -1664,7 +1675,7 @@ export const hud = {
     return { el, yaz, kapat() { el.remove(); pd?.remove(); } };
   },
   /** klan penceresi yerleşimi (klan.js doldurur) */
-  klanL() { return KO?.klan || null; },
+  klanL() { return KO?.klan?.sayfa || KO?.klan || null; },
   /** başarım penceresi yerleşimi (basarim.js doldurur) */
   basarimL() { return KO?.basarim || null; },
   unvanL() { return KO?.unvan || null; },

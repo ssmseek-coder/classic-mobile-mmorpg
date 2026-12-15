@@ -6469,3 +6469,9 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ark-us-ad { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .ark-us-sv { color: #d8c890; }
 .ko-ark-sayfa [data-id="string_page"], .ko-ark-sayfa [data-id="text_friend"] { color: #e8e2d0; font: 12px Tahoma, Verdana, Arial, sans-serif; }
+
+/* UI_US klan sayfası (us_*_page_clan_us) */
+.ko-klan .klan-us-satir { color: #e8e0c8; font: 11px/19px Tahoma, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; cursor: pointer; text-shadow: 0 1px 0 #000; box-sizing: border-box; }
+.ko-klan .klan-us-satir:not(.cevrimici) { opacity: .55; }
+.ko-klan .klan-us-satir.ben { color: #ffe9a0; }
+.ko-klan .klan-us-satir.secili { background: rgba(255,214,102,.28); outline: 1px solid rgba(255,214,102,.6); opacity: 1; }
