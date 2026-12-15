@@ -46,7 +46,28 @@ export function initPazar({ sb, character, state, hud }) {
   const rpc = async (fn, args = {}) => { const { data, error } = await sb.rpc(fn, { p_char: character.id, ...args }); if (error) { hud.notice?.(error.message, 'hata'); return null; } return data; };
   const kat = () => document.getElementById('kohud') || document.body;
   const pencere = (ad, cls) => { const L = buildLayout(ad, { className: 'ko-pazar ko-pencere ' + cls }); kat().append(L.el); L.el.addEventListener('pointerdown', (e) => e.stopPropagation()); draggable(L, 22); return L; };
-  const ortala = (el, w, h) => { el.style.left = Math.max(8, (innerWidth - w) / 2) + 'px'; el.style.top = Math.max(8, (innerHeight - h) / 2) + 'px'; mobilPencereSigdir(el); };
+  // pencere: üst çerçeve ile alt çubuk arasına sığar (dikey/yatay), telefonda gerekirse küçülür/büyür, ortalanır
+  const ortala = (el, w, h) => {
+    el.style.right = el.style.bottom = 'auto'; el.style.margin = '0'; el.style.transformOrigin = 'top left';
+    const uygula = () => {
+      if (!el.isConnected || el.hidden) return;
+      const kh = el.parentElement || document.body;
+      const zoom = (parseFloat(getComputedStyle(kh).zoom) || 1) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1);
+      const vw = (window.visualViewport?.width || innerWidth) / zoom, vh = (window.visualViewport?.height || innerHeight) / zoom;
+      const gw = el.offsetWidth || w, gh = el.offsetHeight || h;
+      const myko = document.documentElement.classList.contains('ko-myko'), dikey = vh > vw;
+      const cerAlt = myko ? (document.getElementById('ko-myko-cer')?.getBoundingClientRect().bottom || 0) : 0;
+      const ust = Math.max(myko ? (dikey ? 66 : 50) : 8, cerAlt + 4) / zoom, alt = (myko ? (dikey ? 40 : 38) : 8) / zoom, yan = 6 / zoom;
+      const en = document.documentElement.classList.contains('ko-dokunmatik') ? 1.3 : 1;
+      const sc = Math.max(.3, Math.min(en, (vw - 2 * yan) / gw, (vh - ust - alt) / gh));
+      el.style.transform = sc === 1 ? '' : `scale(${sc})`;
+      el.style.left = Math.max(yan, (vw - gw * sc) / 2) + 'px';
+      el.style.top = Math.max(ust, ust + (vh - ust - alt - gh * sc) / 2) + 'px';
+    };
+    uygula(); requestAnimationFrame(uygula);
+    const yenile = () => uygula(); addEventListener('resize', yenile); window.visualViewport?.addEventListener('resize', yenile);
+    new MutationObserver(() => { if (!el.isConnected) { removeEventListener('resize', yenile); window.visualViewport?.removeEventListener('resize', yenile); } }).observe(el.parentElement || document.body, { childList: true });
+  };
   // ipucu
   let tip = null;
   // (5.11) KO: pazardaki eşya ipucu en üstte "Sell Merchant"; silah / zırhta kuşanılmış karşılığı varsa Ctrl ile karşılaştırma (solda "Equipment")

@@ -5107,7 +5107,7 @@ html body #hud #sohbet-mesajlar .ko-unique span.u-esya, html body #hud.ko-orijin
 .ko-pazar.pz-secim .kui-tx { color: #f2ead2; font: 13px Tahoma, Verdana, Arial, sans-serif; text-shadow: 1px 1px 0 #000; }
 .ko-pazar.pz-secim [data-id="txt_title"] { color: #f0d860 !important; font-size: 13px !important; justify-content: center; }
 .ko-pazar.pz-secim .kui-btn .kui-tx { justify-content: center; align-items: center; font-size: 13px; }
-.ko-pazar.pz-secim > .kui-tx { color: #fff !important; font: bold 12px Tahoma, Verdana, Arial, sans-serif !important; white-space: normal !important; line-height: 13px; align-items: flex-start !important; justify-content: flex-start !important; }
+.ko-pazar.pz-secim > .kui-tx { color: #fff !important; font: bold 11px Tahoma, Verdana, Arial, sans-serif !important; white-space: normal !important; line-height: 12px; align-items: flex-start !important; justify-content: flex-start !important; }
 /* (5.11) Merchant başlığı: sarı (#ffff00), ince, başlık şeridinde ortalı */
 .ko-pazar.pz-secim > .kui-tx[data-id="txt_title"] { left: 9px !important; width: 288px !important; color: #ffff00 !important; font: normal 13px Tahoma, Verdana, Arial, sans-serif !important; justify-content: center !important; align-items: center !important; text-align: center !important; white-space: nowrap !important; }
 
