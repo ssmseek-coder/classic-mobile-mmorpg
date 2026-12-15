@@ -206,7 +206,7 @@ export function mykoUygula(state) {
       let ys = 1;
       if (zc > 0) {
         if (yatay) { if (kr && kr.width) ys = sinirla((kr.left - 8 - ch.left) / ((541 + 323) * zc + 6), .5, .8); }
-        else ys = sinirla((w - 4 - ch.left) / ((541 + 323) * zc + 6), .4, .7);
+        else ys = sinirla((w - 4 - ch.left) / ((541 + 323) * zc + 6) * .86, .32, .6);   // dikey: sohbet + bilgi kutusu daha dar, sağda yuva kümesine yer açılır
       }
       root.style.setProperty('--myko-ys', ys.toFixed(3));
       const sagKenar = ch.left + (541 * zc) * ys;
