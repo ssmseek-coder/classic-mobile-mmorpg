@@ -295,7 +295,8 @@ export function initPazar({ sb, character, state, hud }) {
       const yaw = state.yaw ?? pl?.rotation?.y ?? 0;
       const esya = [...kur.sec].map(([idx, v]) => ({ idx, slot: v.slot, count: v.count, price: v.price, kc: !!v.kc }));
       try { localStorage.setItem('ko-pazar-mesaj-' + character.id, mesaj?.value || ''); } catch {}
-      const d = await rpc('pazar_ac', { p_baslik: mesaj?.value || '', p_esyalar: esya, p_x: p?.x ?? null, p_z: p?.z ?? null });
+      const cevrimdisi = await onay('Keep the shop open while you are offline? (Premium, up to 24 hours)');   // çevrimdışı pazar: Premium, en fazla 24 saat
+      const d = await rpc('pazar_ac', { p_baslik: mesaj?.value || '', p_esyalar: esya, p_x: p?.x ?? null, p_z: p?.z ?? null, p_cevrimdisi: !!cevrimdisi });
       if (!d || !d.ok) { state.frozen = donmus; if (d) hud.notice?.(d.reason, 'hata'); return; }
       kurmaKapat(); await state.inv?.reload?.();
       hud.info?.(`Initiated vendor mode at ${saatKO2()}. `, 'esya');
@@ -715,6 +716,7 @@ export function initPazar({ sb, character, state, hud }) {
   // açılışta: önceki oturumdan açık kalan pazar kendiliğinden kapanır (oyundan çıkınca sunucu da 45 sn içinde kapatır: pazar_cevrimdisi_kapat)
   (async () => {
     const d = await rpc('pazar_oto_kapat');
+    if (d?.cevrimdisi) hud.info?.('Your offline shop is still open. Open the Merchant menu to close it and collect unsold items.', 'esya');
     if (d?.kapandi) { await state.inv?.reload?.(); hud.info?.(d.posta ? `Your previous shop has been closed; ${d.posta} item(s) were sent by mail because your inventory is full.` : 'Your previous shop has been closed; unsold items were returned to your inventory.', 'esya'); }
     await yukle();
   })().catch(() => {});
