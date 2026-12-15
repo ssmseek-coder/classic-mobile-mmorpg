@@ -58,9 +58,10 @@ export function initOrs({ sb, character, hud, state, player, camera, canvas, wor
     envanterKapat();
     if (!menu) {
       // KO (KnightOnlineEn re_upgradeselect.uif): "Magic Anvil" — Upgrade Item · Accessory Disassembling · Compound Accessory · Help
-      if (!(await ekUI('anvil').catch(() => false)) || !hasLayout('re_upgradeselect')) { hud.notice?.('Could not load the anvil interface.', 'ors-uyari'); return; }
+      const usAnvil = hasLayout('us_co_upgradeselect_us');   // UI_US tek paket: Upgrade Item · Compound Accessory · Walk away (Disassembling / Help yok)
+      if (!usAnvil && (!(await ekUI('anvil').catch(() => false)) || !hasLayout('re_upgradeselect'))) { hud.notice?.('Could not load the anvil interface.', 'ors-uyari'); return; }
       if (menu) { menu.el.hidden = false; return; }
-      const L = buildLayout('re_upgradeselect', { className: 'ko-ors-menu ko-ors-secim ko-pencere kui-dokulu' });
+      const L = buildLayout(usAnvil ? 'us_co_upgradeselect_us' : 're_upgradeselect', { className: 'ko-ors-menu ko-ors-secim ko-pencere kui-dokulu' });
       layer().append(L.el); draggable(L, 30);
       L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
       L.click('upgrade_1', () => { L.el.hidden = true; acPencere(); });

@@ -1,5 +1,5 @@
 {
-  "v": "mxopar0h",
+  "v": "mxopmxf0",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15742,8 +15742,8 @@
       "bf3d932150a2"
     ],
     "js/loot.js": [
-      21966,
-      "09fa52f36651"
+      22065,
+      "710a5edbc9fe"
     ],
     "js/maden.js": [
       7248,
@@ -15846,8 +15846,8 @@
       "5884bfa5066c"
     ],
     "js/ors.js": [
-      21260,
-      "a10025eb7216"
+      21467,
+      "cb3e45d02f98"
     ],
     "js/osiris.js": [
       15363,
@@ -16038,8 +16038,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      713129,
-      "e0fec1fd0d3f"
+      713267,
+      "bb121dc932a9"
     ]
   }
 }

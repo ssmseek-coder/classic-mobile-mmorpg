@@ -85,8 +85,9 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   function ensureWin() {
     if (win) return win;
     const layer = document.getElementById('kohud') || document.body;
-    if (!hasLayout('re_droppeditem')) return null;
-    win = buildLayout('re_droppeditem', { className: 'ko-drop ko-pencere' });
+    const AD = hasLayout('us_co_droppeditem_us') ? 'us_co_droppeditem_us' : 're_droppeditem';   // UI_US tek paket (2×3 yuva)
+    if (!hasLayout(AD)) return null;
+    win = buildLayout(AD, { className: 'ko-drop ko-pencere' });
     win.el.querySelectorAll('.kui-tx').forEach((e) => (e.textContent = ''));
     // 2 sütun × 3 satır (6 yuva): 3. sütun ve 4. satır gizlenir
     for (const e of win.el.querySelectorAll(':scope > *')) if (parseFloat(e.style.left) >= 100 || parseFloat(e.style.top) >= 150) e.remove();
