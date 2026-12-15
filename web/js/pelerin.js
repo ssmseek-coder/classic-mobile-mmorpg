@@ -113,10 +113,10 @@ export async function pelerinUygula(sb, api, race, pel) {
   const tex = new THREE.CanvasTexture(tuval); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, alphaTest: 0.5 }));   // yırtık pelerin kenarları (doku alfası)
   mesh.frustumCulled = false;
-  const tut = new THREE.Group(), salla = new THREE.Group(); salla.add(mesh); tut.add(salla); tut.name = 'pelerin';
+  const tut = new THREE.Group(), duz = new THREE.Group(), salla = new THREE.Group(); salla.add(mesh); duz.add(salla); tut.add(duz); tut.name = 'pelerin';   // tut: sırt eklemi · duz: gövde eğimini dengeler · salla: hareket savrulması
   api.setPlug('pelerin', tut, md.joint, md.m);
   // koşarken / yürürken pelerin geriye savrulur ve dalgalanır
-  let aci = 0, t = Math.random() * 10; const vk = new THREE.Vector3(); let vSon = null, hizS = 0, kosS = 0;
+  let aci = 0, t = Math.random() * 10; const vk = new THREE.Vector3(), dAsagi = new THREE.Vector3(), dHedef = new THREE.Vector3(), dEks = new THREE.Vector3(), dDik = new THREE.Vector3(0, -1, 0), dQ = new THREE.Quaternion(), dQ2 = new THREE.Quaternion(), dTers = new THREE.Matrix4(); let vSon = null, hizS = 0, kosS = 0;
   // (10.12) kumaş dalgası: ağ köşeleri tepeden (Y=0) uzaklaştıkça artan genlikle Z'de (sırt-geri) ve X'te (yan) salınır; koşarken büyür, dururken hafif rüzgâr
   const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
   let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
@@ -132,6 +132,14 @@ export async function pelerinUygula(sb, api, race, pel) {
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
+    // (16.12) gövde eğimi dengesi: Karus modelleri öne kambur duruyor, pelerin sırt eklemine bağlı olduğu için durağanken bile geriye açık duruyordu.
+    //   pelerinin "aşağı" ekseni dünyada dikeye çevrilir (%88): ayakta pelerin düz sarkar; savrulma (salla) bunun üzerine eklenir.
+    { tut.updateWorldMatrix(true, false); const Mw = tut.matrixWorld, e = Mw.elements;
+      dAsagi.set(-e[4], -e[5], -e[6]); if (dAsagi.lengthSq() > 1e-8) { dAsagi.normalize();
+        dHedef.copy(dAsagi).multiplyScalar(0.12).addScaledVector(dDik, 0.88).normalize();
+        dQ.setFromUnitVectors(dAsagi, dHedef); const w = Math.min(1, Math.max(-1, dQ.w)), aci2 = 2 * Math.acos(w), sn = Math.sqrt(Math.max(0, 1 - w * w));
+        if (aci2 > 1e-4 && sn > 1e-5) { dEks.set(dQ.x / sn, dQ.y / sn, dQ.z / sn).transformDirection(dTers.copy(Mw).invert()); dQ2.setFromAxisAngle(dEks, Mw.determinant() < 0 ? -aci2 : aci2); } else dQ2.identity();
+        duz.quaternion.slerp(dQ2, Math.min(1, dt * 12)); } }
     // hareket: animasyon adına değil, gerçek yer değiştirme hızına göre (Karus modellerinde durağan klip adı 'run/walk' gibi okunup pelerin açık kalıyordu)
     salla.getWorldPosition(vk); if (vSon) { const hz = Math.min(12, Math.hypot(vk.x - vSon.x, vk.z - vSon.z) / Math.max(dt, 1e-3)); hizS += (hz - hizS) * Math.min(1, dt * 8); }
     (vSon ||= new THREE.Vector3()).copy(vk);
