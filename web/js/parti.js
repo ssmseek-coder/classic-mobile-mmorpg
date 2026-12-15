@@ -123,8 +123,46 @@ export function initParti({ sb, character, hud, state, say }) {
 
   // ---------- parti penceresi (re_party: yalnız parti bölümü)
   let W = null, secili = null, menuAcik = false, kurSoz = null;
+  let US = false;   // UI_US parti penceresi (us_co_party_us): 8 üye satırı; Voice / War Board / lider menüsü düğmeleri yok
+  const usAd = (i) => W.get('static_name_' + i)?.querySelector('.kui-tx');
+  function pencereKurUS(K) {
+    US = true;
+    W = K.buildLayout('us_co_party_us', { className: 'ko-parti ko-parti-us ko-pencere kui-dokulu' });
+    W.el.hidden = true; (document.getElementById('kohud') || document.body).append(W.el);
+    W.el.style.pointerEvents = 'none';
+    for (const e of W.el.querySelectorAll('[data-id^="progress_"]')) if (/_(lasting|slow|drop|curse)$/.test(e.dataset.id)) e.hidden = true;   // durum çubukları (zehir, yavaşlama…) kullanılmıyor
+    for (const e of W.el.querySelectorAll('[data-id^="Area_"], [data-id^="static_name_"]')) e.style.pointerEvents = 'auto';
+    W.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    W.el.addEventListener('contextmenu', (e) => e.preventDefault());
+    for (let i = 0; i < 8; i++) {
+      const A = W.get('Area_' + i); if (!A) continue;
+      A.addEventListener('click', () => { const u = P?.uyeler?.[i]; if (!u) return; secili = u; ciz(); hedefSec(u); });
+      A.addEventListener('contextmenu', () => {   // kendi satırı: partiden ayrıl; liderde diğer satır: partiden at
+        const u = P?.uyeler?.[i]; if (!u) return;
+        if (Number(u.id) === me) return hud.soru?.('Party', 'Do you want to leave the party?', () => ayril(), null, ['Confirm', 'Cancel']);
+        if (Number(P.lider) !== me) return;
+        hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
+      });
+    }
+    addEventListener('resize', () => konum());
+    return W;
+  }
+  function ciz_us() {
+    const U = P.uyeler || [];
+    for (let i = 0; i < 8; i++) {
+      const u = U[i]; W.show('static_name_' + i, !!u); W.show('Area_' + i, !!u); W.show('progress_hp_' + i, !!u); W.show('progress_mp_' + i, !!u);
+      if (!u) continue;
+      const ad = usAd(i); if (ad) { ad.textContent = u.ad; ad.classList.toggle('pt-lider', Number(u.id) === Number(P.lider)); ad.classList.toggle('pt-olu', !!u.olu || u.cevrim === false); }
+      W.progress('progress_hp_' + i, u.max_hp ? u.hp / u.max_hp : 0);
+      W.progress('progress_mp_' + i, u.max_mp ? u.mp / u.max_mp : 0);
+      const B = W.get('static_name_' + i); B?.classList.toggle('pt-secili', !!secili && Number(secili.id) === Number(u.id));
+      const A = W.get('Area_' + i); if (A) A.title = (SINIF[Number(u.sinif) % 100] || '');
+    }
+  }
   async function pencereKur() {
     const K = await import('./kui.js');
+    await K.ekUI('us1299', () => false).catch(() => false);
+    if (K.hasLayout('us_co_party_us')) return pencereKurUS(K);
     if (!(await K.ekUI('parti').catch(() => false)) || !K.hasLayout('re_party')) return null;
     W = K.buildLayout('re_party', { className: 'ko-parti ko-pencere kui-dokulu' });
     W.el.hidden = true; (document.getElementById('kohud') || document.body).append(W.el);
@@ -257,6 +295,11 @@ export function initParti({ sb, character, hud, state, say }) {
   }
   function konum() {
     if (!W || W.el.hidden) return;
+    if (US) {   // sağ kenarda dikeyde ortalı (sayfa yakınlaştırmasından bağımsız: sıfır konumda ölçülür)
+      W.el.style.left = '0px'; W.el.style.top = '0px';
+      const r = W.el.getBoundingClientRect(), S0 = (r.width / (W.el.offsetWidth || r.width)) || 1;
+      W.el.style.left = Math.round((innerWidth - r.width - 4) / S0) + 'px'; W.el.style.top = Math.round(Math.max(4, (innerHeight - r.height) / 2) / S0) + 'px'; return;
+    }
     if (yer) { W.el.style.left = yer.x + 'px'; W.el.style.top = yer.y + 'px'; return; }
     const R0 = W.el.getBoundingClientRect(), S = (R0.width / (W.el.offsetWidth || R0.width)) || 1;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -282,7 +325,8 @@ export function initParti({ sb, character, hud, state, say }) {
     isimRenk();
     if (!P) { if (W) W.el.hidden = true; meterCiz(); return; }
     if (!W) { await (kurSoz ||= pencereKur()); if (!W || !P) { if (W) W.el.hidden = true; return; } }
-    W.el.hidden = false; mobilPencereSigdir(W.el);
+    W.el.hidden = false; if (!US) mobilPencereSigdir(W.el);   // UI_US penceresi küçük: sağ kenara kendi konumlandırır
+    if (US) { ciz_us(); konum(); meterCiz(); return; }
     const U = P.uyeler || [];
     for (let i = 0; i < 8; i++) {
       const u = U[i], id = 'Base_Party' + i; W.show(id, !!u); if (!u) continue;

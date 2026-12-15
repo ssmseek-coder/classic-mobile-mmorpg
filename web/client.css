@@ -6432,3 +6432,13 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .k1299.kui-root > .kui-img:nth-child(-n+4) { visibility: hidden; }
 .ko-secim-k1299 [data-id="str_bilgi"] { white-space: pre-line; font: bold 13px Arial, sans-serif !important; line-height: 1.35 !important; text-shadow: 1px 1px 0 #000; }
 .ko-secim-k1299 .kui-btn > .kui-tx { z-index: 2; pointer-events: none; }
+
+/* UI_US parti penceresi (us_co_party_us) */
+.ko-parti-us [data-id^="progress_mp_"] { background: #0c0c0c; }
+.ko-parti-us [data-id^="progress_mp_"] > .st1 { background: linear-gradient(#5aa8ff, #1450e0 55%, #0a2a90) !important; }
+.ko-parti-us [data-id^="progress_hp_"] > .st1 { background: linear-gradient(#ff3a3a, #c00 55%, #800) !important; }
+.ko-parti-us [data-id^="static_name_"] .kui-tx { color: #fff !important; font: 12px Tahoma, Verdana, Arial, sans-serif !important; justify-content: flex-start; white-space: nowrap; overflow: hidden; }
+.ko-parti-us [data-id^="static_name_"] .kui-tx.pt-lider { color: #f0e060 !important; }
+.ko-parti-us [data-id^="static_name_"] .kui-tx.pt-olu { color: #9a9a9a !important; }
+.ko-parti-us .pt-secili { outline: 2px solid #c8ff3a; outline-offset: -2px; }
+.ko-parti-us [data-id^="Area_"] { cursor: pointer; }
