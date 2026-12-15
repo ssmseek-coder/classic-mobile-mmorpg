@@ -7,6 +7,13 @@ import { loadMeta, fromDb, iconHtml, tooltipHtml } from './esya.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
 const SAYFA = 20;
+// Premium madalya simgeleri (ikon dosyası gerekmez): bronz / altın / platin madalya + yıldız + kurdele
+const PREM_RENK = { bronze: ['#f0b27a', '#b8692a', '#6b3a14'], gold: ['#fff2a8', '#e7b73a', '#8a6410'], platinum: ['#ffffff', '#b8c7d9', '#6b7f95'] };
+const premiumIkon = (tip, px) => { const [a, b, c] = PREM_RENK[tip] || PREM_RENK.gold, k = 'pm' + tip;
+  return `<svg width="${px}" height="${px}" viewBox="0 0 48 48" style="display:block"><defs><radialGradient id="${k}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient></defs>
+  <path d="M14 30 L9 46 L17 42 L21 47 L24 32Z" fill="${c}"/><path d="M34 30 L39 46 L31 42 L27 47 L24 32Z" fill="${b}"/>
+  <circle cx="24" cy="20" r="17" fill="url(#${k})" stroke="#2b1a08" stroke-width="1.5"/><circle cx="24" cy="20" r="12.5" fill="none" stroke="${a}" stroke-opacity=".75" stroke-width="1.2"/>
+  <path d="M24 9.5 l3.2 6.6 7.2 1 -5.2 5.1 1.2 7.2 -6.4 -3.4 -6.4 3.4 1.2 -7.2 -5.2 -5.1 7.2 -1Z" fill="${a}" stroke="${c}" stroke-width=".9"/></svg>`; };
 // Bronze / Gold / Platinum Premium: KC ile 30 gün (sunucu premium_satin_al); ikon olarak Ultra Premium Service itemi
 const PREMIUM_URUN = [
   { id: -1, k: 3, num: 800038000, ad: 'Bronze Premium', fiyat: 1000, adet: 1, premium: 'bronze', aciklama: '30 gün: EXP +%20, her öldürmede +2 NP, tamir −%50. Süre üst üste eklenir (en fazla 90 gün).' },
@@ -148,7 +155,7 @@ function ciz() {
   const top = Math.max(1, Math.ceil(liste.length / SAYFA)); sayfa = Math.min(sayfa, top - 1);
   const parca = liste.slice(sayfa * SAYFA, sayfa * SAYFA + SAYFA);
   win.querySelector('.pus-izgara').innerHTML = parca.map((x) => { const it = IT.get(Number(x.num)); return `<div class="pus-kutu">
-      <div class="pus-ikon" data-num="${x.num}">${it ? iconHtml(it, 46) : ''}</div>
+      <div class="pus-ikon" data-num="${x.premium ? '' : x.num}">${x.premium ? premiumIkon(x.premium, 46) : it ? iconHtml(it, 46) : ''}</div>
       <div class="pus-bilgi"><div class="pus-ad" title="${esc(x.ad)}">${esc(x.ad)}</div><div class="pus-fiyat">${fmt(x.fiyat)} <i>KC</i></div><div class="pus-adet">Quantity: ${fmt(x.adet)}</div></div>
       <div class="pus-kutu-alt"><button class="pus-satin" data-al="${x.id}">Purchase</button>${x.premium ? '' : `<button class="pus-sepete" data-sp="${x.id}" title="Sepete Ekle"><span class="pus-sepet-ikon"></span>Sepete</button>`}</div>${gmMi() ? `<div class="pus-gm-k"><button data-gd="${x.id}" title="Düzenle">✎</button><button data-gk="${x.id}" title="Kaldır">✕</button></div>` : ''}</div>`; }).join('') || `<div class="pus-bos">${arama ? 'Aradığınız eşya bulunamadı.' : 'Bu başlıkta eşya yok.'}</div>`;
   win.querySelector('.pus-no').textContent = `${sayfa + 1} / ${top}`;
@@ -228,14 +235,14 @@ function al(id) {
   o.innerHTML = `<div class="pus-onay-kutu">
       <div class="pus-onay-baslik"><span>Satın Alma</span></div>
       <div class="pus-onay-sol">
-        <div class="pus-ikon pus-onay-ikon" data-num="${x.num}">${it ? iconHtml(it, 42) : ''}</div>
+        <div class="pus-ikon pus-onay-ikon" data-num="${x.premium ? '' : x.num}">${x.premium ? premiumIkon(x.premium, 42) : it ? iconHtml(it, 42) : ''}</div>
         <div class="pus-onay-ad">${esc(x.ad)}</div>
         <div class="pus-onay-satir"><span>Fiyat:</span><b class="pus-onay-fiyat">${fmt(x.fiyat)}</b> <i>Knight Cash</i></div>
         <div class="pus-onay-satir"><span>Miktar:</span><input class="pus-onay-miktar" type="number" min="1" max="99" value="1">${x.adet > 1 ? `<i>× ${fmt(x.adet)} adet</i>` : ''}</div>
         <div class="pus-onay-satir"><span>Toplam:</span><b class="pus-onay-toplam">${fmt(x.fiyat)}</b> <i>Knight Cash</i></div>
         <div class="pus-onay-dugmeler"><button class="pus-btn pus-btn-altin" data-o="al">Satın Al</button>${x.premium ? '' : '<button class="pus-btn" data-o="sepet">Sepete Ekle</button>'}<button class="pus-btn" data-o="iptal">İptal</button></div>
       </div>
-      <div class="pus-onay-sag ko-ipucu">${it ? tooltipHtml(x.aciklama ? { ...it, Aciklama: x.aciklama } : it, { satisGizle: true }) : `<b>${esc(x.ad)}</b><br>${esc(x.aciklama || '')}`}</div>
+      <div class="pus-onay-sag ko-ipucu">${x.premium ? `<b>${esc(x.ad)}</b><br>${esc(x.aciklama || '')}` : it ? tooltipHtml(x.aciklama ? { ...it, Aciklama: x.aciklama } : it, { satisGizle: true }) : `<b>${esc(x.ad)}</b><br>${esc(x.aciklama || '')}`}</div>
     </div>`;
   ic().append(o);
   const mk = o.querySelector('.pus-onay-miktar');
