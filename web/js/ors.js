@@ -97,7 +97,9 @@ export function initOrs({ sb, character, hud, state, player, camera, canvas, wor
   const ipucuKapat = () => tip?.remove();
 
   function kur() {
-    const L = buildLayout('re_itemupgrade', { className: 'ko-ors ko-pencere kui-dokulu' });
+    const US = hasLayout('us_co_itemupgrade_us');   // UI_US tek paket (Önizleme düğmesi yok; ilerleme karesi img_f_load_*)
+    const L = buildLayout(US ? 'us_co_itemupgrade_us' : 're_itemupgrade', { className: 'ko-ors ko-pencere kui-dokulu' + (US ? ' ko-ors-us' : '') });
+    if (US) { L.el.querySelectorAll('[data-id^="img_f_load_"], [data-id^="img_s_load_"], [data-id^="img_cover_"]').forEach((e) => (e.hidden = true)); }
     layer().append(L.el);   // KO: eşya güçlendirme penceresi envanter gibi sabit (solda), sürüklenmez
     L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     L.el.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -239,7 +241,7 @@ export function initOrs({ sb, character, hud, state, player, camera, canvas, wor
   // KO ilerleme animasyonu: çizgi yükseltme yuvasından malzemelere, oradan sonuç yuvasına ilerler (31 kare)
   function animasyon() {
     return new Promise((res) => {
-      const L = pen, kareler = []; for (let i = 0; i < 31; i++) { const k = L.get('group_img_load_' + i); if (k) kareler.push(k); }
+      const L = pen, kareler = []; for (let i = 0; i < 31; i++) { const k = L.get('group_img_load_' + i) || L.get('img_s_load_' + i); if (k) kareler.push(k); }
       if (!kareler.length) return setTimeout(res, 800);
       L.show('group_fx', true); kareler.forEach((k) => (k.hidden = true));
       // 72 ms/kare (önceki 60 ms'den %20 yavaş); sondaki "?" bölümü (kare 18-28) tüm kareleriyle, kare başı %30 daha uzun (94 ms)
@@ -284,7 +286,7 @@ export function initOrs({ sb, character, hud, state, player, camera, canvas, wor
   }
   async function acPencere() {
     await (META_P ||= loadMeta().catch(() => {}));
-    if (!hasLayout('re_itemupgrade')) return hud.notice?.('Could not load the upgrade interface.', 'ors-uyari');
+    if (!hasLayout('us_co_itemupgrade_us') && !hasLayout('re_itemupgrade')) return hud.notice?.('Could not load the upgrade interface.', 'ors-uyari');
     pen ||= kur();
     envanterKapat();
     sec.sonuc = null; sec.esya = null; sec.mats.fill(null); onizleme = null; sonucIt = null;
