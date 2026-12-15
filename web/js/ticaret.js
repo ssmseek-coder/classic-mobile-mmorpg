@@ -579,7 +579,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
   // =============== DEPO
   // KO: çantadan depoda istenen yuvaya, depodan çantada istenen yuvaya sürükle-bırak; depo içinde yer değiştirme.
   // Birden çok adetli eşyada bırakılan yuvanın yanında küçük adet penceresi açılır (Enter: onay, Esc: iptal).
-  function adetSor(x, y, max, onay) { return adetSorPencere(x, y, max, onay); }
+  function adetSor(x, y, max, onay) { return adetSorPencere(x, y, max, onay, 'Amount', max >= 9999 ? 1 : null); }   // tezgâhtan satın alma (9999 üst sınır) 1 ile başlar; çanta yığını satışı tüm yığınla
   // KO depo penceresi (deadsoft 2369 re_warehouse): üstte depo 6×4 (sayfa 1-8, ◀ ▶), Search Item, depo Noah'ı; altta pencere içi çanta
   // 7×4 (yuva 14-41), Weight, çanta Noah'ı. Sürükle-bırak: çanta ↔ depo (istenen yuvaya), depo içinde yer değiştirme; sağ / çift tık: depodan
   // çantaya. Noah simgeleri: üstteki → depodan çek, alttaki → depoya yatır (miktar kutusu). Arama: adı geçen ilk eşyanın sayfasına gider, eşleşenler parlar.
@@ -1097,7 +1097,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
 }
 
 /** KO adet penceresi (depo, takas): bırakılan yerin yanında küçük kutu, Enter onay / Esc iptal */
-export function adetSorPencere(x, y, max, onay, baslik = 'Amount') {
+export function adetSorPencere(x, y, max, onay, baslik = 'Amount', ilk = null) {   // ilk: sayı kutusunun başlangıç değeri (boşsa max)
   document.querySelector('.tic-adet')?.remove();
   const yerlestir = (el, w, h) => { el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 18)) + 'px'; el.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - 20)) + 'px'; };
   // KO miktar penceresi (re_tradecount): başlık "Amount", sayı kutusu, OK / Cancel
@@ -1105,7 +1105,7 @@ export function adetSorPencere(x, y, max, onay, baslik = 'Amount') {
     const L = buildLayout('re_tradecount', { className: 'tic-adet tic-adet-ko kui-dokulu' });
     document.body.append(L.el); yerlestir(L.el, 266, 130);
     L.text('text_title', baslik);
-    const inp = L.input('edit_count', { type: 'number', min: 1, max, value: max });
+    const inp = L.input('edit_count', { type: 'number', min: 1, max, value: ilk ?? max });
     const kapat = () => L.el.remove();
     const tamam = () => { const n = Math.floor(Number(inp.value)); if (!(n >= 1)) return inp.focus(); kapat(); onay(Math.min(max, n)); };
     L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1115,7 +1115,7 @@ export function adetSorPencere(x, y, max, onay, baslik = 'Amount') {
     return;
   }
   const p = document.createElement('div'); p.className = 'ko-panel tic-adet';
-  p.innerHTML = `<div class="ta-baslik">${baslik}</div><input type="number" min="1" max="${max}" value="${max}"><div class="ta-alt"><button class="ay-dugme" data-k="ok">OK</button><button class="ay-dugme" data-k="iptal">Cancel</button></div>`;
+  p.innerHTML = `<div class="ta-baslik">${baslik}</div><input type="number" min="1" max="${max}" value="${ilk ?? max}"><div class="ta-alt"><button class="ay-dugme" data-k="ok">OK</button><button class="ay-dugme" data-k="iptal">Cancel</button></div>`;
   document.body.append(p); yerlestir(p, 150, 110);
   const inp = p.querySelector('input'); inp.focus(); inp.select();
   const kapat = () => p.remove();
