@@ -37,6 +37,18 @@ export function initArkadas({ sb, character, hud, state }) {
   // ---------- pencere
   function bagla() {
     L = hud.arkadasL?.(); P = L?.sayfa; if (!P || P._bagli) return; P._bagli = true;
+    const LS = P.get('List_Friends');   // UI_US arkadaş sayfası: boş liste alanı → satırları biz çizeriz
+    if (LS) {
+      LS.style.pointerEvents = 'auto'; LS.style.overflow = 'hidden'; LS.classList.add('ark-us-liste');
+      for (let i = 0; i < SATIR; i++) {
+        const r = document.createElement('div'); r.className = 'ark-us-satir'; r.dataset.i = i; r.style.cssText = `position:absolute;left:0;top:${i * 20}px;width:100%;height:19px;`;
+        r.innerHTML = '<i class="ark-us-nokta"></i><span class="ark-us-ad"></span><span class="ark-us-sv"></span>'; LS.append(r);
+        r.addEventListener('click', () => { const a = liste[bas + i]; if (!a) return; secili = a.id; ciz(); });
+        r.addEventListener('dblclick', () => { const a = liste[bas + i]; if (a?.cevrimici) state.pm?.ac?.(a.id, a.ad); });
+      }
+      P.click('btn_page_up', () => { bas = Math.max(0, bas - SATIR); ciz(); }); P.click('btn_page_down', () => { bas = Math.max(0, Math.min(Math.max(0, liste.length - SATIR), bas + SATIR)); ciz(); });
+      P.el.addEventListener('wheel', (e) => { if (liste.length <= SATIR) return; e.preventDefault(); bas = Math.max(0, Math.min(liste.length - SATIR, bas + Math.sign(e.deltaY))); ciz(); }, { passive: false });
+    }
     for (let i = 0; i < SATIR; i++) {
       const b = P.get('base_friend' + i); if (!b) continue;
       b.classList.add('ark-satir'); b.style.pointerEvents = 'auto'; b.style.cursor = 'pointer';
@@ -54,10 +66,11 @@ export function initArkadas({ sb, character, hud, state }) {
       const t = hud.girdi?.('Add Friend', 'Enter the name of the player you want to add.', { max: 20 }, (v) => ekle(v));
       if (t === false) { const v = prompt('Name of the player you want to add:'); if (v) ekle(v); }
     });
-    P.click('Btn_Delete', () => {
+    const sil = () => {
       const a = liste.find((x) => x.id === secili); if (!a) return hud.notice?.('Select a friend from the list first.', 'hata');
       hud.soru?.('Delete Friend', `Remove ${a.ad} from your friend list?`, async () => { if (await rpc('arkadas_cikar', { p_id: a.id })) { hud.info?.(`${a.ad} has been removed from your friend list.`, 'soluk'); secili = null; yukle(); } }, null, { kompakt: true });
-    });
+    };
+    P.click('Btn_Delete', sil); P.click('btn_delete', sil);
     P.click('btn_whisper', () => {
       const a = liste.find((x) => x.id === secili); if (!a) return hud.notice?.('Select a friend from the list first.', 'hata');
       if (!a.cevrimici) return hud.notice?.(`${a.ad} is not online.`, 'hata');
@@ -72,6 +85,16 @@ export function initArkadas({ sb, character, hud, state }) {
 
   function ciz() {
     bagla(); if (!P) return;
+    if (P.get('List_Friends')) {
+      const R = P.get('List_Friends').querySelectorAll('.ark-us-satir');
+      R.forEach((r, i) => {
+        const a = liste[bas + i];
+        r.querySelector('.ark-us-ad').textContent = a ? a.ad : ''; r.querySelector('.ark-us-sv').textContent = a ? `Lv ${a.sv ?? '?'}` : '';
+        r.classList.toggle('cevrimici', !!a?.cevrimici); r.classList.toggle('bos', !a); r.classList.toggle('secili', !!a && a.id === secili);
+      });
+      P.text('string_page', String(Math.floor(bas / SATIR) + 1)); P.text('text_friend', `Friends : ${liste.length}`);
+      return;
+    }
     const sec = P.get('img_choice');
     let secGor = false;
     for (let i = 0; i < SATIR; i++) {

@@ -6457,3 +6457,15 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-gorev-us .gv-not { color: #e8e2d0 !important; opacity: 1; font: 12px Tahoma, Verdana, Arial, sans-serif; white-space: pre-wrap; overflow-y: auto; height: 100%; }
 .ko-gorev-us .gv-ikinci { display: flex; align-items: center; justify-content: center; color: #fff; font: 12px Tahoma, Verdana, Arial, sans-serif; background: rgba(40, 30, 20, .85); border: 1px solid #8a7240; cursor: pointer; pointer-events: auto; }
 .ko-gorev-us [data-id="btn_ok"] .kui-tx { color: #fff; font: 12px Tahoma, Verdana, Arial, sans-serif; }
+
+/* UI_US arkadaş sayfası (us_*_page_friends_us) */
+.ark-us-satir { display: flex; align-items: center; gap: 6px; padding: 0 6px; box-sizing: border-box; cursor: pointer; color: #bdb3a0; font: 12px Tahoma, Verdana, Arial, sans-serif; white-space: nowrap; }
+.ark-us-satir.cevrimici { color: #fff; }
+.ark-us-satir.bos { cursor: default; }
+.ark-us-satir.secili { background: rgba(200, 255, 58, .18); outline: 1px solid #c8ff3a; outline-offset: -1px; }
+.ark-us-nokta { width: 8px; height: 8px; border-radius: 50%; background: #b02a2a; flex: none; }
+.ark-us-satir.cevrimici .ark-us-nokta { background: #3ccf3c; }
+.ark-us-satir.bos .ark-us-nokta { visibility: hidden; }
+.ark-us-ad { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.ark-us-sv { color: #d8c890; }
+.ko-ark-sayfa [data-id="string_page"], .ko-ark-sayfa [data-id="text_friend"] { color: #e8e2d0; font: 12px Tahoma, Verdana, Arial, sans-serif; }

@@ -551,7 +551,18 @@ function applyKO() {
       bw.click('btn_clan', () => { const kw = L.klan; if (!kw) return; yerKopya(bw, kw); bw.el.hidden = true; hud.panel('klan'); });
     }
     // arkadaş penceresi (KO: Karakter Bilgisi → Friend sekmesi, deadsoft re_page_friends); içerik arkadas.js
-    if (hasLayout('re_various_frame') && hasLayout('re_page_friends')) {
+    const k98f = sohbet1298Mi() && hasLayout('k99_frame_' + u98) && hasLayout('us_' + u98 + '_page_friends_us');   // UI_US tek paket: Karakter penceresiyle aynı çerçeve
+    if (k98f) {
+      const aw = add('arkadas', 'k99_frame_' + u98, 'ko-arkadas ko-pencere ko-k98'); aw.el.hidden = true;
+      for (const id of ['btn_knights', 'btn_force']) aw.show(id, false);
+      aw.get('btn_friends')?.classList.add('secili');
+      aw.all('btn_state').forEach((e) => (e.title = 'Karakter (U)')); aw.all('btn_clan').forEach((e) => (e.title = 'Klan (G)')); aw.all('btn_friends').forEach((e) => (e.title = 'Arkadaşlar'));
+      const pf = buildLayout('us_' + u98 + '_page_friends_us'); pf.el.classList.add('ko-ic', 'ko-ark-sayfa'); pf.el.style.left = '0px'; pf.el.style.top = '0px';
+      aw.el.append(pf.el); aw.sayfa = pf;
+      aw.click('btn_close', () => (aw.el.hidden = true)); draggable(aw, 48);
+      aw.click('btn_state', () => sekmeGec(aw, 'karakter'));
+      aw.click('btn_clan', () => sekmeGec(aw, 'klan'));
+    } else if (hasLayout('re_various_frame') && hasLayout('re_page_friends')) {
       const aw = add('arkadas', 're_various_frame', 'ko-arkadas ko-pencere'); aw.el.hidden = true;
       for (const id of ['btn_knights', 'btn_force']) aw.show(id, false);
       aw.get('btn_friends')?.classList.add('secili');
