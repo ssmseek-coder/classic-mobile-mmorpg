@@ -258,7 +258,7 @@ export async function startCombat(ctx) {
     const simdiki = target ? 'm:' + target.id : state.arena?.secili ? 'o:' + state.arena.secili : ah ? 'a:' + ah.t.id : null;
     const mevcut = A.findIndex((x) => x.k === simdiki);
     // Z'ye tekrar basınca en yakın hedefte takılı kalma; listedeki bir sonraki hedefe geç.
-    const s = A[mevcut >= 0 && A.length > 1 ? (mevcut + 1) % A.length : 0];
+    const s = A[0];   // Z her zaman en yakın hedefi seçer (listede dolaşmaz)
     if (s.k === simdiki) {
       if (s.n) selectTarget(s.n);
       else if (s.a) state.towers?.anitSec?.(s.a);
