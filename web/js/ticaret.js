@@ -222,7 +222,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
         const n = Number(o.b.row.count) || 1;
         if (sepet.some((x) => x.slot === o.slot)) { sepet = sepet.filter((x) => x.slot !== o.slot); ciz(); return; }
         if (o.slot < 14 || o.slot > 41) return;
-        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => sepeteEkle({ slot: o.slot, it: o.it }, k)); else sepeteEkle({ slot: o.slot, it: o.it }, 1);
+        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => sepeteEkle({ slot: o.slot, it: o.it }, k), 1); else sepeteEkle({ slot: o.slot, it: o.it }, 1);
       }
     });
     L.el.addEventListener('contextmenu', (e) => {
@@ -257,7 +257,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
           } else {
             if (o.slot < 14 || o.slot > 41 || sepet.some((x) => x.slot === o.slot)) return;
             const n = Number(o.b.row.count) || 1;
-            if (n > 1) adetSor(ev.clientX, ev.clientY, n, (k) => sepeteEkle({ slot: o.slot, it: o.it }, k)); else sepeteEkle({ slot: o.slot, it: o.it }, 1);
+            if (n > 1) adetSor(ev.clientX, ev.clientY, n, (k) => sepeteEkle({ slot: o.slot, it: o.it }, k), 1); else sepeteEkle({ slot: o.slot, it: o.it }, 1);
           }
         };
         addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', iptal, true);
@@ -396,7 +396,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       } else {
         if (o.slot < 14 || o.slot > 41) return;
         const n = Number(o.b.row.count) || 1;
-        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => satOnayli(o.slot, k, o.it)); else satOnayli(o.slot, 1, o.it);
+        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => satOnayli(o.slot, k, o.it), 1); else satOnayli(o.slot, 1, o.it);
       }
     });
     L.el.addEventListener('contextmenu', (e) => {
@@ -408,7 +408,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     L.el.addEventListener('ko-esya-birak', (ev) => {   // ana çantadan dükkâna bırakma = satış (GM: fiyat penceresi)
       const d = ev.detail || {}; if (d.slot == null) return;
       const n = d.count || 1;
-      esyalar([d.num]).then(([it]) => { if (n > 1) adetSor(innerWidth / 2, innerHeight / 2, n, (k) => satOnayli(d.slot, k, it)); else satOnayli(d.slot, 1, it); });
+      esyalar([d.num]).then(([it]) => { if (n > 1) adetSor(innerWidth / 2, innerHeight / 2, n, (k) => satOnayli(d.slot, k, it), 1); else satOnayli(d.slot, 1, it); });
     });
     const cantaDegisti = () => { if (L.el.isConnected) ciz(); else removeEventListener('ko-envanter-degisti', cantaDegisti); };
     addEventListener('ko-envanter-degisti', cantaDegisti);
@@ -579,7 +579,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
   // =============== DEPO
   // KO: çantadan depoda istenen yuvaya, depodan çantada istenen yuvaya sürükle-bırak; depo içinde yer değiştirme.
   // Birden çok adetli eşyada bırakılan yuvanın yanında küçük adet penceresi açılır (Enter: onay, Esc: iptal).
-  function adetSor(x, y, max, onay) { return adetSorPencere(x, y, max, onay, 'Amount', max >= 9999 ? 1 : null); }   // tezgâhtan satın alma (9999 üst sınır) 1 ile başlar; çanta yığını satışı tüm yığınla
+  function adetSor(x, y, max, onay, ilk = null) { return adetSorPencere(x, y, max, onay, 'Amount', ilk ?? (max >= 9999 ? 1 : null)); }   // tezgâhtan satın alma (9999 üst sınır) 1 ile başlar; çanta yığını satışı tüm yığınla
   // KO depo penceresi (deadsoft 2369 re_warehouse): üstte depo 6×4 (sayfa 1-8, ◀ ▶), Search Item, depo Noah'ı; altta pencere içi çanta
   // 7×4 (yuva 14-41), Weight, çanta Noah'ı. Sürükle-bırak: çanta ↔ depo (istenen yuvaya), depo içinde yer değiştirme; sağ / çift tık: depodan
   // çantaya. Noah simgeleri: üstteki → depodan çek, alttaki → depoya yatır (miktar kutusu). Arama: adı geçen ilk eşyanın sayfasına gider, eşleşenler parlar.
