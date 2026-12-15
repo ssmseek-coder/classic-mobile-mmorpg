@@ -44,6 +44,7 @@ const HIZLI = [
   ['launcher.html', 'Oyna', 'Tarayıcıdan oyuna gir'],
   ['#kayit', 'Hesap oluştur', 'Ücretsiz kayıt'],
   ['#siralama', 'Sıralamalar', 'Oyuncu ve clan listeleri'],
+  ['#rehber', 'Rehber', 'Başlangıç ve ipuçları'],
   ['magaza.html', 'Mağaza', 'Knight Cash ve eşyalar'],
   ['#kurallar', 'Kurallar', 'Sunucu kuralları'],
   ['#iletisim', 'İletişim', 'Destek ve topluluk'],
@@ -107,6 +108,16 @@ const PAGES = {
     }, () => { $('#top10-clan', el).innerHTML = hata; });
   },
   async siralama(el) { await siralamaSayfa(el); },
+  rehber(el) {
+    el.innerHTML = `<div class="baslik-yazi">Rehber</div>
+      <div class="rehber-izgara">
+        <article class="icerik-kutu"><h3>Hızlı başlangıç</h3><ol class="rehber-liste"><li>Hesap oluştur ve giriş yap.</li><li>Oyna'ya bas, Ares sunucusunu seç.</li><li>Ulusunu (Karus ya da El Morad) ve sınıfını seçip karakterini oluştur.</li><li>Yeni karakterler başlangıç klanına otomatik katılır; 60. seviyede klan kendiliğinden biter.</li></ol></article>
+        <article class="icerik-kutu"><h3>Telefonda oynarken</h3><ul class="rehber-liste"><li>Safari'de siteyi Ana Ekrana ekle, tam ekran açılır.</li><li>Güncelleme sonrası sekmeyi kapatıp yeniden aç.</li><li>Arka planda çok sekme açıkken oyun yavaşlayabilir; diğerlerini kapat.</li><li>Pil tasarrufu modunu kapat.</li></ul></article>
+        <article class="icerik-kutu"><h3>Bilgisayarda performans</h3><ul class="rehber-liste"><li>Chrome'da donanım hızlandırmayı aç.</li><li>Bellek ve enerji tasarrufu özelliklerini kapat.</li><li>Oyun sırasında gereksiz sekmeleri kapat.</li></ul></article>
+        <article class="icerik-kutu"><h3>Knight Cash ve Premium</h3><ul class="rehber-liste"><li>Knight Cash hesabına bağlıdır, hesaptaki tüm karakterlerde ortaktır.</li><li>Premium (Bronz, Gold, Platinum) da hesaba bağlıdır.</li><li>Power Up Store'dan eşya ve premium alabilirsin; PUS eşyaları NPC'ye satılamaz, pazarda satılabilir ya da takas edilebilir.</li></ul></article>
+      </div>
+      <p class="soluk">Hata bulursan <a href="#iletisim">İletişim</a> sayfasından bildir.</p>`;
+  },
   // eski bağlantılar (menüden kaldırıldı) → tek sıralama sayfası, ilgili filtreyle
   karus() { go('siralama?ulus=1'); }, elmorad() { go('siralama?ulus=2'); }, klan() { go('siralama?tur=klan'); },
   kayit(el) {
@@ -241,6 +252,7 @@ async function sideStats() {
   ]).catch(() => [null, null, null, null, [[], []]]);
   const open = srv?.data?.is_open;
   $('#b-sunucu').innerHTML = open == null ? '?' : open ? '<span class="acik">Açık</span>' : '<span class="kapali">Kapalı</span>';
+  { const kk = k || 0, ee = e || 0, t = kk + ee; if (t) { const kp = Math.round(kk * 100 / t); $('#uo-k').style.width = kp + '%'; $('#uo-e').style.width = (100 - kp) + '%'; $('#uo-kp').textContent = '%' + kp; $('#uo-ep').textContent = '%' + (100 - kp); } }
   $('#b-toplam').textContent = all ?? '—'; $('#b-karus').textContent = k ?? '—'; $('#b-elmo').textContent = e ?? '—';
   $('#kral-1').textContent = top[0].map((r) => r.ad).filter(Boolean).join(', ') || '—'; $('#kral-2').textContent = top[1].map((r) => r.ad).filter(Boolean).join(', ') || '—';
   $('#anket').innerHTML = '<p class="soluk">Şu anda aktif anket yok.</p>';

@@ -720,3 +720,12 @@ input.oy-uz {
 
 @media (max-width: 900px) { .haber-izgara { grid-template-columns: 1fr; } .ikili { grid-template-columns: 1fr; gap: 0; } .ikili > section + section { margin-top: 22px; } }
 @media (max-width: 600px) { .hizli-izgara { grid-template-columns: 1fr 1fr; } .podyum { grid-template-columns: 1fr; } .not-liste li { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ulus oranı çubuğu + rehber */
+.ulus-oran { display: flex; height: 8px; margin: 6px 14px 4px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); }
+.ulus-oran i { display: block; height: 100%; transition: width .5s; }
+.ulus-oran .uo-k { background: #c0392b; } .ulus-oran .uo-e { background: #2e6fbf; }
+.ulus-oran-yazi { display: flex; justify-content: space-between; margin: 0 14px 10px; font-size: 12px; }
+.rehber-izgara { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 14px; }
+.rehber-liste { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
+@media (max-width: 700px) { .rehber-izgara { grid-template-columns: 1fr; } }
