@@ -143,39 +143,38 @@ html.ko-myko #ko-myko-ust { display: flex; }
 #ko-myko-ust button i { display: block; width: 46%; height: 2px; background: #fff; border-radius: 1px; box-shadow: 0 -5px 0 #fff, 0 5px 0 #fff, 0 1px 1px rgba(0,0,0,.5); }
 #ko-myko-ust button:active { filter: brightness(1.3); transform: scale(.94); }
 
-/* ══ Alt düğme çubuğu: klasik KO (koyu metal zemin, çerçeveli düğmeler, ortada EXP) ═════════════════ */
+/* ══ Alt komut çubuğu: KO 1298 (ka_cmd_us / el_cmd_us) — ejder / aslan süslü taş düğmeler, ortada EXP ═══════════ */
 #ko-myko-alt {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: none; box-sizing: border-box;
-  height: calc(var(--myko-bar, 34px) + var(--myko-pay, 0px)); padding: 3px env(safe-area-inset-right, 0px) calc(3px + var(--myko-pay, 0px)) env(safe-area-inset-left, 0px);
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.03) 0 2px, rgba(0,0,0,.05) 2px 4px), linear-gradient(#3a342a 0%, #1d1913 14%, #0d0b08 60%, #050403 100%);
-  border-top: 2px solid #6e5f3f;
-  box-shadow: 0 -2px 8px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,235,180,.22);
+  --mb-s: .9; --mb-f: 10;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: none; box-sizing: border-box; pointer-events: none;
+  height: calc(var(--myko-bar, 34px) + var(--myko-pay, 0px)); padding: 0 env(safe-area-inset-right, 0px) var(--myko-pay, 0px) env(safe-area-inset-left, 0px);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
 }
-html.ko-myko #ko-myko-alt { display: flex; align-items: stretch; gap: 3px; }
-#ko-myko-alt button {
-  appearance: none; -webkit-appearance: none; margin: 0; padding: 0 2px; cursor: pointer; touch-action: manipulation;
-  flex: 1 1 0; min-width: 0; display: grid; place-items: center; box-sizing: border-box;
-  border: 1px solid #aab4c0; border-radius: 5px;
-  background: linear-gradient(#59606c 0%, #343a45 18%, #1f232b 60%, #2a2f38 100%);
-  box-shadow: 0 0 0 1px #050505, inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 3px rgba(0,0,0,.55);
-  color: #fff; font: 700 13px/1 Tahoma, Verdana, Arial, sans-serif; letter-spacing: .1px; text-shadow: 0 1px 2px #000, 0 0 1px #000; white-space: nowrap; overflow: hidden;
+html.ko-myko #ko-myko-alt { display: flex; align-items: flex-end; justify-content: space-between; }
+#ko-myko-alt .mb { position: relative; flex: none; height: 100%; }
+#ko-myko-alt .mb-l { width: calc(432px * var(--mb-s)); }
+#ko-myko-alt .mb-r { width: calc(428px * var(--mb-s)); }
+#ko-myko-alt .mb-in { position: absolute; left: 0; bottom: 0; transform-origin: 0 100%; transform: scale(var(--mb-s)); background: url(assets/myko/ka_cmd.webp) no-repeat; background-size: 512px 512px; }
+#ko-myko-alt[data-u="el"] .mb-in, #ko-myko-alt[data-u="el"] .mb-b { background-image: url(assets/myko/el_cmd.webp); }
+#ko-myko-alt .mb-b {
+  appearance: none; -webkit-appearance: none; position: absolute; margin: 0; padding: 0; border: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation;
+  background: url(assets/myko/ka_cmd.webp) var(--n) no-repeat; background-size: 512px 512px; display: grid; place-items: center;
+  color: #cdcdcd; font: 700 calc(var(--mb-f) * 1px)/1 Arial, sans-serif; text-shadow: 0 1px 1px #000; white-space: nowrap;
 }
-#ko-myko-alt button:active { background: linear-gradient(#8a6a2c, #4a3512 55%, #2c1f0a); border-color: #ffe39a; color: #fff6d6; }
-#ko-myko-alt button .k { display: none; }
-#ko-myko-alt .myko-exp { position: relative; flex: 1.6 1 0; min-width: 0; display: grid; place-items: center; pointer-events: none; }
-#ko-myko-alt .myko-exp i { position: absolute; left: 2px; right: 2px; top: 50%; height: 70%; transform: translateY(-50%); border-radius: 3px; overflow: hidden; border: 1px solid #6c7a58; background: linear-gradient(#050805, #101a10); box-shadow: 0 0 0 1px #000, inset 0 1px 3px rgba(0,0,0,.8); }
+#ko-myko-alt .mb-b::before { content: ""; position: absolute; inset: calc(-14px / var(--mb-s)) -3px -2px; }   /* dokunma alanı sanattan büyük */
+#ko-myko-alt .mb-b:active { background-position: var(--p); color: #fff; }
+#ko-myko-alt .mb-b .k { display: none; }
+#ko-myko-alt.kisa .mb-b .u { display: none; }
+#ko-myko-alt.kisa .mb-b .k { display: inline; }
+#ko-myko-alt .myko-exp { position: relative; flex: 1 1 0; min-width: 0; height: 15px; margin: 0 6px calc(var(--myko-bar, 34px) / 2 - 8px); display: grid; place-items: center; pointer-events: none; }
+#ko-myko-alt .myko-exp i { position: absolute; inset: 0; border-radius: 3px; overflow: hidden; border: 1px solid #6c7a58; background: linear-gradient(#050805, #101a10); box-shadow: 0 0 0 1px #000, inset 0 1px 3px rgba(0,0,0,.8); }
 #ko-myko-alt .myko-exp u { position: absolute; left: 0; top: 0; bottom: 0; width: 0; text-decoration: none; background: linear-gradient(#c6f7a8, #55c640 48%, #237a1c); }
-#ko-myko-alt .myko-exp span { position: relative; font: 700 11px/1 Arial, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
-/* dar ekran (dikey telefon): kısa etiketler, EXP çubuğun hemen üstünde ince şerit */
+#ko-myko-alt .myko-exp span { position: relative; font: 700 10px/1 Arial, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 1px 1px 0 #000; }
+/* dar ekran (dikey telefon): EXP şeridi çubuğun hemen üstünde, tam genişlik */
 @media (max-width: 700px) {
-  #ko-myko-alt { gap: 2px; padding-left: 2px; padding-right: 2px; }
-  #ko-myko-alt button { font-size: 11px; border-radius: 5px; }
-  #ko-myko-alt button .u { display: none; }
-  #ko-myko-alt button .k { display: inline; }
-  #ko-myko-alt .myko-exp { position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; flex: none; border: 0; }
-  #ko-myko-alt .myko-exp i { left: 0; right: 0; height: 100%; border-radius: 0; border-width: 1px 0; }
-  #ko-myko-alt .myko-exp span { font-size: 9.5px; }
+  #ko-myko-alt .myko-exp { position: absolute; left: 0; right: 0; bottom: 100%; height: 13px; margin: 0; }
+  #ko-myko-alt .myko-exp i { border-radius: 0; border-width: 1px 0; }
+  #ko-myko-alt .myko-exp span { font-size: 9px; }
 }
 
 /* klavye açıkken (sohbet yazarken) ve GM "arayüzü gizle" açıkken görünmez */

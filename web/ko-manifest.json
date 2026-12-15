@@ -1,5 +1,5 @@
 {
-  "v": "mxo8no25",
+  "v": "mxo8vstu",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -11441,6 +11441,18 @@
       93384,
       "283bd5300820"
     ],
+    "assets/myko/cmd.json": [
+      1683,
+      "b692dec4cbea"
+    ],
+    "assets/myko/el_cmd.webp": [
+      54238,
+      "a91803ad34ad"
+    ],
+    "assets/myko/ka_cmd.webp": [
+      52676,
+      "e389aefbbd5e"
+    ],
     "assets/npc-tip.json": [
       4976,
       "6a4a70b82147"
@@ -14854,8 +14866,8 @@
       "a3420e68b56c"
     ],
     "js/myko.js": [
-      13441,
-      "ae4ff0a6f174"
+      16571,
+      "37983df11bf4"
     ],
     "js/net.js": [
       23093,

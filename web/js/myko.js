@@ -87,11 +87,19 @@ export function mykoUygula(state) {
 
   // ── alt: yazılı düğme çubuğu ─────────────────────────────────────────────
   const alt = D.alt = document.createElement('div'); alt.id = 'ko-myko-alt';
-  // uzun etiket geniş ekranda, kısa etiket dar (dikey telefon) ekranda görünür (myko.css)
-  const dg = (a, uzun, kisa = uzun) => `<button data-a="${a}"><span class="u">${uzun}</span><span class="k">${kisa}</span></button>`;
-  alt.innerHTML = dg('map', 'Map') + dg('inv', 'Inventory', 'Inv') + dg('char', 'Character', 'Char') + dg('skill', 'Skill')
-    + '<div class="myko-exp"><i><u></u></i><span>EXP 0.00%</span></div>'
-    + dg('trade', 'Trade') + dg('invite', 'Invite') + dg('cmd', 'Command', 'Cmd') + dg('exit', 'Exit');
+  // KO 1298 komut çubuğu (ka_cmd_us / el_cmd_us): sol blok Map…Skill, sağ blok Trade…Exit; ortada EXP. Görseller assets/myko/{ka,el}_cmd.webp
+  const CMD = {"ka":{"strips":[{"uv":[0.0,0.0,512.0,58.0]},{"uv":[0.0,58.0,512.0,115.0]}],"buttons":[{"a":"inv","x":101,"y":19,"w":88,"h":37,"n":[50,122,88,37],"p":[316,208,88,37],"t":"Inventory"},{"a":"char","x":201,"y":20,"w":88,"h":36,"n":[139,123,88,36],"p":[405,209,88,36],"t":"Character"},{"a":"skill","x":300,"y":20,"w":85,"h":36,"n":[228,123,85,36],"p":[0,252,85,36],"t":"Skill"},{"a":"trade","x":634,"y":20,"w":86,"h":36,"n":[314,123,86,36],"p":[87,252,86,36],"t":"Trade"},{"a":"invite","x":735,"y":20,"w":88,"h":36,"n":[401,123,88,36],"p":[174,252,88,36],"t":"Invite"},{"a":"cmd","x":834,"y":20,"w":89,"h":36,"n":[0,166,89,36],"p":[263,252,89,36],"t":"Command"},{"a":"map","x":24,"y":14,"w":63,"h":42,"n":[275,292,63,42],"p":[339,292,63,42],"t":"Map"},{"a":"exit","x":936,"y":14,"w":63,"h":42,"n":[275,341,63,42],"p":[339,341,63,42],"t":"Exit"}]},"el":{"strips":[{"uv":[0.0,0.0,512.0,62.0]},{"uv":[0.0,60.0,512.0,120.0]}],"buttons":[{"a":"inv","x":102,"y":13,"w":88,"h":37,"n":[48,125,88,37],"p":[366,223,88,37],"t":"Inventory"},{"a":"char","x":201,"y":13,"w":88,"h":37,"n":[137,125,88,37],"p":[0,266,88,37],"t":"Character"},{"a":"skill","x":301,"y":12,"w":88,"h":43,"n":[226,124,88,43],"p":[89,265,88,43],"t":"Skill"},{"a":"trade","x":634,"y":12,"w":89,"h":43,"n":[315,124,89,43],"p":[178,265,89,43],"t":"Trade"},{"a":"cmd","x":834,"y":13,"w":87,"h":37,"n":[0,174,87,37],"p":[358,266,87,37],"t":"Command"},{"a":"invite","x":734,"y":13,"w":89,"h":37,"n":[405,125,89,37],"p":[268,266,89,37],"t":"Invite"},{"a":"exit","x":929,"y":7,"w":68,"h":43,"n":[274,312,68,43],"p":[413,310,68,43],"t":"Exit"},{"a":"map","x":29,"y":8,"w":65,"h":42,"n":[276,362,65,42],"p":[408,362,65,42],"t":"Map"}]}};
+  const SOL_W = 432, SAG_X = 596, SAG_W = 428, BAR_H = { ka: 58, el: 62 };
+  const barKur = (k) => {
+    const C = CMD[k], hs = BAR_H[k], sag = (b) => b.x >= SAG_X;
+    const bt = (b) => { const x = sag(b) ? b.x - SAG_X : b.x;
+      return `<button data-a="${b.a}" class="mb-b" style="left:${x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;--n:${-b.n[0]}px ${-b.n[1]}px;--p:${-b.p[0]}px ${-b.p[1]}px"><span class="u">${b.t}</span><span class="k">${{ Inventory: 'Inv', Character: 'Char', Command: 'Cmd' }[b.t] || b.t}</span></button>`; };
+    alt.dataset.u = k;
+    alt.innerHTML = `<div class="mb mb-l"><div class="mb-in" style="width:${SOL_W}px;height:${hs}px;background-position:0 ${-C.strips[0].uv[1]}px">${C.buttons.filter((b) => !sag(b)).map(bt).join('')}</div></div>`
+      + '<div class="myko-exp"><i><u></u></i><span>EXP 0.00%</span></div>'
+      + `<div class="mb mb-r"><div class="mb-in" style="width:${SAG_W}px;height:${hs}px;background-position:${-(512 - SAG_W)}px ${-C.strips[1].uv[1]}px">${C.buttons.filter(sag).map(bt).join('')}</div></div>`;
+    if (typeof expYaz === 'function') expYaz(globalThis.koSonDurum);
+  };
   alt.addEventListener('pointerdown', (e) => e.stopPropagation());
   alt.addEventListener('click', (e) => {
     const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return;
@@ -118,7 +126,7 @@ export function mykoUygula(state) {
     alt.querySelector('.myko-exp span').textContent = `EXP ${p.toFixed(2)}%`;
   };
   dinle(window, 'ko-durum', (e) => expYaz(e.detail));
-  expYaz(globalThis.koSonDurum);
+  barKur(root.classList.contains('ulus-2') ? 'el' : 'ka');   // (içinde expYaz çağrılır)
 
   // ── yerleşim: küme ölçeği, M / P / C konumu, sohbet / bilgi kutusu payları ──
   const yerlestir = () => {
@@ -129,6 +137,11 @@ export function mykoUygula(state) {
     const x0 = Math.round(hp ? hp.right + 4 : 176), y0 = Math.round(hp ? hp.top + 4 : 6);
     const boy = h < 430 ? 30 : 36;
     ust.style.left = x0 + 'px'; ust.style.top = y0 + 'px'; ust.style.setProperty('--myko-ust-boy', boy + 'px');
+    // komut çubuğu ölçeği: dikeyde iki blok ekrana sığar, yatayda ortada EXP için yer kalır
+    { const k = alt.dataset.u || 'ka', ms = sinirla(yatay ? Math.min((w - 190) / (SOL_W + SAG_W), h * .125 / BAR_H[k]) : w / (SOL_W + SAG_W), .4, .9);
+      alt.style.setProperty('--mb-s', ms.toFixed(3)); alt.style.setProperty('--mb-f', Math.max(10, 9.5 / ms).toFixed(1));
+      alt.classList.toggle('kisa', ms < .62);
+      root.style.setProperty('--myko-bar', Math.ceil(BAR_H[k] * ms) + 'px'); }
     // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
     { const cw = Math.round(sinirla(w * (yatay ? .26 : .46), 150, 240)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
       const cb = cer.getBoundingClientRect(); ust.style.left = Math.round(cb.right + 4) + 'px'; ust.style.top = Math.round(cb.top + 2) + 'px'; }
@@ -173,6 +186,7 @@ export function mykoUygula(state) {
     // klasik KO sohbet sekme adları (hud.js'in verdiği All / Whisper / Alliance yerine)
     for (const [id, ad] of [['btn_normal', 'Normal'], ['btn_private', 'Private'], ['btn_union', 'Ally']])
       for (const o of document.querySelectorAll(`.ko-chat-re [data-id="${id}"] .kui-tx`)) if (o.textContent !== ad) o.textContent = ad;
+    { const k = root.classList.contains('ulus-2') ? 'el' : 'ka'; if (alt.dataset.u !== k) barKur(k); }
     yerlestir();
   };
   tik();
@@ -190,5 +204,5 @@ export function mykoKaldir() {
   const root = document.documentElement;
   root.classList.remove('ko-myko');
   root.classList.remove('ko-myko-bilgi-gizli');
-  for (const v of ['--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
+  for (const v of ['--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
 }
