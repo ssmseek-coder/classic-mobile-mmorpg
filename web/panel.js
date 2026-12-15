@@ -89,6 +89,10 @@ const PAGES = {
         <a class="dg dg-yesil dg-tam" href="magaza.html">Knight Cash satın al</a>
       </div>
       <p class="sifre-satir"><a href="#sifre">Şifremi unuttum</a></p>
+      <a class="tg-kart" href="https://t.me/eurokopro" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2aabee"/><path d="M5.4 11.8l11.2-4.3c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.4c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/></svg>
+        <span class="tg-metin"><small>Telegram grubu</small><b>Gruba katıl</b><em>Clan bul · Parti kur · Duyurular</em></span>
+      </a>
 
       <div class="ikili">
         <section><div class="baslik-yazi">Güncelleme notları</div>
@@ -269,7 +273,7 @@ const PAGES = {
       <a class="oyna-buyuk" href="launcher.html">OYNA</a></div>`;
   },
   async yonetici(el) { await yoneticiSayfa(el); },
-  iletisim(el) { el.innerHTML = `<div class="baslik-yazi">İletişim</div><div class="icerik-kutu"><p>Soru, öneri ve hata bildirimleri için oyun içindeki sohbeti ya da topluluk kanallarını kullanabilirsin.</p></div>`; },
+  iletisim(el) { el.innerHTML = `<div class="baslik-yazi">İletişim</div><div class="icerik-kutu"><p>Soru, öneri ve hata bildirimleri için oyun içindeki sohbeti ya da topluluk kanallarını kullanabilirsin.</p><p><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`; },
 };
 
 function passwordForm(el, title) {
