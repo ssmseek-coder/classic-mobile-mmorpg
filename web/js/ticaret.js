@@ -378,12 +378,21 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     };
     const al = (x, n) => yap('shop_buy', { p_npc: npc.id, p_item: x.num, p_count: n }, (d) => `Purchased ${adK(d.name)}${d.count > 1 ? ` ×${d.count}` : ''} (−${noah(d.tutar)} Noah).`);
     const sat = (slot, n, it) => yap('shop_sell', { p_npc: npc.id, p_slot: slot, p_count: n }, (d) => `Sold ${adK(d.name)}${d.count > 1 ? ` ×${d.count}` : ''} (+${noah(d.tutar)} Noah).`);
+    // satış her zaman onay sorar (tek tık ve sürükle-bırak)
+    const satOnayli = async (slot, n, it) => {
+      let ad = it?.strName || 'this item', t = it ? satisFiyati(it) * n : 0;
+      hud.soru?.('Sell Item', `Will you sell ${ad}${n > 1 ? ` (${n})` : ''}${it ? ` for ${noah(t)} Noah` : ''}?`, () => sat(slot, n, it));
+    };
     L.el.addEventListener('click', (e) => {
       const o = ogeOf(e.target); if (!o) return;
       if (o.tur === 't') {
         const sayilir = Number(o.it._db?.countable) > 0 && !hakli(o.it);
         if (sayilir) adetSor(e.clientX, e.clientY, 9999, (n) => al(o.x, n)); else al(o.x, 1);
-      }   // çantadaki eşyaya tek tıkla satış yok: satış yalnız sürükleyip bırakarak
+      } else {
+        if (o.slot < 14 || o.slot > 41) return;
+        const n = Number(o.b.row.count) || 1;
+        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => satOnayli(o.slot, k, o.it)); else satOnayli(o.slot, 1, o.it);
+      }
     });
     L.el.addEventListener('contextmenu', (e) => {
       const o = ogeOf(e.target); if (!o || o.tur !== 't' || !isGm()) return;
@@ -394,7 +403,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     L.el.addEventListener('ko-esya-birak', (ev) => {   // ana çantadan dükkâna bırakma = satış (GM: fiyat penceresi)
       const d = ev.detail || {}; if (d.slot == null) return;
       const n = d.count || 1;
-      if (n > 1) adetSor(innerWidth / 2, innerHeight / 2, n, (k) => sat(d.slot, k)); else sat(d.slot, 1);
+      esyalar([d.num]).then(([it]) => { if (n > 1) adetSor(innerWidth / 2, innerHeight / 2, n, (k) => satOnayli(d.slot, k, it)); else satOnayli(d.slot, 1, it); });
     });
     const cantaDegisti = () => { if (L.el.isConnected) ciz(); else removeEventListener('ko-envanter-degisti', cantaDegisti); };
     addEventListener('ko-envanter-degisti', cantaDegisti);
