@@ -121,7 +121,14 @@ export async function pelerinUygula(sb, api, race, pel) {
   const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
   let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
   const boy = Math.max(0.1, yUst - yAlt), uA = new Float32Array(n); for (let i = 0; i < n; i++) uA[i] = (yUst - baz[i * 3 + 1]) / boy;
-  for (let i = 0; i < n; i++) baz[i * 3] *= 0.95 + 0.05 * uA[i];   // KO videosu (yeşil pelerin): karakter genişliğinde dikdörtgen levha — üstte %95, altta %100
+  // (15.12) omuz genişliği: model aşağı doğru açılan bir etek (üstte dar, altta ~2 kat geniş); KO'daki gibi omuz genişliğinde DÜZ dikdörtgen levha yapılır —
+  //   her yükseklik diliminin yarı genişliği ölçülür, üst dilim (omuz) genişliğine eşitlenir. Tüm ırk / sınıf (Human + Karus) aynı modelden geçtiği için hepsi uyumlu.
+  { const B = 14, yar = new Float32Array(B);
+    for (let i = 0; i < n; i++) { const b = Math.min(B - 1, Math.floor(uA[i] * B)), ax = Math.abs(baz[i * 3]); if (ax > yar[b]) yar[b] = ax; }
+    for (let b = 1; b < B; b++) if (yar[b] < 1e-4) yar[b] = yar[b - 1];
+    const ust = Math.max(1e-4, (yar[0] + yar[1] + yar[2]) / 3 * 0.88);   // omuz yarı genişliği (üst dilimler)
+    for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), h = yar[b0] + (yar[b1] - yar[b0]) * (f - b0);
+      baz[i * 3] *= Math.min(1.6, ust / Math.max(h, 1e-4)); } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
