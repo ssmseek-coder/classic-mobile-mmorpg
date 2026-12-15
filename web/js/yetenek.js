@@ -257,3 +257,4 @@ export function initYetenekPenceresi(sk, getMe) {
 }
 // yetenek puanı sıfırlanınca (Reset skill / Kaishan) sunucudaki puanlar yeniden okunur
 addEventListener('ko-yetenek-sifirlandi', () => { yenileBilgi().catch(() => {}); });
+addEventListener('ko-seviye', () => setTimeout(() => { yenileBilgi().catch(() => {}); }, 900));   // seviye atlayınca (10. seviyede sunucu sınıfı otomatik meslek yapar) yetenek puanı / sekmeler sunucudan yenilenir
