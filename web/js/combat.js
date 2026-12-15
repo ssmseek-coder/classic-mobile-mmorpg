@@ -1664,7 +1664,7 @@ export async function startCombat(ctx) {
     const dokum = gizlenme ? (gizDokum = { bit: klipBit }) : null;
     // Stealth dökümü sırasında da hareket serbesttir.
     // Rogue Cure Curse / Cat's Eyes / Lupine Eyes: etki animasyon sonunda uygulanır, hareket sürer.
-    const sonraEtki = (([736, 748, 715, 735, 30, 610, 650, 802].includes(s.id % 1000) && [7, 8].includes(Math.floor(s.id / 1000) % 100)) || /^swift$/i.test(String(s.ad))) && klipSure > 0;   // + Strength of Wolf, Swift   // Cure Curse, Cat's / Lupine Eyes
+    const sonraEtki = (([736, 748, 715, 735, 30, 610, 650, 802].includes(s.id % 1000) && [7, 8].includes(Math.floor(s.id / 1000) % 100)) || /^swift$/i.test(String(s.ad)) || ([4, 11, 12].includes(Math.floor(Number(s.id) / 1000) % 100) && s.tip1 !== 1 && s.tip1 !== 2)) && klipSure > 0;   // + rahip (Priest) iyileştirme / güçlendirme: efekt ve heal el hareketi bitince   // + Strength of Wolf, Swift   // Cure Curse, Cat's / Lupine Eyes
     // Buff etkisi animasyon sonunda uygulanır; hareket devam eder.
     // Cat's Eyes, Lupine Eyes, Cure Curse ve Swift animasyonları hareketi kesmez.
     // Swift, Cure, göz yetenekleri ve Throwing Knife hareket hâlinde kullanılabilir.
