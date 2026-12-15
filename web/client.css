@@ -6442,3 +6442,11 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-parti-us [data-id^="static_name_"] .kui-tx.pt-olu { color: #9a9a9a !important; }
 .ko-parti-us .pt-secili { outline: 2px solid #c8ff3a; outline-offset: -2px; }
 .ko-parti-us [data-id^="Area_"] { cursor: pointer; }
+
+/* UI_US hedef çubuğu (us_co_targetbar_us) */
+.ko-target.ko-target-us { margin-left: -112px; }
+.ko-target-us [data-id="text_target"] { color: #fff; font: bold 12px Tahoma, Verdana, Arial, sans-serif; text-shadow: 1px 1px 0 #000; justify-content: center; align-items: center; white-space: nowrap; overflow: hidden; }
+.ko-target-us [data-id="pro_target"] { background: #0c0c0c; }
+.ko-target-us [data-id="pro_target"] > .st1 { background: linear-gradient(#ff3a3a, #c00 55%, #800) !important; }
+.ko-target-us .hd-sandik { left: 226px; top: 16px; }
+.ko-target-us .ko-hedef-can { font-size: 9px; line-height: 9px; }

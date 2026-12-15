@@ -174,8 +174,11 @@ function applyKO() {
     // orijinal KO re_hpbar: mananın altında Vitality (progress_VP / Text_VP) — bizde karşılığı yok, gizli
     hp.show('progress_VP', false); hp.text('Text_VP', '');
     // hedef (üst orta)                                                          re_target_framebar
-    const tg = add('target', hasLayout('re_target_framebar_orj') ? 're_target_framebar_orj' : 're_target_framebar', 'ko-target');
-    if (tg.get('frame_0')) {
+    const tgUS = sohbet1298Mi() && hasLayout('us_co_targetbar_us');   // UI_US tek paket: yalnız ad + can çubuğu (rütbe çerçevesi / ulus sembolü yok)
+    const tg = add('target', tgUS ? 'us_co_targetbar_us' : hasLayout('re_target_framebar_orj') ? 're_target_framebar_orj' : 're_target_framebar', 'ko-target' + (tgUS ? ' ko-target-us' : ''));
+    if (tgUS) {
+      tg.adEl = tg.get('text_target'); tg.barEl = tg.get('pro_target');
+    } else if (tg.get('frame_0')) {
       // orijinal KO: çerçeveler frame_0..11 (canavar türüne göre), can çubuğu base_mon_hp_level, ad 'name'
       tg.el.classList.add('ko-target-orj');
       const FR = tg.get('frame_4') ? 4 : 0;   // KO: oyuncu / canavar hedefi — solda sembol kutusu, sağda ok ucu (frame_4)
