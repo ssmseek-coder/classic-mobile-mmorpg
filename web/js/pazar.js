@@ -295,7 +295,7 @@ export function initPazar({ sb, character, state, hud }) {
       const yaw = state.yaw ?? pl?.rotation?.y ?? 0;
       const esya = [...kur.sec].map(([idx, v]) => ({ idx, slot: v.slot, count: v.count, price: v.price, kc: !!v.kc }));
       try { localStorage.setItem('ko-pazar-mesaj-' + character.id, mesaj?.value || ''); } catch {}
-      const cevrimdisi = await onay('Keep the shop open while you are offline? (Premium, up to 24 hours)');   // çevrimdışı pazar: Premium, en fazla 24 saat
+      const cevrimdisi = await onay('Keep the shop open while you are offline and let your character move freely? (up to 24 hours)');   // çevrimdışı pazar: Premium, en fazla 24 saat
       const d = await rpc('pazar_ac', { p_baslik: mesaj?.value || '', p_esyalar: esya, p_x: p?.x ?? null, p_z: p?.z ?? null, p_cevrimdisi: !!cevrimdisi });
       if (!d || !d.ok) { state.frozen = donmus; if (d) hud.notice?.(d.reason, 'hata'); return; }
       kurmaKapat(); await state.inv?.reload?.();
