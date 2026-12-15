@@ -108,6 +108,37 @@ const PAGES = {
     }, () => { $('#top10-clan', el).innerHTML = hata; });
   },
   async siralama(el) { await siralamaSayfa(el); },
+  drop(el) {
+    el.innerHTML = `<div class="baslik-yazi">Drop tablosu</div>
+      <div class="icerik-kutu"><p>Canavarın adını yaz, düşürdüğü eşyaları ve şanslarını gör.</p>
+        <input id="drop-ara" class="drop-ara" type="search" placeholder="Canavar adı (örn. Wolf)" autocomplete="off" aria-label="Canavar adı">
+        <div id="drop-sonuc" class="drop-sonuc"><p class="soluk">En az 2 harf yaz.</p></div></div>`;
+    let zaman = 0, sira = 0;
+    const goster = async (m) => {
+      const k = $('#drop-detay', el); k.innerHTML = loading;
+      const { data: dr, error } = await sb.from('monster_drops').select('item_num,chance').eq('sid', m.sid).order('chance', { ascending: false });
+      if (error) { k.innerHTML = '<p class="soluk">Drop listesi yüklenemedi.</p>'; return; }
+      const nums = [...new Set((dr || []).map((d) => d.item_num))];
+      const adlar = new Map();
+      if (nums.length) { const { data: it } = await sb.from('items').select('num,name').in('num', nums); for (const i of it || []) adlar.set(i.num, i.name); }
+      const yuzde = (c) => (Number(c) >= 10 ? Number(c).toFixed(0) : Number(c).toFixed(2).replace(/\.?0+$/, '')) + '%';
+      k.innerHTML = `<h3>${esc(m.name)} <span class="soluk">Sv ${m.level} · ${fmt(m.hp)} HP · ${fmt(m.exp)} EXP${m.money ? ' · ' + fmt(m.money) + ' Noah' : ''}</span></h3>` +
+        (dr?.length ? `<table class="liste"><thead><tr><th>Eşya</th><th class="sag">Şans</th></tr></thead><tbody>${dr.map((d) => `<tr><td>${esc(adlar.get(d.item_num) || '#' + d.item_num)}</td><td class="sag">${yuzde(d.chance)}</td></tr>`).join('')}</tbody></table>` : '<p class="soluk">Bu canavarın eşya düşürmesi tanımlı değil.</p>');
+    };
+    $('#drop-ara', el).addEventListener('input', (e) => {
+      clearTimeout(zaman); const q = e.target.value.trim(); const my = ++sira;
+      if (q.length < 2) { $('#drop-sonuc', el).innerHTML = '<p class="soluk">En az 2 harf yaz.</p>'; return; }
+      zaman = setTimeout(async () => {
+        const { data, error } = await sb.from('monsters').select('sid,name,level,hp,exp,money').ilike('name', `%${q.replace(/[%_]/g, '')}%`).order('level').limit(30);
+        if (my !== sira) return;
+        const r = $('#drop-sonuc', el);
+        if (error) { r.innerHTML = '<p class="soluk">Arama yapılamadı.</p>'; return; }
+        if (!data?.length) { r.innerHTML = '<p class="soluk">Canavar bulunamadı.</p>'; return; }
+        r.innerHTML = `<div class="drop-liste">${data.map((m) => `<button type="button" class="drop-mob" data-sid="${m.sid}"><b>${esc(m.name)}</b><span>Sv ${m.level}</span></button>`).join('')}</div><div id="drop-detay" class="drop-detay"></div>`;
+        r.querySelectorAll('.drop-mob').forEach((b) => b.addEventListener('click', () => { r.querySelectorAll('.drop-mob').forEach((x) => x.classList.toggle('secili', x === b)); goster(data.find((m) => String(m.sid) === b.dataset.sid)); }));
+      }, 250);
+    });
+  },
   rehber(el) {
     el.innerHTML = `<div class="baslik-yazi">Rehber</div>
       <div class="rehber-izgara">
