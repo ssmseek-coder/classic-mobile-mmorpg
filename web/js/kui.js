@@ -73,9 +73,10 @@ function spriteStyle(el, sp, w, h) {
  */
 /** Yeni UI_US (1299) paketine yönlendirme: eski yerleşim adı → () => yeni ad (pakette varsa kullanılır, yoksa eski kalır) */
 const yonler = new Map();
-export const yonlendir = (eski, fn) => yonler.set(eski, fn);
+export const yonlendir = (eski, fn, takma = null) => yonler.set(eski, { fn, takma });   // takma: { yeniKimlik: 'eskiKimlik' } (kod eski kimlikleri arar)
 export function buildLayout(name, { className = '' } = {}) {
-  { const y = yonler.get(name)?.(); if (y && UI?.layouts?.[y]) name = y; }
+  let takma = null;
+  { const Y = yonler.get(name), y = Y?.fn(); if (y && UI?.layouts?.[y]) { name = y; takma = Y.takma; } }
   const L = UI.layouts[name]; if (!L) throw new Error('yerleşim yok: ' + name);
   const byId = new Map();
   const make = (n, px, py, parentType, sira = 0, adet = 1) => {
@@ -86,7 +87,7 @@ export function buildLayout(name, { className = '' } = {}) {
     const [x, y, w, h] = n.r;
     el.style.cssText = `left:${x - px}px;top:${y - py}px;width:${w}px;height:${h}px`;
     if (n.hid) el.hidden = true;
-    if (n.id) { el.dataset.id = n.id; if (!byId.has(n.id)) byId.set(n.id, []); byId.get(n.id).push(el); }
+    if (n.id) { const id = takma?.[n.id] || n.id; el.dataset.id = id; if (!byId.has(id)) byId.set(id, []); byId.get(id).push(el); }
     if (n.sp != null) spriteStyle(el, n.sp, w, h);
     if (n.t === 'tx') {
       const s = n.s || 0, fs = n.f ? Math.round(n.f[0] * 1.3) : 12;

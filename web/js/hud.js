@@ -425,12 +425,15 @@ function applyKO() {
     // üst orta duyuru / karşılama şeridi (yeniden doğma penceresi çerçevesi)
     const ban = document.createElement('div'); ban.id = 'duyuru'; ban.className = 'ko-panel'; ban.hidden = true; layer.append(ban);
     // ölüm                                                                      re_resurrection
-    const rs = add('dead', 're_resurrection', 'ko-dead ko-pencere'); rs.el.hidden = true;
+    const deadYeni = sohbet1298Mi() && hasLayout('us_co_dead_us');   // UI_US: 'return town / revival' penceresi
+    const rs = add('dead', deadYeni ? 'us_co_dead_us' : 're_resurrection', 'ko-dead ko-pencere'); rs.el.hidden = true;
+    if (!deadYeni) {
     rs.text('text_explanation_0', 'Öldün.'); rs.text('text_explanation_1', 'Moradon\'da yeniden doğmak için seç.');
     for (const g of ['group_1', 'group_2', 'group_3']) rs.show(g, false);
     // gizlenen 3 satırın boşluğu kapanır: alt bölüm (Tamam) hemen ilk satırın altına; pencere boyu kısalır
     { const gb = rs.get('group_bottom'); if (gb) gb.style.top = '133px'; rs.el.style.height = (299 - 93) + 'px'; }
     rs.get('group_0').querySelector('[data-id="text_msg"]').textContent = 'Moradon\'da yeniden doğ';
+    }
     // çıkış menüsü                                                              re_exitmenu
     // orijinal KnightOnlineEn re_exitmenu (assets/ui/cikis): küçük menü UI_1 (Option / End Game / Cancel); End Game → UI_0 (Character / Exit / Cancel)
     const cikisOrj = sohbet1298Mi() ? false : await ekUI('cikis').catch(() => false);   // 1299: yeni UI_US çıkış menüsü (us_co_exitmenu_us)
@@ -636,6 +639,7 @@ function yeniUIKur() {
   yonlendir('re_exitmenu', () => 'us_co_exitmenu_us');
   yonlendir('re_warehouse', () => `us_${u()}_warehouse_us`);
   yonlendir('re_notice', () => `us_${u()}_notice_us`);
+  yonlendir('re_messagebox', () => `us_${u()}_messagebox_us`, { btn_yes: 'Btn_Yes', btn_no: 'Btn_No', btn_cancel: 'Btn_Cancel', btn_ok: 'Btn_Ok' });
 }
 function sohbet1298Mi() {
   let v = null; try { const q = new URLSearchParams(location.search).get('hud'); if (q === 'myko' || q === 'klasik') localStorage.setItem('ko-hud', q); v = localStorage.getItem('ko-hud'); } catch {}
@@ -1561,9 +1565,13 @@ export const hud = {
       const ek = (ad) => { const sesli = [...ad.toLowerCase()].reverse().find((h) => 'aeıioöuü'.includes(h)) || 'a'; const s = /[fstkçşhp]$/i.test(ad) ? 't' : 'd'; return /(s[ıiuü])$/i.test(ad) ? `${ad}'n${'aıou'.includes(sesli) ? 'da' : 'de'}` : `${ad}'${s}${'aıou'.includes(sesli) ? 'a' : 'e'}`; };
       const yazi = arena === 'us' ? ['Ulusunun üssünde yeniden doğmak için onayla.', 'Ulus üssünde doğ'] : arena === true ? ['Arenaya dönmek için onayla.', 'Arena girişinde yeniden doğ']
         : arena?.us ? [`${ek(yer)} ulusunun doğma noktasında yeniden doğmak için seç.`, `${ek(yer)} yeniden doğ`] : [`${ek(yer)} yeniden doğmak için seç.`, `${ek(yer)} yeniden doğ`];
+      const go = () => { KO.dead.el.hidden = true; onRevive(); };
+      if (KO.dead.get('Text_Town')) {   // UI_US: tek eylem — yeniden doğ
+        KO.dead.text('Text_Town', yazi[1]); KO.dead.show('Text_Alive', false); KO.dead.el.title = yazi[0];
+        KO.dead.click('Text_Town', go); return;
+      }
       KO.dead.text('text_explanation_1', yazi[0]);
       KO.dead.get('group_0').querySelector('[data-id="text_msg"]').textContent = yazi[1];
-      const go = () => { KO.dead.el.hidden = true; onRevive(); };
       KO.dead.get('group_0').querySelector('[data-id="btn"]').onclick = go; KO.dead.click('btn_ok', go);
       return;
     }
