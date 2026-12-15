@@ -1050,6 +1050,7 @@ export function olcekTutamak(el, key, kose) {
 let _rl = 0; const relayoutSoon = () => { clearTimeout(_rl); _rl = setTimeout(() => { try { layout(); } catch {} }, 30); };
 function mobilBilgiPenceresiSigdir(L) {
   if (!L?.el) return;
+  if (L.el.classList.contains('ko-k98')) return k98Yer(L, 'sol');
   const el = L.el, kh = document.getElementById('kohud');
   const dokunmatik = window.matchMedia?.('(pointer: coarse)').matches;
   if (innerWidth > 900 && !dokunmatik) {
@@ -1073,7 +1074,7 @@ function mobilBilgiPenceresiSigdir(L) {
   requestAnimationFrame(uygula);
 }
 function mobilYanPencereSigdir(L) {
-  if (!L?.el) return;
+  if (!L?.el || L.el.classList.contains('ko-k98')) return;
   const el = L.el, dokunmatik = window.matchMedia?.('(pointer: coarse)').matches;
   if (innerWidth > 900 && !dokunmatik) {
     el.style.transform = '';
@@ -1147,8 +1148,31 @@ function sagaKaydirKapat(L) {
   el.style.transition = 'translate .22s cubic-bezier(.5,0,.8,.4)'; el.style.translate = `${gen}px 0`;
   L._kapT = setTimeout(() => { el.hidden = true; L._kapaniyor = false; el.style.transition = 'none'; el.style.translate = '0 0'; }, 220);
 }
+/** KO 1298 pencereleri (ko-k98): ekranı kaplamaz; üst çerçeve ile alt çubuk arasına sığacak kadar küçülür.
+ *  Dikey ekranda yatayda ortalanır, yatay ekranda envanter/yetenek sağ, karakter sol kenara oturur. */
+function k98Yer(L, yan) {
+  const el = L.el; if (!el || el.hidden || !el.isConnected) return;
+  L._kapaniyor = false; el.dataset.sabit = '1';
+  el.style.right = el.style.bottom = 'auto'; el.style.margin = '0'; el.style.transition = 'none'; el.style.translate = '0 0';
+  const uygula = () => {
+    if (el.hidden || !el.isConnected) return;
+    const kh = document.getElementById('kohud');
+    const zoom = (parseFloat(getComputedStyle(kh || document.body).zoom) || 1) * uiScale();
+    const vw = (window.visualViewport?.width || innerWidth) / zoom, vh = (window.visualViewport?.height || innerHeight) / zoom;
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
+    const dikey = vh > vw, cerAlt = document.getElementById('ko-myko-cer')?.getBoundingClientRect().bottom || 0, ust = Math.max(dikey ? 66 : 50, cerAlt + 4) / zoom, alt = (dikey ? 40 : 38) / zoom, yan8 = 6 / zoom;
+    const enBuyuk = document.documentElement.classList.contains('ko-dokunmatik') ? 1.45 : 1;   // telefonda arayüz küçültüldüğü için pencere sığdığı kadar büyür
+    const scale = Math.max(.3, Math.min(enBuyuk, (vw - 2 * yan8) / w, (vh - ust - alt) / h));
+    el.style.transformOrigin = 'top left'; el.style.transform = `scale(${scale})`;
+    const gw = w * scale, gh = h * scale;
+    el.style.left = (dikey ? (vw - gw) / 2 : yan === 'sol' ? yan8 : vw - gw - yan8) + 'px';
+    el.style.top = Math.max(ust, Math.min(ust + (vh - ust - alt - gh) / 2, vh - alt - gh)) + 'px';
+  };
+  uygula(); requestAnimationFrame(uygula);
+}
 /** yan: 'sag' | 'sol'; komsu: sağda açık duran pencere (beceri penceresi envanterin soluna yaslanır) */
 function yanaYasla(L, yan, kaymasiz = false, komsu = null) {
+  if (L?.el?.classList.contains('ko-k98')) return k98Yer(L, yan);
   L._kapaniyor = false;
   const el = L.el; el.dataset.sabit = '1';
   el.style.right = el.style.bottom = 'auto'; el.style.margin = '0';
