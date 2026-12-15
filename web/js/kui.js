@@ -71,7 +71,11 @@ function spriteStyle(el, sp, w, h) {
  *   all(id)   aynı kimlikli tüm öğeler
  *   progress(id, oran)  text(id, s)  show(id, bool)  click(id, fn)
  */
+/** Yeni UI_US (1299) paketine yönlendirme: eski yerleşim adı → () => yeni ad (pakette varsa kullanılır, yoksa eski kalır) */
+const yonler = new Map();
+export const yonlendir = (eski, fn) => yonler.set(eski, fn);
 export function buildLayout(name, { className = '' } = {}) {
+  { const y = yonler.get(name)?.(); if (y && UI?.layouts?.[y]) name = y; }
   const L = UI.layouts[name]; if (!L) throw new Error('yerleşim yok: ' + name);
   const byId = new Map();
   const make = (n, px, py, parentType, sira = 0, adet = 1) => {

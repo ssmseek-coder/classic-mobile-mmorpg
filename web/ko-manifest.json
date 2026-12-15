@@ -1,5 +1,5 @@
 {
-  "v": "mxok4pke",
+  "v": "mxolcm42",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -14269,6 +14269,886 @@
       412753,
       "bebd84a0d36d"
     ],
+    "assets/ui/us1299/aksleqios-inventory.webp": [
+      38034,
+      "0a9b6b138a82"
+    ],
+    "assets/ui/us1299/aksleqios-quest01.webp": [
+      21116,
+      "d75a77fbc3d3"
+    ],
+    "assets/ui/us1299/aksleqios-seed.webp": [
+      49440,
+      "47d0b057e9fd"
+    ],
+    "assets/ui/us1299/aksleqios_balloon_1.webp": [
+      718,
+      "52f189b37fac"
+    ],
+    "assets/ui/us1299/aksleqios_cmdlist.webp": [
+      4300,
+      "813d17c857c9"
+    ],
+    "assets/ui/us1299/aksleqios_hotkey.webp": [
+      27942,
+      "cb8e184a939e"
+    ],
+    "assets/ui/us1299/aksleqios_inventory1.webp": [
+      38034,
+      "0a9b6b138a82"
+    ],
+    "assets/ui/us1299/aksleqios_inventory2.webp": [
+      14312,
+      "13acb22b58f6"
+    ],
+    "assets/ui/us1299/aksleqios_kron.webp": [
+      4930,
+      "f58d5a1c46aa"
+    ],
+    "assets/ui/us1299/aksleqios_main_ui_01.webp": [
+      60226,
+      "8e193e5bd063"
+    ],
+    "assets/ui/us1299/aksleqios_marketing.webp": [
+      72080,
+      "6af5420ce0f3"
+    ],
+    "assets/ui/us1299/aksleqios_message.webp": [
+      85910,
+      "037dd194eacd"
+    ],
+    "assets/ui/us1299/aksleqios_npc_1.webp": [
+      44776,
+      "8e27cc9a7906"
+    ],
+    "assets/ui/us1299/aksleqios_npc_2.webp": [
+      68430,
+      "d73cd261b1f4"
+    ],
+    "assets/ui/us1299/aksleqios_npc_3.webp": [
+      6376,
+      "96e3439b374b"
+    ],
+    "assets/ui/us1299/aksleqios_quest02.webp": [
+      68994,
+      "9bb43ba5bd02"
+    ],
+    "assets/ui/us1299/aksleqios_quest03.webp": [
+      44578,
+      "ab6cb8940a5e"
+    ],
+    "assets/ui/us1299/aksleqios_seed.webp": [
+      43380,
+      "b2457df2c806"
+    ],
+    "assets/ui/us1299/aksleqios_sellja.webp": [
+      4742,
+      "02b0af73fd85"
+    ],
+    "assets/ui/us1299/aksleqios_skill.webp": [
+      18002,
+      "ccc0c67ebaa4"
+    ],
+    "assets/ui/us1299/aksleqios_skill1.webp": [
+      18002,
+      "ccc0c67ebaa4"
+    ],
+    "assets/ui/us1299/aksleqios_skill2.webp": [
+      36502,
+      "602509e46ed7"
+    ],
+    "assets/ui/us1299/anger.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/buysellmuam.webp": [
+      5548,
+      "f5810cf26a14"
+    ],
+    "assets/ui/us1299/charactercreate_02_us.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/cloak_c_00.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/cloak_m_01.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/cmdlist_dxt_us.webp": [
+      4300,
+      "813d17c857c9"
+    ],
+    "assets/ui/us1299/co_blocks_us.webp": [
+      4236,
+      "93ffe7d89add"
+    ],
+    "assets/ui/us1299/co_change_us.uif.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/co_charactercreate_el.webp": [
+      299812,
+      "fbdd50cc3cd6"
+    ],
+    "assets/ui/us1299/co_inventory.webp": [
+      39266,
+      "3627dbb9959a"
+    ],
+    "assets/ui/us1299/co_inventory02.webp": [
+      15600,
+      "38ab184f7836"
+    ],
+    "assets/ui/us1299/co_quest02.webp": [
+      68994,
+      "9bb43ba5bd02"
+    ],
+    "assets/ui/us1299/co_seed_help.webp": [
+      80366,
+      "8658b412e7c5"
+    ],
+    "assets/ui/us1299/co_seed_help02.webp": [
+      73196,
+      "3789667ca541"
+    ],
+    "assets/ui/us1299/co_show_icon.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/co_skill2.webp": [
+      36502,
+      "602509e46ed7"
+    ],
+    "assets/ui/us1299/disguise_ring_us.webp": [
+      27384,
+      "53724c298e2f"
+    ],
+    "assets/ui/us1299/ei_ka_national_01_us.webp": [
+      96150,
+      "b2ab9f96c769"
+    ],
+    "assets/ui/us1299/ei_ka_national_02_us.webp": [
+      96734,
+      "6599f797ea8f"
+    ],
+    "assets/ui/us1299/ei_ka_national_03_us.webp": [
+      74620,
+      "10cf29ec2ccf"
+    ],
+    "assets/ui/us1299/el_grade_1.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/el_grade_2.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/el_grade_3.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/el_grade_4.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/el_grade_5.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/el_ka_symbol_us.webp": [
+      63382,
+      "7341589666ba"
+    ],
+    "assets/ui/us1299/el_knights_us.webp": [
+      27442,
+      "036d1e45f3b6"
+    ],
+    "assets/ui/us1299/el_login01_img_us.webp": [
+      76146,
+      "e2cfac84ab88"
+    ],
+    "assets/ui/us1299/el_login02_img_us.webp": [
+      86240,
+      "07c888af4242"
+    ],
+    "assets/ui/us1299/el_login03_img_us.webp": [
+      75472,
+      "d13694c5daf2"
+    ],
+    "assets/ui/us1299/el_nationselect_01_us.webp": [
+      90794,
+      "461fccc72820"
+    ],
+    "assets/ui/us1299/el_nationselect_02_en.webp": [
+      85636,
+      "20672bf4cd87"
+    ],
+    "assets/ui/us1299/el_nationselect_02_us.webp": [
+      85636,
+      "20672bf4cd87"
+    ],
+    "assets/ui/us1299/el_nationselect_03_us.webp": [
+      72648,
+      "d2380f41cc5b"
+    ],
+    "assets/ui/us1299/el_page_quest_us.webp": [
+      3822,
+      "f53279bd2cbd"
+    ],
+    "assets/ui/us1299/final_01_0001.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0001�dxt.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0002.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0003.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0004.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0005.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0006.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0007.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0008.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0009.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0010.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0011.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0012.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0013.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0014.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0015.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0016.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0017.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0018.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/final_01_0019.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/fireko_03_us.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/in01.webp": [
+      27942,
+      "cb8e184a939e"
+    ],
+    "assets/ui/us1299/item_failbar0000.webp": [
+      824,
+      "9c02e4ee082c"
+    ],
+    "assets/ui/us1299/item_failbar00001.webp": [
+      890,
+      "e8757c5713dd"
+    ],
+    "assets/ui/us1299/item_failbar0000_us.webp": [
+      824,
+      "9c02e4ee082c"
+    ],
+    "assets/ui/us1299/item_failbar0001.webp": [
+      890,
+      "e8757c5713dd"
+    ],
+    "assets/ui/us1299/item_failbar0001_us.webp": [
+      890,
+      "e8757c5713dd"
+    ],
+    "assets/ui/us1299/item_failbar0002.webp": [
+      902,
+      "012bc53b60ea"
+    ],
+    "assets/ui/us1299/item_failbar0002_us.webp": [
+      902,
+      "012bc53b60ea"
+    ],
+    "assets/ui/us1299/item_failbar0003.webp": [
+      916,
+      "8f4f753b17f3"
+    ],
+    "assets/ui/us1299/item_failbar0003_us.webp": [
+      916,
+      "8f4f753b17f3"
+    ],
+    "assets/ui/us1299/item_failbar0004.webp": [
+      880,
+      "4c3451485b08"
+    ],
+    "assets/ui/us1299/item_failbar0004_us.webp": [
+      880,
+      "4c3451485b08"
+    ],
+    "assets/ui/us1299/item_failbar0005.webp": [
+      892,
+      "1f64266b8c5e"
+    ],
+    "assets/ui/us1299/item_failbar0005_us.webp": [
+      892,
+      "1f64266b8c5e"
+    ],
+    "assets/ui/us1299/item_failbar0006.webp": [
+      902,
+      "979defcd07f3"
+    ],
+    "assets/ui/us1299/item_failbar0006_us.webp": [
+      902,
+      "979defcd07f3"
+    ],
+    "assets/ui/us1299/item_failbar0007.webp": [
+      870,
+      "13b16207ed11"
+    ],
+    "assets/ui/us1299/item_failbar0007_us.webp": [
+      870,
+      "13b16207ed11"
+    ],
+    "assets/ui/us1299/item_failbar0008.webp": [
+      850,
+      "bb746736b672"
+    ],
+    "assets/ui/us1299/item_failbar0008_us.webp": [
+      850,
+      "bb746736b672"
+    ],
+    "assets/ui/us1299/item_failbar0009.webp": [
+      800,
+      "e54351bf8f6a"
+    ],
+    "assets/ui/us1299/item_failbar0009_us.webp": [
+      800,
+      "e54351bf8f6a"
+    ],
+    "assets/ui/us1299/item_loadbar0000.webp": [
+      1002,
+      "469891064377"
+    ],
+    "assets/ui/us1299/item_loadbar0000_us.webp": [
+      1002,
+      "469891064377"
+    ],
+    "assets/ui/us1299/item_loadbar0001.webp": [
+      1000,
+      "e4f22b00ce67"
+    ],
+    "assets/ui/us1299/item_loadbar0001_us.webp": [
+      1000,
+      "e4f22b00ce67"
+    ],
+    "assets/ui/us1299/item_loadbar0002.webp": [
+      998,
+      "bc9ff5b9a08c"
+    ],
+    "assets/ui/us1299/item_loadbar0002_us.webp": [
+      998,
+      "bc9ff5b9a08c"
+    ],
+    "assets/ui/us1299/item_loadbar0003.webp": [
+      1010,
+      "86732ade4835"
+    ],
+    "assets/ui/us1299/item_loadbar0003_us.webp": [
+      1010,
+      "86732ade4835"
+    ],
+    "assets/ui/us1299/item_loadbar0004.webp": [
+      972,
+      "853493f4502d"
+    ],
+    "assets/ui/us1299/item_loadbar0004_us.webp": [
+      972,
+      "853493f4502d"
+    ],
+    "assets/ui/us1299/item_loadbar0005.webp": [
+      948,
+      "a9994389235f"
+    ],
+    "assets/ui/us1299/item_loadbar0005_us.webp": [
+      948,
+      "a9994389235f"
+    ],
+    "assets/ui/us1299/item_loadbar0006.webp": [
+      928,
+      "c1abbdf08ca9"
+    ],
+    "assets/ui/us1299/item_loadbar0006_us.webp": [
+      928,
+      "c1abbdf08ca9"
+    ],
+    "assets/ui/us1299/item_loadbar0007.webp": [
+      960,
+      "4c77dafce175"
+    ],
+    "assets/ui/us1299/item_loadbar0007_us.webp": [
+      960,
+      "4c77dafce175"
+    ],
+    "assets/ui/us1299/item_loadbar0008.webp": [
+      974,
+      "564e6dccb8e7"
+    ],
+    "assets/ui/us1299/item_loadbar0008_us.webp": [
+      974,
+      "564e6dccb8e7"
+    ],
+    "assets/ui/us1299/item_loadbar0009.webp": [
+      904,
+      "227fed0da654"
+    ],
+    "assets/ui/us1299/item_loadbar0009_us.webp": [
+      904,
+      "227fed0da654"
+    ],
+    "assets/ui/us1299/ka_login01_img_us.webp": [
+      63348,
+      "7b75891336f5"
+    ],
+    "assets/ui/us1299/ka_login02_img_us.webp": [
+      106126,
+      "498368d441f5"
+    ],
+    "assets/ui/us1299/ka_login03_img_us.webp": [
+      79146,
+      "0908fe3bcfa2"
+    ],
+    "assets/ui/us1299/ka_nationselect_01_us.webp": [
+      97616,
+      "e1f50491f3a7"
+    ],
+    "assets/ui/us1299/ka_nationselect_02_us.webp": [
+      40912,
+      "6ecf8a67bbcc"
+    ],
+    "assets/ui/us1299/king_explain_02_us.webp": [
+      30800,
+      "f59d4e148278"
+    ],
+    "assets/ui/us1299/king_explain_03_us.webp": [
+      25046,
+      "46c54495b5ea"
+    ],
+    "assets/ui/us1299/logout_ka03_1.webp": [
+      74222,
+      "98a729371a08"
+    ],
+    "assets/ui/us1299/logout_ka03_2.webp": [
+      41800,
+      "0e22e2ab29a4"
+    ],
+    "assets/ui/us1299/logout_ka03_3.webp": [
+      52914,
+      "31b7f17a60de"
+    ],
+    "assets/ui/us1299/main_ui_01.webp": [
+      60158,
+      "6d7599abbeac"
+    ],
+    "assets/ui/us1299/main_ui_02.webp": [
+      50742,
+      "08517e532e85"
+    ],
+    "assets/ui/us1299/npc_2.webp": [
+      68430,
+      "d73cd261b1f4"
+    ],
+    "assets/ui/us1299/npcquest_01.webp": [
+      44776,
+      "8e27cc9a7906"
+    ],
+    "assets/ui/us1299/quest_03.webp": [
+      70624,
+      "66a4198dcfaa"
+    ],
+    "assets/ui/us1299/rental_system_01_us.webp": [
+      34076,
+      "f29a2951cc5e"
+    ],
+    "assets/ui/us1299/rental_system_02_us.webp": [
+      29430,
+      "47e4c43c83a1"
+    ],
+    "assets/ui/us1299/rental_system_03.webp": [
+      66214,
+      "ae84faea1a42"
+    ],
+    "assets/ui/us1299/rental_system_03_us.webp": [
+      13194,
+      "8304026024c2"
+    ],
+    "assets/ui/us1299/ring_upgrade.webp": [
+      24056,
+      "bbfdf19a5b8f"
+    ],
+    "assets/ui/us1299/seed_op.webp": [
+      49440,
+      "47d0b057e9fd"
+    ],
+    "assets/ui/us1299/seed_op_us.webp": [
+      43380,
+      "b2457df2c806"
+    ],
+    "assets/ui/us1299/service_logos.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/service_logos_us.webp": [
+      10632,
+      "e96a7d9e1898"
+    ],
+    "assets/ui/us1299/stadium_01.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/symbolmark.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/ui.json": [
+      946636,
+      "cdde5b3457ff"
+    ],
+    "assets/ui/us1299/ui_challenge_01_us.webp": [
+      34118,
+      "0599f7841b42"
+    ],
+    "assets/ui/us1299/ui_challenge_02_us.webp": [
+      109268,
+      "df5b2db64ea9"
+    ],
+    "assets/ui/us1299/ui_challenge_03_us.webp": [
+      105350,
+      "7f86ff64b800"
+    ],
+    "assets/ui/us1299/ui_challenge_04_us.webp": [
+      108692,
+      "8faafda91a49"
+    ],
+    "assets/ui/us1299/ui_challenge_05_us.webp": [
+      94336,
+      "503dbee806b6"
+    ],
+    "assets/ui/us1299/ui_challenge_list_us.webp": [
+      98594,
+      "4e37d671dbbf"
+    ],
+    "assets/ui/us1299/ui_charactercreate_01.webp": [
+      49916,
+      "709e169f4f13"
+    ],
+    "assets/ui/us1299/ui_charactercreate_01_us.webp": [
+      49916,
+      "709e169f4f13"
+    ],
+    "assets/ui/us1299/ui_charactercreate_02_us.webp": [
+      54996,
+      "fa2bdb500a3b"
+    ],
+    "assets/ui/us1299/ui_charactercreate_03_us.webp": [
+      43284,
+      "3e951eccf7e0"
+    ],
+    "assets/ui/us1299/ui_cmdedit_us.webp": [
+      3950,
+      "9ae7f69fc46b"
+    ],
+    "assets/ui/us1299/ui_curtail_us.webp": [
+      36852,
+      "454cbe3d1eff"
+    ],
+    "assets/ui/us1299/ui_el_charcreate01_us.webp": [
+      94614,
+      "cee23879a992"
+    ],
+    "assets/ui/us1299/ui_el_charcreate02_us.webp": [
+      75158,
+      "3dd99dba3f53"
+    ],
+    "assets/ui/us1299/ui_el_clan_us.webp": [
+      19028,
+      "e7ef214f061f"
+    ],
+    "assets/ui/us1299/ui_el_friend_us.webp": [
+      22976,
+      "8586e067e924"
+    ],
+    "assets/ui/us1299/ui_el_inven.webp": [
+      36040,
+      "65b3bdcbca9c"
+    ],
+    "assets/ui/us1299/ui_el_knights.webp": [
+      63238,
+      "35636f845d12"
+    ],
+    "assets/ui/us1299/ui_el_knights_us.webp": [
+      63238,
+      "35636f845d12"
+    ],
+    "assets/ui/us1299/ui_el_levelquest_en.webp": [
+      42524,
+      "f7a27c0c73d7"
+    ],
+    "assets/ui/us1299/ui_el_levelquest_us.webp": [
+      42524,
+      "f7a27c0c73d7"
+    ],
+    "assets/ui/us1299/ui_el_loding_01_en.webp": [
+      87420,
+      "9818249ef0f6"
+    ],
+    "assets/ui/us1299/ui_el_loding_02_en.webp": [
+      74166,
+      "956266ad0210"
+    ],
+    "assets/ui/us1299/ui_el_myinfo_en.webp": [
+      41596,
+      "283b7c2d3153"
+    ],
+    "assets/ui/us1299/ui_el_myinfo_us.webp": [
+      41596,
+      "283b7c2d3153"
+    ],
+    "assets/ui/us1299/ui_el_partyboard_us.webp": [
+      17160,
+      "53815a4afba6"
+    ],
+    "assets/ui/us1299/ui_el_saleboard_us.webp": [
+      25718,
+      "1a3bba66de50"
+    ],
+    "assets/ui/us1299/ui_el_skill01_en.webp": [
+      33266,
+      "b7992445a202"
+    ],
+    "assets/ui/us1299/ui_el_skill02_en.webp": [
+      39526,
+      "61ba2c0acfbd"
+    ],
+    "assets/ui/us1299/ui_el_skill02_us.webp": [
+      39526,
+      "61ba2c0acfbd"
+    ],
+    "assets/ui/us1299/ui_el_statebar_us.webp": [
+      60034,
+      "171fc2afb749"
+    ],
+    "assets/ui/us1299/ui_el_transaction_person_trade.webp": [
+      34704,
+      "54225d7e804c"
+    ],
+    "assets/ui/us1299/ui_el_transaction_person_trade_us.webp": [
+      34704,
+      "54225d7e804c"
+    ],
+    "assets/ui/us1299/ui_el_warehouse.webp": [
+      20704,
+      "5b982504f66c"
+    ],
+    "assets/ui/us1299/ui_elmo_main_us.webp": [
+      65764,
+      "051ea3ed2bb1"
+    ],
+    "assets/ui/us1299/ui_endmessage_us.webp": [
+      54476,
+      "63ff998c52d6"
+    ],
+    "assets/ui/us1299/ui_handphone.webp": [
+      37604,
+      "02f7867f497c"
+    ],
+    "assets/ui/us1299/ui_inn_password_us.webp": [
+      72818,
+      "6b2ca85b8a73"
+    ],
+    "assets/ui/us1299/ui_ka_inven_us.webp": [
+      29938,
+      "d1f14c37f0b1"
+    ],
+    "assets/ui/us1299/ui_ka_levelquest_us.webp": [
+      40884,
+      "3f9abc9a8267"
+    ],
+    "assets/ui/us1299/ui_ka_loding_02_en.webp": [
+      65480,
+      "efc0b5d36922"
+    ],
+    "assets/ui/us1299/ui_ka_loding_02_us.webp": [
+      65480,
+      "efc0b5d36922"
+    ],
+    "assets/ui/us1299/ui_ka_transaction_person_trade_us.webp": [
+      27154,
+      "4882f9bad09e"
+    ],
+    "assets/ui/us1299/ui_ka_warehouse_us.webp": [
+      16680,
+      "0d15a63c2277"
+    ],
+    "assets/ui/us1299/ui_knights_crest_us.webp": [
+      36556,
+      "2bb83b88c6ea"
+    ],
+    "assets/ui/us1299/ui_loding_us.webp": [
+      50538,
+      "1171089bf328"
+    ],
+    "assets/ui/us1299/ui_login_01_us.webp": [
+      57746,
+      "a9ef0b4a37b6"
+    ],
+    "assets/ui/us1299/ui_login_02.webp": [
+      33876,
+      "e6357c63f175"
+    ],
+    "assets/ui/us1299/ui_login_02_us.webp": [
+      33876,
+      "e6357c63f175"
+    ],
+    "assets/ui/us1299/ui_login_us.webp": [
+      78536,
+      "5139c1797e31"
+    ],
+    "assets/ui/us1299/ui_mantle_us.webp": [
+      10640,
+      "167ce83b7acb"
+    ],
+    "assets/ui/us1299/ui_marketing_us.webp": [
+      72080,
+      "6af5420ce0f3"
+    ],
+    "assets/ui/us1299/ui_message.webp": [
+      82224,
+      "f2964d5760d2"
+    ],
+    "assets/ui/us1299/ui_message_us.webp": [
+      82224,
+      "f2964d5760d2"
+    ],
+    "assets/ui/us1299/ui_monster_us.webp": [
+      18160,
+      "035cad35d33b"
+    ],
+    "assets/ui/us1299/ui_partyboard_us.webp": [
+      35430,
+      "4b757be1454c"
+    ],
+    "assets/ui/us1299/ui_quest_us.webp": [
+      52718,
+      "dfa56e1805b2"
+    ],
+    "assets/ui/us1299/ui_symbol_us.webp": [
+      18972,
+      "5dbf2e0245ca"
+    ],
+    "assets/ui/us1299/ui_upgrade_ring_us.webp": [
+      67750,
+      "3bf71fef1f5a"
+    ],
+    "assets/ui/us1299/ui_upgrade_us.webp": [
+      72734,
+      "b9fe3c3108ac"
+    ],
+    "assets/ui/us1299/ui_usa_logo_us.webp": [
+      22054,
+      "58818805f73d"
+    ],
+    "assets/ui/us1299/ui_warfare_01_en.webp": [
+      33082,
+      "5b469056f29b"
+    ],
+    "assets/ui/us1299/ui_warfare_01_us.webp": [
+      23760,
+      "ecb48efa8037"
+    ],
+    "assets/ui/us1299/ui_warfare_us.webp": [
+      35618,
+      "a19a43240d3b"
+    ],
+    "assets/ui/us1299/ui_whisper_en.webp": [
+      41280,
+      "41d886e212b9"
+    ],
+    "assets/ui/us1299/ui_whisper_us.webp": [
+      41280,
+      "41d886e212b9"
+    ],
+    "assets/ui/us1299/wrc-seed.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/wrc_hotkey.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/wrc_main_ui_01.webp": [
+      60158,
+      "6d7599abbeac"
+    ],
+    "assets/ui/us1299/wrc_skill.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/wrc_skill2.webp": [
+      582,
+      "34f711235977"
+    ],
+    "assets/ui/us1299/xfd_rental.webp": [
+      66214,
+      "ae84faea1a42"
+    ],
+    "assets/ui/us1299/yan_panel.webp": [
+      6854,
+      "ece5d3cfd7c7"
+    ],
     "assets/ui/userlistmenu/atlas_0.webp": [
       1088,
       "bb2305f0114c"
@@ -14774,8 +15654,8 @@
       "86402889cf0b"
     ],
     "js/hud.js": [
-      139994,
-      "130e98a84456"
+      140698,
+      "758ccc3d7946"
     ],
     "js/ipucu-tablo.js": [
       1655,
@@ -14838,8 +15718,8 @@
       "4ac181b81194"
     ],
     "js/kui.js": [
-      10022,
-      "5d176759ee2a"
+      10318,
+      "7d8894a768ca"
     ],
     "js/kutuphane.js": [
       7045,

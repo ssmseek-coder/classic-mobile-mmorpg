@@ -6,7 +6,7 @@ import { DUNYA_98 } from './config.js';
 import { sandikEl, dropAc, dropKapat, dropOnYukle } from './mob-drop.js';
 import { initYetenekPenceresi } from './yetenek.js';
 import { sesUi } from './ses.js';
-import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI } from './kui.js';
+import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI, yonlendir } from './kui.js';
 import { enMesaj, trYedek } from './sunucu-mesaj.js';
 const MARKUP = `<div id="hud" hidden>
   <div id="durum" class="ko-hud">
@@ -150,7 +150,8 @@ function applyKO() {
     await ekUI('arkadas').catch(() => false);
     await ekUI('yeniui').catch(() => false);
     await ekUI('orj').catch(() => false);
-    if (sohbet1298Mi()) await ekUI('k99win').catch(() => false);   // KO 1298 özgün pencereler: envanter, karakter, yetenek
+    if (sohbet1298Mi()) await ekUI('k99win').catch(() => false);
+    if (sohbet1298Mi()) { await ekUI('us1299', () => false).catch(() => false); yeniUIKur(); }   // KO 1298 (UI_US) tek paket: tüm pencereler bu pakete yönlenir   // KO 1298 özgün pencereler: envanter, karakter, yetenek
     await ekUI('hedeforj').catch(() => false);   // (31.10) KO orijinal hedef can çubuğu (re_target_framebar, frame_4: sembol kutusu + ok ucu)   // orijinal KO (NTTGame KnightOnlineEn) yerleşimleri — aynı adlı v2038 yerleşimlerinin üstüne yazar (uyumsuz olanlar: hpbar, hotkey, chatting_box, target_framebar, genie, tradeprice/inventory hariç)   // DeaFSoft 2369 özel yerleşimleri (.dfsoft çözülmüş: re_taskbar_main, re_inventory …) — aynı adlı v2038 yerleşimlerinin üstüne yazar   // deadsoft 2369 yeni pencereler: re_page_state (statü), re_taskbar_sub, re_transaction, re_quest_npc_menu, re_title_window, re_skill   // deadsoft re_page_friends + re_minimenu (arkadaş listesi, oyuncu sağ tık menüsü)
     const pre = nation === 2 ? 'el' : 'ka';
     const need = ['re_hpbar', 're_hotkey', 're_taskbar_main', `${pre}_chat_us`, 're_target_framebar', 're_minimap', 're_resurrection', 're_exitmenu', 're_messagebox'];
@@ -432,7 +433,7 @@ function applyKO() {
     rs.get('group_0').querySelector('[data-id="text_msg"]').textContent = 'Moradon\'da yeniden doğ';
     // çıkış menüsü                                                              re_exitmenu
     // orijinal KnightOnlineEn re_exitmenu (assets/ui/cikis): küçük menü UI_1 (Option / End Game / Cancel); End Game → UI_0 (Character / Exit / Cancel)
-    const cikisOrj = await ekUI('cikis').catch(() => false);
+    const cikisOrj = sohbet1298Mi() ? false : await ekUI('cikis').catch(() => false);   // 1299: yeni UI_US çıkış menüsü (us_co_exitmenu_us)
     const ex = add('exit', 're_exitmenu', 'ko-exit ko-pencere' + (cikisOrj ? ' ko-exit-orj' : '')); ex.el.hidden = true;
     const leave = async (url) => { try { await Promise.race([hud.beforeExit?.(), new Promise((r) => setTimeout(r, 1500))]); } catch {} location.href = url; };   // çıkmadan önce konum kaydı
     hud.oyundanCik = leave;
@@ -467,7 +468,7 @@ function applyKO() {
       tik(U0, 'btn_exit', () => leave('index.html'));
       tik(U0, 'btn_cancel', () => goster(false));
       new MutationObserver(() => { if (ex.el.hidden) goster(false); }).observe(ex.el, { attributes: true, attributeFilter: ['hidden'] });
-    } else translateExit(ex);
+    } else if (!sohbet1298Mi()) translateExit(ex);
     // ileti kutusu                                                              re_messagebox
     const mb = add('msg', 're_messagebox', 'ko-msg ko-pencere'); mb.el.hidden = true;
     // orijinal KO re_messagebox: eşya parçalama (Block düğmesi, eşya ikonu / adı, süre çubuğu, deneme yazısı 'aaaa…') öğeleri — genel kutularda gizli
@@ -629,6 +630,13 @@ function applyKO() {
 }
 
 // ---- Myko HUD (1299): sohbet + işlem bilgisi KO 1298'in kendi yerleşimiyle (ka/el_chat_us, ka_msgoutput_us). Sekmeler yazılan kanalı + görüntülenen türü seçer, yandaki ok kutuları türü açar / kapatır.
+// eski yerleşim adı → UI_US pakettekisi (ulusa göre ka / el). Eklenen her satır o pencerenin görünümünü yeni pakete geçirir.
+function yeniUIKur() {
+  const u = () => (document.documentElement.classList.contains('ulus-2') ? 'el' : 'ka');
+  yonlendir('re_exitmenu', () => 'us_co_exitmenu_us');
+  yonlendir('re_warehouse', () => `us_${u()}_warehouse_us`);
+  yonlendir('re_notice', () => `us_${u()}_notice_us`);
+}
 function sohbet1298Mi() {
   let v = null; try { const q = new URLSearchParams(location.search).get('hud'); if (q === 'myko' || q === 'klasik') localStorage.setItem('ko-hud', q); v = localStorage.getItem('ko-hud'); } catch {}
   return v === 'myko' ? true : v === 'klasik' ? false : DUNYA_98;
