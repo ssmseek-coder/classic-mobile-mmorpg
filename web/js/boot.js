@@ -14,6 +14,8 @@ window.KO_BOOT = (async () => {
   const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek({ ...(ayrik ? { auth: { storageKey: ayrik, storage: window.sessionStorage } } : {}), realtime: { ...(typeof Worker === 'function' ? { worker: true } : {}), heartbeatIntervalMs: 15000, reconnectAfterMs: (n) => [500, 1000, 2000, 4000][n - 1] || 5000 } })));
   // sb.rpc / sb.from(...) sorgu nesneleri yalnız then'li (thenable): .catch / .finally yok → kodun her yerinde güvenle zincirlenebilsin
   { const r0 = sb.rpc.bind(sb); sb.rpc = (...a) => { const q = r0(...a); if (q && typeof q.catch !== 'function') { q.catch = (f) => Promise.resolve(q).catch(f); q.finally = (f) => Promise.resolve(q).finally(f); } return q; }; }
+  // dosya yaması (launcher yerine): giriş ekranı açıkken arka planda; ana sayfadaki "Oyuna giriş" doğrudan buraya gelir
+  setTimeout(() => import('./yama-arka.js').then((m) => m.yamaBaslat(sb)).catch(() => {}), 800);
   const hold = () => new Promise(() => {});
   if (window.KO_CIKIS) await hold();   // geri/ileri ile gelindi: giriş ekranına yönlendiriliyor
   const { data: { session } } = await sb.auth.getSession();

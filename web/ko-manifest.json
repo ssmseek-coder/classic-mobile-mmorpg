@@ -1,5 +1,5 @@
 {
-  "v": "mxp22gbe",
+  "v": "mxp258lf",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15442,8 +15442,8 @@
       "4ad8255ef907"
     ],
     "js/boot.js": [
-      2653,
-      "6aab23cece9c"
+      2878,
+      "6f2223ab7c60"
     ],
     "js/catlak.js": [
       3895,
@@ -16020,6 +16020,10 @@
     "js/web-panel.js": [
       18833,
       "ecd5ea947203"
+    ],
+    "js/yama-arka.js": [
+      5943,
+      "693294f5e099"
     ],
     "js/yan-pencere.js": [
       1010,

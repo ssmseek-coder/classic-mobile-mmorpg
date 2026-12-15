@@ -41,7 +41,7 @@ const loading = '<p class="soluk">Yükleniyor…</p>';
 
 // ───────── ana sayfa içerikleri (yeni haber / not / etkinlik eklemek için bu listeleri düzenle)
 const HIZLI = [
-  ['launcher.html', 'Oyna', 'Tarayıcıdan oyuna gir'],
+  ['oyun.html', 'Oyna', 'Tarayıcıdan oyuna gir'],
   ['#kayit', 'Hesap oluştur', 'Ücretsiz kayıt'],
   ['#siralama', 'Sıralamalar', 'Oyuncu ve clan listeleri'],
   ['#rehber', 'Rehber', 'Başlangıç ve ipuçları'],
@@ -84,7 +84,7 @@ const PAGES = {
         <div class="ulus-oran"><i class="uo-k" id="st-bk" style="width:50%"></i><i class="uo-e" id="st-be" style="width:50%"></i></div>
       </section>
       <div class="dugme-izgara">
-        <a class="dg dg-kirmizi" href="launcher.html">Karus ile giriş</a><a class="dg dg-mavi" href="launcher.html">El Morad ile giriş</a>
+        <a class="dg dg-mavi dg-tam" href="oyun.html">Oyuna giriş</a>
         <a class="dg dg-altin" href="#kayit">Kayıt ol</a><a class="dg dg-koyu" href="#hesap">Hesabım</a>
         <a class="dg dg-yesil dg-tam" href="magaza.html">Knight Cash satın al</a>
       </div>
@@ -270,7 +270,7 @@ const PAGES = {
   },
   indir(el) {
     el.innerHTML = `<div class="baslik-yazi">İndir</div><div class="icerik-kutu"><p>İndirmen gereken bir şey yok. Oyun tarayıcında çalışır; güncel Chrome, Edge ya da Firefox yeterli.</p>
-      <a class="oyna-buyuk" href="launcher.html">OYNA</a></div>`;
+      <a class="oyna-buyuk" href="oyun.html">OYNA</a></div>`;
   },
   async yonetici(el) { await yoneticiSayfa(el); },
   iletisim(el) { el.innerHTML = `<div class="baslik-yazi">İletişim</div><div class="icerik-kutu"><p>Soru, öneri ve hata bildirimleri için oyun içindeki sohbeti ya da topluluk kanallarını kullanabilirsin.</p><p><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`; },
