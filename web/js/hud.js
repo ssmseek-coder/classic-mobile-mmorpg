@@ -641,6 +641,7 @@ function yeniUIKur() {
   yonlendir('re_notice', () => `us_${u()}_notice_us`);
   yonlendir('re_partyboard_message_2', () => 'us_co_partyboard_message_us');
   yonlendir('re_creat_clan', () => 'us_co_creat_clan_us');
+  yonlendir('re_personaltrade', () => `us_${u()}_personaltrade_us`);
   yonlendir('re_messagebox', () => `us_${u()}_messagebox_us`, { btn_yes: 'Btn_Yes', btn_no: 'Btn_No', btn_cancel: 'Btn_Cancel', btn_ok: 'Btn_Ok' });
 }
 function sohbet1298Mi() {

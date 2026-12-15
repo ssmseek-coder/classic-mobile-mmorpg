@@ -103,7 +103,7 @@ export function initTakas({ sb, character, hud, state, adOf, konum, pvp, posOf }
     for (const a of win.querySelectorAll('.kui-ar')) {
       const id = a.dataset.id || ''; if (!/^\d+$/.test(id)) continue;
       const x = parseFloat(a.style.left), y = parseFloat(a.style.top);
-      (y >= 390 ? inv : x < 210 ? my : other)[Number(id)] = a;
+      (y >= 330 ? inv : x < 210 ? my : other)[Number(id)] = a;
     }
     for (const t of win.querySelectorAll('.kui-tx')) if (/^\d+$/.test(t.dataset.id || '')) t.textContent = '';   // adet yazıları yuvanın içinde çizilir
     my.forEach((a, i) => { a.classList.add('tk2-yuva', 'tk-my'); a.dataset.yer = i; });
