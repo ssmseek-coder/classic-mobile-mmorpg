@@ -220,3 +220,23 @@ html.ko-myko.ko-dokunmatik #ust-dugmeler { transform: scale(.62); transform-orig
 /* Genie: küçük yuvarlak simge (dokununca çubuk açılır) */
 html.ko-myko .ko-genie-sub { transform: scale(.7); transform-origin: 100% 0; }
 html.ko-myko .ko-genie-sub:not(.gn-acik) { transform: scale(.7) translateX(155px); clip-path: inset(0 calc(100% - 32px) calc(100% - 35px) 0); }
+
+/* ══ Yeni görünüm (UI_US 1299): oyuncu çerçevesi + iki kapsül komut çubuğu ═════════════════════════════════════ */
+html.ko-myko.ko-myko-yeni #ko-myko-ust { display: none !important; }   /* menü düğmesi artık çerçevedeki turuncu P */
+#ko-myko-cer.yeni > :not(.mc-kui) { display: none !important; }
+#ko-myko-cer.yeni { overflow: visible; }
+#ko-myko-cer .mc-kui { position: absolute !important; left: 0; top: 0; width: 294px; height: 91px; transform: scale(var(--cs, .6)); transform-origin: 0 0; }
+#ko-myko-cer .mc-kui .kui-tx { text-shadow: 0 0 2px #000, 1px 1px 0 #000; font-family: Tahoma, Verdana, Arial, sans-serif !important; }
+#ko-myko-cer .mc-kui [data-id="Text_HP"], #ko-myko-cer .mc-kui [data-id="Text_MSP"] { font-size: 12px !important; font-weight: 700 !important; justify-content: center !important; align-items: center !important; }
+#ko-myko-cer .mc-kui [data-id="text_expp"] { font-size: 11px !important; font-weight: 700 !important; justify-content: center !important; align-items: center !important; }
+#ko-myko-cer .mc-kui [data-id="Text_Version"], #ko-myko-cer .mc-kui [data-id="string_fps"] { font-size: 14px !important; font-weight: 700 !important; align-items: center !important; }
+#ko-myko-cer .mc-kui [data-id="str_zone"], #ko-myko-cer .mc-kui [data-id="Text_Position"] { font-size: 12px !important; align-items: center !important; }
+#ko-myko-cer .mc-kui [data-id="Text_Position"] { justify-content: center !important; }
+#ko-myko-alt.yeni { display: flex; }
+#ko-myko-alt.yeni .kb { position: relative; flex: none; height: calc(44px * var(--mb-s)); }
+#ko-myko-alt.yeni .kb-l { width: calc(156px * var(--mb-s)); }
+#ko-myko-alt.yeni .kb-r { width: calc(323px * var(--mb-s)); }
+#ko-myko-alt.yeni .kb .kui-root { position: absolute; left: 0; bottom: 0; width: 156px; height: 44px; transform: scale(var(--mb-s)); transform-origin: 0 100%; }
+#ko-myko-alt.yeni .kb-r .kui-root { width: 323px; transform-origin: 100% 100%; left: auto; right: 0; }
+#ko-myko-alt.yeni .kb .kui-btn::before { content: ""; position: absolute; inset: -6px; }
+@media (orientation: portrait) { html.ko-myko.ko-myko-yeni #hud .ko-target { top: var(--myko-tgt-top, 62px) !important; } }   /* dikey: hedef çubuğu oyuncu çerçevesinin altında */

@@ -1,5 +1,5 @@
 {
-  "v": "mxojujcs",
+  "v": "mxok4pke",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -13717,9 +13717,13 @@
       60158,
       "6d7599abbeac"
     ],
+    "assets/ui/k99win/main_ui_02.webp": [
+      50742,
+      "08517e532e85"
+    ],
     "assets/ui/k99win/ui.json": [
-      56965,
-      "06380885efff"
+      67370,
+      "3f1d44709afb"
     ],
     "assets/ui/k99win/ui_el_myinfo_en.webp": [
       41596,
@@ -14918,8 +14922,8 @@
       "a3420e68b56c"
     ],
     "js/myko.js": [
-      18620,
-      "9fa98a1b0176"
+      22082,
+      "290ba6c05502"
     ],
     "js/net.js": [
       23093,

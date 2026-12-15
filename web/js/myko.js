@@ -4,6 +4,7 @@
 //   Görünüm: myko.css (html.ko-myko). Yetenek yuvaları tablet.js'in kurduğu kümedeki gerçek .slot düğümleridir.
 import { DUNYA_98 } from './config.js';
 import { hud } from './hud.js';
+import { ekUI, hasLayout, buildLayout } from './kui.js';
 
 const ANAHTAR = 'ko-hud';
 const KUME = 'ko-myko-kume', ESKI_KUME = 'ko-mobile-skills';
@@ -64,6 +65,17 @@ export function mykoUygula(state) {
     + '<div class="mc-b"><span class="u"></span><em></em></div>';
   const cerYaz = () => {
     const S = globalThis.koSonDurum; if (!S) return;
+    const zone = (document.querySelector('[data-id="str_zoneid"]')?.textContent || '').trim() || (document.documentElement.classList.contains('ulus-2') ? 'El Morad' : 'Karus');
+    const pos = ((document.getElementById('konum') || document.querySelector('[data-id="Text_Position"]:not(.mc-kui *)'))?.textContent || '').match(/X\s*(-?\d+)\s*Z\s*(-?\d+)/i);
+    if (D.cerL) {   // yeni çerçeve (ka/el_statebar_us)
+      const Lc = D.cerL, oran = (c, m) => (m > 0 ? sinirla(c / m, 0, 1) : 0);
+      Lc.text('Text_Version', S.name || ''); Lc.text('string_fps', String(S.level ?? ''));
+      Lc.progress('Progress_HP', oran(S.hp, S.max_hp)); Lc.text('Text_HP', `${S.hp ?? 0}/${S.max_hp ?? 0}`);
+      Lc.progress('Progress_MSP', oran(S.mp, S.max_mp)); Lc.text('Text_MSP', `${S.mp ?? 0}/${S.max_mp ?? 0}`);
+      const xo = oran(Number(S.exp) || 0, S.expNext); Lc.progress('Progress_ExpP', xo); Lc.text('text_expp', (xo * 100).toFixed(2) + '%');
+      Lc.text('str_zone', zone); Lc.text('Text_Position', pos ? `${pos[1]}, ${pos[2]}` : '');
+      return;
+    }
     const q = (k) => cer.querySelector(k);
     const bar = (k, cur, max, yazi) => { const c = cer.querySelector('.mc-c.' + k); c.querySelector('i').style.width = sinirla(max > 0 ? cur / max : 0, 0, 1) * 100 + '%'; c.querySelector('b').textContent = yazi; };
     q('.mc-ad .n').textContent = S.name || '';
@@ -72,13 +84,12 @@ export function mykoUygula(state) {
     bar('mp', S.mp, S.max_mp, `${S.mp ?? 0}/${S.max_mp ?? 0}`);
     const xp = S.expNext > 0 ? sinirla((Number(S.exp) || 0) / S.expNext, 0, 1) * 100 : 0;
     bar('xp', xp, 100, xp.toFixed(2) + '%');
-    q('.mc-b .u').textContent = (document.querySelector('[data-id="str_zoneid"]')?.textContent || '').trim() || (document.documentElement.classList.contains('ulus-2') ? 'El Morad' : 'Karus');   // KO: harita adı
-    const pos = ((document.getElementById('konum') || document.querySelector('[data-id="Text_Position"]'))?.textContent || '').match(/X\s*(-?\d+)\s*Z\s*(-?\d+)/i);
+    q('.mc-b .u').textContent = zone;   // KO: harita adı
     q('.mc-b em').textContent = pos ? `${pos[1]}, ${pos[2]}` : '';
   };
   dinle(window, 'ko-durum', cerYaz);
   // sistem menüsü kendi dışındaki dokunuşta kapanır; M'ye basılınca zaten açıksa yeniden açılmasın (kapat-aç yerine kapat)
-  dinle(window, 'pointerdown', (e) => { D.sonSis = !!e.target.closest?.('#ko-myko-ust [data-a="menu"]') && document.querySelector('.ko-sismenu:not([hidden])') != null; }, true);
+  dinle(window, 'pointerdown', (e) => { D.sonSis = !!e.target.closest?.('#ko-myko-ust [data-a="menu"], #ko-myko-cer [data-id="Btn_power"]') && document.querySelector('.ko-sismenu:not([hidden])') != null; }, true);
   ust.addEventListener('pointerdown', (e) => e.stopPropagation());
   ust.addEventListener('click', (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
@@ -100,11 +111,12 @@ export function mykoUygula(state) {
       + `<div class="mb mb-r"><div class="mb-in" style="width:${SAG_W}px;height:${hs}px;background-position:${-(512 - SAG_W)}px ${-C.strips[1].uv[1]}px">${C.buttons.filter(sag).map(bt).join('')}</div></div>`;
     if (typeof expYaz === 'function') expYaz(globalThis.koSonDurum);
   };
-  alt.addEventListener('pointerdown', (e) => e.stopPropagation());
-  alt.addEventListener('click', (e) => {
-    const a = e.target.closest('button[data-a]')?.dataset.a; if (!a) return;
+  // ── yeni görünüm: UI_US (1299) oyuncu çerçevesi + iki kapsül düğme çubuğu (k99win paketi) ──
+  const eylem = (a) => {
     const S = D.state;
     switch (a) {
+      case 'party': hud.panel('parti'); break;
+      case 'sit': tus('KeyC', 'c'); break;
       case 'char': hud.panel('karakter'); break;
       case 'map': if (S?.haritaAc) S.haritaAc(); else tus('KeyM', 'm'); break;
       case 'skill': hud.panel('beceri'); break;
@@ -114,13 +126,32 @@ export function mykoUygula(state) {
       case 'cmd': tus('KeyH', 'h'); break;
       case 'exit': hud.panel('sistem'); break;
     }
-  });
+  };
+  alt.addEventListener('pointerdown', (e) => e.stopPropagation());
+  alt.addEventListener('click', (e) => { const a = e.target.closest('button[data-a]')?.dataset.a; if (a) eylem(a); });
+  const yeniKur = (k) => {
+    if (!hasLayout('k99_hp_' + k) || !hasLayout('k99_cmdl_' + k)) return false;
+    D.cerL?.el.remove();
+    const Lc = D.cerL = buildLayout('k99_hp_' + k, { className: 'mc-kui' });
+    Lc.show('Progress_ExpC', false);
+    cer.classList.add('yeni'); cer.append(Lc.el);
+    Lc.click('Btn_power', () => { if (!D.sonSis) hud.panel('sismenu'); D.sonSis = false; });
+    const sol = buildLayout('k99_cmdl_' + k, { className: 'kb-kui' }), sag = buildLayout('k99_cmdr_' + k, { className: 'kb-kui' });
+    for (const [id, a] of [['btn_exit', 'map'], ['btn_camera', 'party'], ['btn_option', 'exit']]) sol.click(id, () => eylem(a));
+    for (const [id, a] of [['btn_trade', 'trade'], ['btn_inventory', 'inv'], ['btn_character', 'char'], ['btn_skill', 'skill'], ['btn_control', 'cmd'], ['btn_invite', 'invite'], ['btn_sit', 'sit']]) sag.click(id, () => eylem(a));
+    const kap = (L, c) => { const d = document.createElement('div'); d.className = 'kb ' + c; d.append(L.el); return d; };
+    alt.replaceChildren(kap(sol, 'kb-l'), kap(sag, 'kb-r')); alt.dataset.u = k;
+    alt.classList.add('yeni'); root.classList.add('ko-myko-yeni');
+    D.yeni = k; cerYaz();
+    return true;
+  };
+  D.yeniKur = yeniKur;
   document.body.append(ust, alt, cer);
   cerYaz();
 
   // EXP: hud.stats() her güncellemede 'ko-durum' yayınlar
   const expYaz = (s) => {
-    if (!s || !(s.expNext > 0)) return;
+    if (!s || !(s.expNext > 0) || !alt.querySelector('.myko-exp u')) return;
     const p = sinirla((Number(s.exp) || 0) / s.expNext, 0, 1) * 100;
     alt.querySelector('.myko-exp u').style.width = p.toFixed(2) + '%';
     alt.querySelector('.myko-exp span').textContent = `EXP ${p.toFixed(2)}%`;
@@ -138,12 +169,19 @@ export function mykoUygula(state) {
     const boy = h < 430 ? 30 : 36;
     ust.style.left = x0 + 'px'; ust.style.top = y0 + 'px'; ust.style.setProperty('--myko-ust-boy', boy + 'px');
     // komut çubuğu ölçeği: dikeyde iki blok ekrana sığar, yatayda ortada EXP için yer kalır
-    { const k = alt.dataset.u || 'ka', ms = sinirla(yatay ? Math.min((w - 190) / (SOL_W + SAG_W), h * .125 / BAR_H[k]) : w / (SOL_W + SAG_W), .4, .9);
+    if (D.yeni) {   // yeni kapsül çubuğu: sol 156 + sağ 323 px tasarım genişliği, 44 px yükseklik
+      const ms = sinirla(yatay ? h / 540 : (w - 8) / 487, .6, 1);
+      alt.style.setProperty('--mb-s', ms.toFixed(3));
+      root.style.setProperty('--myko-bar', Math.ceil(44 * ms) + 'px');
+    } else { const k = alt.dataset.u || 'ka', ms = sinirla(yatay ? Math.min((w - 190) / (SOL_W + SAG_W), h * .125 / BAR_H[k]) : w / (SOL_W + SAG_W), .4, .9);
       alt.style.setProperty('--mb-s', ms.toFixed(3)); alt.style.setProperty('--mb-f', Math.max(10, 9.5 / ms).toFixed(1));
       alt.classList.toggle('kisa', ms < .62);
       root.style.setProperty('--myko-bar', Math.ceil(BAR_H[k] * ms) + 'px'); }
     // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
-    { const cw = Math.round(sinirla(w * (yatay ? .19 : .34), 118, 185)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
+    { const cs = sinirla(w * (yatay ? .24 : .5) / 294, .5, .7);   // yeni çerçeve ölçeği (tasarım 294 x 91)
+      if (D.cerL) { cer.style.setProperty('--cs', cs.toFixed(3)); cer.style.width = Math.round(294 * cs) + 'px'; cer.style.height = Math.round(91 * cs) + 'px'; root.style.setProperty('--myko-cer-h', Math.round(91 * cs + 2) + 'px');
+        { const kh = document.getElementById('kohud'), z = (kh && parseFloat(getComputedStyle(kh).zoom)) || 1; root.style.setProperty('--myko-tgt-top', ((91 * cs + 20) / z).toFixed(1) + 'px'); } }
+      const cw = Math.round(sinirla(w * (yatay ? .19 : .34), 118, 185)); cer.style.left = '2px'; cer.style.top = '2px'; if (!D.cerL) { cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px'; }
       const cb = cer.getBoundingClientRect(); let sx = cb.right + 4;
       // kum saati + parşömen simgeleri (gecici-esya, kendi yerinde kalır): menü düğmesi çerçeve ile bu simgeler arasında boşsa onların sağına, çakışıyorsa çerçevenin yanına
       const sm = document.querySelector('.ko-ust-simge');
@@ -200,7 +238,9 @@ export function mykoUygula(state) {
       if (kume.id !== KUME) { kume.id = KUME; setTimeout(() => D.state?.kisayol?.ciz?.(), 300); }   // yuva boyutu değişti: ikonlar yeni boyutta çizilsin
       if (!kume.querySelector('[data-myko="R"]')) kume.append(dugmeYap('Z', 'myko-z', SVG_HEDEF, 'Select nearest target'), dugmeYap('R', 'myko-r', SVG_KILIC, 'Attack'));
     }
-    { const k = root.classList.contains('ulus-2') ? 'el' : 'ka'; if (alt.dataset.u !== k) barKur(k); }
+    { const k = root.classList.contains('ulus-2') ? 'el' : 'ka';
+      if (D.yeni !== k && !D.yeniBekle) { D.yeniBekle = true; ekUI('k99win').then(() => { D.yeniBekle = false; if (durum === D && !yeniKur(k) && alt.dataset.u !== k) barKur(k); }); }
+      else if (!D.yeni && alt.dataset.u !== k) barKur(k); }
     cerYaz();
     // pencere açıkken #kohud yuva kümesinin / çubukların üstüne çıkar (yoksa beceri yayı pencerenin üstünden görünür)
     root.classList.toggle('ko-pencere-acik', !!document.querySelector('.ko-k98:not([hidden]), .ko-pazar:not([hidden])'));
@@ -226,7 +266,7 @@ export function mykoKaldir() {
   const kume = document.getElementById(KUME);
   if (kume) { kume.id = ESKI_KUME; kume.querySelectorAll('[data-myko]').forEach((b) => b.remove()); }
   const root = document.documentElement;
-  root.classList.remove('ko-myko');
+  root.classList.remove('ko-myko'); root.classList.remove('ko-myko-yeni');
   root.classList.remove('ko-myko-bilgi-gizli'); root.classList.remove('ko-pencere-acik');
-  for (const v of ['--myko-info-ek', '--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
+  for (const v of ['--myko-info-ek', '--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left', '--myko-cer-h', '--myko-tgt-top']) root.style.removeProperty(v);
 }
