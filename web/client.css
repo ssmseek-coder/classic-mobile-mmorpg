@@ -6495,3 +6495,10 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-mail-l { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid #c9a24a; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7a4a22, #2a1608 75%); color: #ffe3a0; font: 700 17px Georgia, serif; text-shadow: 1px 1px 2px #000; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.7); user-select: none; }
 .ko-mail-l.yeni::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: #e0301e; border: 1px solid #fff; }
 .hasar { z-index: 60 !important; }
+
+/* Ana ekrandan açılan (standalone / tam ekran) iPhone: içerik durum çubuğu ve Dynamic Island'ın altına uzanır (viewport-fit=cover) —
+   HUD üst güvenli alanın altına iner, sahne ekranın tamamını kaplar (innerHeight bazı iOS sürümlerinde alt kısmı eksik bildiriyordu) */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html:not(.asgard-klavye-acik) { --asgard-vh: 100dvh !important; --asgard-sh: 100dvh !important; }
+  #kohud { top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1)); }
+}
