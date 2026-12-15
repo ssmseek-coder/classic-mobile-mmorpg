@@ -813,6 +813,26 @@ export async function startCombat(ctx) {
   }
   // KO: mobların iki saldırı animasyonu (ANI_NPC_ATTACK0 / ATTACK1) sırayla oynar; ikincisi yoksa hep ilki
   function mobSaldiriKlibi(n) { const iki = n.model?.has?.('attack1'); n._asira = !n._asira; return iki && !n._asira ? 'attack1' : 'attack'; }
+  // Mob vuruşları ~150 ms pencerede toplanıp TEK RPC ile gider (mob_strike_toplu); yoksa/hata olursa eski tek tek mob_strike
+  let _tpKuyruk = [], _tpZaman = null, _tpYok = false;
+  function mobVurToplu(id) {
+    if (_tpYok) return sb.rpc('mob_strike', { p_char: me.id, p_mob: id }).then(r => r.data);
+    return new Promise(coz => {
+      _tpKuyruk.push({ id, coz });
+      if (_tpZaman) return;
+      _tpZaman = setTimeout(async () => {
+        const grup = _tpKuyruk; _tpKuyruk = []; _tpZaman = null;
+        const tek = async g => { try { const r = await sb.rpc('mob_strike', { p_char: me.id, p_mob: g.id }); g.coz(r.data); } catch { g.coz(null); } };
+        if (grup.length === 1) return tek(grup[0]);
+        try {
+          const { data, error } = await sb.rpc('mob_strike_toplu', { p_char: me.id, p_mobs: grup.map(g => g.id) });
+          if (error || !data) { if (error && /function|not exist|PGRST202/i.test(error.message || '')) _tpYok = true; return Promise.all(grup.map(tek)); }
+          const by = new Map((data.sonuc || []).map(x => [Number(x.mob), x]));
+          for (const g of grup) g.coz(by.get(Number(g.id)) || (data.ok ? { ok: false } : null));
+        } catch { await Promise.all(grup.map(tek)); }
+      }, 150);
+    });
+  }
   async function npcStrike(n) {
     if (n.t.pasif) return;
     const now = performance.now();
@@ -834,7 +854,7 @@ export async function startCombat(ctx) {
     if (n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8, onStrike: () => { vurdu = true; buyuVur(); goster(); } })) n.atkUntil = now + 1125;   // mob vuruş animasyonu %20 yavaş
     else { vurdu = true; buyuVur(); }
     setTimeout(() => { vurdu = true; goster(); }, 900);   // klip kesilirse
-    const { data } = await sb.rpc('mob_strike', { p_char: me.id, p_mob: n.id });
+    const data = await mobVurToplu(n.id);
     if (data?.ok) { sonuc = data; goster(); }
   }
 
