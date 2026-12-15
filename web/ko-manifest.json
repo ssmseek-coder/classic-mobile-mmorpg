@@ -1,5 +1,5 @@
 {
-  "v": "mxp43rvl",
+  "v": "mxp46hoz",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15422,8 +15422,8 @@
       "b377e57611f5"
     ],
     "js/ayarlar.js": [
-      18677,
-      "8b4ebcf8354b"
+      18722,
+      "f9605a548f86"
     ],
     "js/baglanti.js": [
       9650,
@@ -15673,6 +15673,10 @@
       18796,
       "5596748ffcda"
     ],
+    "js/kar.js": [
+      3230,
+      "cf8e5dc04c29"
+    ],
     "js/karakter-bilgi.js": [
       5930,
       "df36ba188c47"
@@ -15754,8 +15758,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      191401,
-      "18563687db06"
+      191669,
+      "f65cc107c6d8"
     ],
     "js/mineguard.js": [
       6321,

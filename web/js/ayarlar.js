@@ -34,12 +34,12 @@ export const DEFAULTS = {
   // DirectX (KO Option: DX-9 / DX-11). DX-11: HDR ton eşleme, ışık parlaması, atmosferik pus, yumuşak gölge
   dx: 'dx9', dxTone: true, dxBloom: 45, dxHaze: 40,   // (7.11) herkes DX-9 ile başlar (sunucu standardı ayar_standart da dx9, bulanıklık 0)
   golge: true, golgeGuc: 45, aniso: 8, mesafe: 'yakin',   // görüş mesafesi: ayardan kaldırıldı, her zaman yakın
-  fx: { water: true, wind: true, yaprak: true, clouds: true, fog: true, names: true, monsterNames: true, gmGlow: true },
+  fx: { water: true, wind: true, yaprak: true, kar: true, clouds: true, fog: true, names: true, monsterNames: true, gmGlow: true },
   ...KO_VARSAYILAN,   // KO Seçenekler (re_seed_helper) — KnightOnlineEn Option.ini varsayılanları
 };
 // görüntü ayarları: pencerede yok, herkes için standart (sunucu ayar_standart — AugusteRodin'in görüntü ayarı)
 export const STANDART_ANAHTAR = ['quality', 'mode', 'bright', 'blur', 'sharp', 'clarity', 'r', 'g', 'b', 'dx', 'dxTone', 'dxBloom', 'dxHaze', 'golge', 'golgeGuc', 'aniso'];
-const STANDART_FX = ['water', 'wind', 'yaprak', 'clouds', 'fog', 'gmGlow'];
+const STANDART_FX = ['water', 'wind', 'yaprak', 'kar', 'clouds', 'fog', 'gmGlow'];
 let STANDART = null;
 try { STANDART = JSON.parse(localStorage.getItem('ko-ayar-standart2') || 'null'); } catch {}
 
@@ -52,7 +52,7 @@ const QUALITY = {
   ultra: { label: 'Çok yüksek', ratio: () => Math.min(devicePixelRatio || 1, 2), aa: true },
 };
 const FX = [
-  ['water', 'Su dalgaları'], ['wind', 'Bitki ve ağaç salınımı'], ['yaprak', 'Düşen yapraklar'], ['clouds', 'Bulutlar'], ['fog', 'Sis'],
+  ['water', 'Su dalgaları'], ['wind', 'Bitki ve ağaç salınımı'], ['yaprak', 'Düşen yapraklar'], ['kar', 'Kar yağışı'], ['clouds', 'Bulutlar'], ['fog', 'Sis'],
   ['names', 'Oyuncu isimleri'], ['monsterNames', 'Canavar isimleri'], ['gmGlow', '<GM> parıltısı'],
 ];
 const KEY = 'ko-ayar';
