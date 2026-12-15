@@ -65,8 +65,9 @@ export function initYetenekPenceresi(sk, getMe) {
   let sekme = 0, sayfa = 0, secili = null, tip = null;
   el.classList.add('ko-yetenek');
   // deadsoft 2369 yeni yetenek penceresi (re_skill 447×759): 8 yuva, Reset skill, Skill Point, sekme puanı ▲ (btn_4–7), İngilizce (KO)
-  const Y8 = !!sk.get('btn_preset') && !!el.querySelector(':scope > .kui-ar[data-id="7"]');
-  const SAYFA = Y8 ? 8 : 6;
+  const K98 = el.classList.contains('ko-k98');   // KO 1298 özgün yetenek penceresi (6 yuva, yerel ▲ düğmeleri btn_4–7, İngilizce)
+  const Y8 = K98 || (!!sk.get('btn_preset') && !!el.querySelector(':scope > .kui-ar[data-id="7"]'));
+  const SAYFA = Y8 && !K98 ? 8 : 6;
   if (!Y8) {
     // başlık: görüntüdeki "Skill" yazısı yerine "Yetenekler"
     for (const i of el.querySelectorAll(':scope > .kui-img')) if (i.style.left === '179px' && i.style.top === '23px') i.style.visibility = 'hidden';
@@ -76,18 +77,20 @@ export function initYetenekPenceresi(sk, getMe) {
   // üst üste binen sınıf etiketleri (tüm sınıfların yazıları aynı yerde) gizlenir; yerine oyuncunun sınıfına göre Türkçe etiketler
   for (const t of el.querySelectorAll(':scope > .kui-tx')) {
     const id = t.dataset.id || '', s = t.textContent.trim();
+    if (K98) { if (/^string_skill_|^string_info/.test(id)) t.textContent = ''; continue; }
     if (Y8) { if (/^img_/.test(id) || s === 'Master') t.hidden = true; if (s === 'Page') t.hidden = true; if (/^string_skill_|^string_info/.test(id)) t.textContent = ''; continue; }
     if (/^img_/.test(id) || s === 'Master') t.hidden = true;
     const tr = { Command: 'Komuta', Language: 'Dil', Politics: 'Politika', 'Siege weapon': 'Kuşatma', 'Skill Point': 'Yetenek Puanı', 'Beceri Puanı': 'Yetenek Puanı' }[s]; if (tr) t.textContent = tr;
     if (s === 'Page' || s === 'Sayfa') t.hidden = true;
     if (id === 'string_page') Object.assign(t.style, { left: '166px', width: '52px', justifyContent: 'center' });
   }
+  if (K98) { for (const e of el.querySelectorAll(':scope > [data-id^="img_"], :scope > [data-id^="imgm_"]')) { const id = e.dataset.id; if (id !== 'img_skill_up' && id !== 'img_skill_down' && id !== 'img_public') e.hidden = true; } }   // render() sınıfa / sekmeye göre açar
   const artilar = {};
   const etiket = {}; for (const [k, x, y] of (Y8 ? [[5, 46, 190], [6, 243, 190], [7, 46, 224], [8, 243, 224]] : [[5, 37, 163], [6, 196, 163], [7, 37, 187], [8, 196, 187]])) {
-    const d = document.createElement('div'); d.className = 'kui kui-tx ko-yetenek-etiket'; d.style.cssText = `left:${x}px;top:${y}px;width:56px;height:16px;align-items:center;`; el.append(d); etiket[k] = d;
+    const d = document.createElement('div'); d.className = 'kui kui-tx ko-yetenek-etiket'; d.style.cssText = `left:${x}px;top:${y}px;width:56px;height:16px;align-items:center;`; if (K98) d.hidden = true; el.append(d); etiket[k] = d;
   }
   // 6 yuva: alan 0..5 (KO sırası) + ad yazısı string_list_N
-  const yuvalar = [...el.querySelectorAll(':scope > .kui-ar')].filter((a) => (Y8 ? /^[0-7]$/ : /^[0-5]$/).test(a.dataset.id)).sort((a, b) => a.dataset.id - b.dataset.id);
+  const yuvalar = [...el.querySelectorAll(':scope > .kui-ar')].filter((a) => (Y8 && !K98 ? /^[0-7]$/ : /^[0-5]$/).test(a.dataset.id)).sort((a, b) => a.dataset.id - b.dataset.id);
   if (Y8) {
     // Preset düğmesi (orijinal yazı, Save Quickslot ile aynı görünüm): KO Skill Preset penceresi (skill-preset.js)
     const b = sk.get('btn_preset'); if (b) b.title = 'Skill Preset';
@@ -156,6 +159,10 @@ export function initYetenekPenceresi(sk, getMe) {
     const S = SEKME_BTN(c.grup), p = puanlar();
     for (const [k, id] of Object.entries(S)) sk.get(id)?.classList.toggle('secili', Number(k) === sekme);
     const EN = { savasci: ['Attack', 'Defence', 'Fervor'], rogue: ['Archery', 'Assasinate', 'Explore'], buyucu: ['Fire', 'Ice', 'Lightning'], rahip: ['Heal', 'Aura', 'Spirit'], kurian: ['Attack', 'Defence', 'Devil'] }[c.grup];
+    if (K98) {
+      const bg = BTN[c.grup];
+      for (const e of el.querySelectorAll(':scope > .kui-img[data-id^="img_"], :scope > .kui-img[data-id^="imgm_"]')) { const id = e.dataset.id; if (id === 'img_skill_up' || id === 'img_skill_down') continue; e.hidden = !(sekme === 0 ? id === 'img_public' : sekme === 8 ? id === 'imgm_' + bg : id === 'img_' + bg); }   // sekme başlığı görüntüsü
+    }
     for (const k of [5, 6, 7, 8]) etiket[k].textContent = Y8 ? (k === 8 ? 'Master' : EN?.[k - 5] || c.sekmeler[k] || '') : c.sekmeler[k] || '';
     sk.text('string_4', String(p[5])); sk.text('string_5', String(p[6])); sk.text('string_6', String(p[7])); sk.text('string_7', String(p[8]));
     sk.text('string_skillpoint', String(p.serbest));
@@ -169,14 +176,16 @@ export function initYetenekPenceresi(sk, getMe) {
       for (const id of TUM_SEKME) if (!benim.has(id)) sk.all(id).forEach((b) => (b.hidden = true));
       for (const k of [5, 6, 7]) { sk.all(S[k]).forEach((b) => (b.hidden = !ac)); etiket[k].hidden = !ac; if (artilar[k]) artilar[k].hidden = !ac; }
       for (const id of ['btn_4', 'btn_5', 'btn_6']) if (Y8) sk.all(id).forEach((b) => (b.hidden = !ac));
-      for (const n of el.querySelectorAll('[data-id="string_4"],[data-id="string_5"],[data-id="string_6"]')) n.hidden = !ac; }
+      for (const n of el.querySelectorAll('[data-id="string_4"],[data-id="string_5"],[data-id="string_6"]')) n.hidden = !ac;
+      if (K98) for (const n of el.querySelectorAll(':scope > .kui-tx[data-id^="img_"]')) { const m = /^img_([a-z]+)_\d$/.exec(n.dataset.id || ''); if (m) n.hidden = !ac || m[1] !== BTN[c.grup]; } }
     { const u = ustaAcik(); if (!u && sekme === 8) sekme = 0;
       for (const id of ['btn_master', 'btn_7']) sk.all(id).forEach((b) => (b.hidden = !u));
-      etiket[8].hidden = !u; if (artilar[8]) artilar[8].hidden = !u;
+      etiket[8].hidden = K98 || !u; if (artilar[8]) artilar[8].hidden = !u;
+      if (K98) el.querySelectorAll('[data-id="img_master"]').forEach((n) => (n.hidden = !u));
       for (const n of el.querySelectorAll('[data-id="string_7"]')) n.hidden = !u; }
     for (const [k, id] of Object.entries(S)) sk.get(id)?.classList.toggle('secili', Number(k) === sekme);   // (5.11) kilitli sekme sıfırlandıysa vurgu da düzelir
     const L = liste(), sayfalar = Math.max(1, Math.ceil(L.length / SAYFA)); sayfa = Math.min(sayfa, sayfalar - 1);
-    sk.text('string_page', Y8 ? `${sayfa + 1} Page` : `${sayfa + 1} / ${sayfalar}`);
+    sk.text('string_page', K98 ? `${sayfa + 1}` : Y8 ? `${sayfa + 1} Page` : `${sayfa + 1} / ${sayfalar}`);
     yuvalar.forEach((a, j) => {
       const s = L[sayfa * SAYFA + j];
       a.dataset.yetenek = s ? s.id : '';

@@ -123,6 +123,8 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     premiumUi(root);
     if (areas.size) return true;
     for (const a of root.querySelectorAll(':scope > .kui-ar')) {
+      const m98 = /^slot_(\d+)$/.exec(a.dataset.id || '');
+      if (m98) { const sl = Number(m98[1]); if (!areas.has(sl)) { a.classList.add('inv-yuva'); a.dataset.slot = sl; a.style.pointerEvents = 'auto'; areas.set(sl, a); } continue; }   // KO 1298 envanteri: yuva kimlikleri doğrudan
       if (!/^\d+$/.test(a.dataset.id || '')) continue;
       const x = parseFloat(a.style.left), y = parseFloat(a.style.top);
       let slot = null;

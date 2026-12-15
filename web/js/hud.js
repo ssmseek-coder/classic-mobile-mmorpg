@@ -150,6 +150,7 @@ function applyKO() {
     await ekUI('arkadas').catch(() => false);
     await ekUI('yeniui').catch(() => false);
     await ekUI('orj').catch(() => false);
+    if (sohbet1298Mi()) await ekUI('k98win').catch(() => false);   // KO 1298 özgün pencereler: envanter, karakter, yetenek
     await ekUI('hedeforj').catch(() => false);   // (31.10) KO orijinal hedef can çubuğu (re_target_framebar, frame_4: sembol kutusu + ok ucu)   // orijinal KO (NTTGame KnightOnlineEn) yerleşimleri — aynı adlı v2038 yerleşimlerinin üstüne yazar (uyumsuz olanlar: hpbar, hotkey, chatting_box, target_framebar, genie, tradeprice/inventory hariç)   // DeaFSoft 2369 özel yerleşimleri (.dfsoft çözülmüş: re_taskbar_main, re_inventory …) — aynı adlı v2038 yerleşimlerinin üstüne yazar   // deadsoft 2369 yeni pencereler: re_page_state (statü), re_taskbar_sub, re_transaction, re_quest_npc_menu, re_title_window, re_skill   // deadsoft re_page_friends + re_minimenu (arkadaş listesi, oyuncu sağ tık menüsü)
     const pre = nation === 2 ? 'el' : 'ka';
     const need = ['re_hpbar', 're_hotkey', 're_taskbar_main', `${pre}_chat_us`, 're_target_framebar', 're_minimap', 're_resurrection', 're_exitmenu', 're_messagebox'];
@@ -157,7 +158,7 @@ function applyKO() {
     const root = $('hud'); root.classList.add('ko-orijinal');
     const layer = document.createElement('div'); layer.id = 'kohud'; root.prepend(layer);
     const L = {};
-    const add = (key, name, cls) => { const l = buildLayout(name, { className: cls }); translate(l); layer.append(l.el); return (L[key] = l); };
+    const add = (key, name, cls) => { const l = buildLayout(name, { className: cls }); if (!/ko-k98/.test(cls)) translate(l); layer.append(l.el); return (L[key] = l); };
 
     // can / mana (sol üst)                                                      re_hpbar
     const hp = add('hp', 're_hpbar', 'ko-hp');
@@ -408,7 +409,7 @@ function applyKO() {
       // işlem bilgileri (sağ alt)                                                 ka_msgoutput
       if (hasLayout('ka_msgoutput_us')) {
         const inf = add('info', 'ka_msgoutput_us', 'ko-info');
-        if (sohbet1298Mi()) inf.get('btn_off')?.querySelectorAll('.kui-tx').forEach((e) => (e.textContent = 'Information'));
+        if (sohbet1298Mi()) inf.el.querySelectorAll('.kui-tx').forEach((e) => { if (/^(Bilgi|Information)$/.test(e.textContent.trim())) e.textContent = 'Information'; });
         const box = document.createElement('div'); box.id = 'bilgi-mesajlar';
         inf.get('text_message').textContent = ''; inf.get('text_message').append(box);
         inf.click('btn_off', () => { const t = inf.get('text_message'); t.hidden = !t.hidden; });
@@ -472,23 +473,25 @@ function applyKO() {
     // orijinal KO re_messagebox: eşya parçalama (Block düğmesi, eşya ikonu / adı, süre çubuğu, deneme yazısı 'aaaa…') öğeleri — genel kutularda gizli
     for (const id of ['Btn_ban', 'base_item', 'img_icon', 'progress_durationtime', 'str_crash_tooltip', 'str_itemname']) mb.show(id, false);
     // pencereler (C / I / K)
-    if (hasLayout('re_various_frame') && hasLayout('re_page_state')) {
-      const fr = add('state', 're_various_frame', 'ko-bilgi ko-pencere'); fr.el.hidden = true;
+    const el98s = document.documentElement.classList.contains('ulus-2'), u98 = el98s ? 'el' : 'ka';
+    const k98s = sohbet1298Mi() && hasLayout('k98_frame_' + u98) && hasLayout('k98_stat_' + u98);
+    if (k98s || (hasLayout('re_various_frame') && hasLayout('re_page_state'))) {
+      const fr = add('state', k98s ? 'k98_frame_' + u98 : 're_various_frame', 'ko-bilgi ko-pencere' + (k98s ? ' ko-k98' : '')); fr.el.hidden = true;
       for (const id of ['btn_knights', 'btn_force']) fr.show(id, false);
       fr.all('btn_friends').forEach((e) => (e.title = 'Arkadaşlar')); fr.click('btn_friends', () => sekmeGec(fr, 'arkadas'));
       // KO: Karakter Bilgisi'nin Klan sekmesi → klan penceresi (re_clan_window) aynı yerde açılır
       fr.get('btn_state')?.classList.add('secili'); fr.all('btn_clan').forEach((e) => (e.title = 'Klan (G)'));
       fr.click('btn_clan', () => { const kw = L.klan; if (!kw) return; yerKopya(fr, kw); fr.el.hidden = true; hud.panel('klan'); });
-      basarimSekmesi(fr, 214, 58, false, () => { const bw = L.unvan || L.basarim; if (!bw) return; yerKopya(fr, bw); fr.el.hidden = true; hud.panel(L.unvan ? 'unvan' : 'basarim'); });
+      if (!k98s) basarimSekmesi(fr, 214, 58, false, () => { const bw = L.unvan || L.basarim; if (!bw) return; yerKopya(fr, bw); fr.el.hidden = true; hud.panel(L.unvan ? 'unvan' : 'basarim'); });
       baslikInce(fr);   // KO: Klan / Achieve pencerelerindeki (dokuya gömülü) "Character info" başlığıyla aynı yazı tipi
-      const yeni = hasLayout('re_page_state_yeni');
-      const ps = buildLayout(yeni ? 're_page_state_yeni' : 're_page_state'); if (!yeni) translate(ps); ps.el.classList.add('ko-ic'); ps.el.style.left = yeni ? '0px' : '-8px'; ps.el.style.top = '1px';   // yeni statü sayfası: boruları üst çerçeveyle (re_various_frame) aynı hizada
+      const yeni = !k98s && hasLayout('re_page_state_yeni');
+      const ps = buildLayout(k98s ? 'k98_stat_' + u98 : yeni ? 're_page_state_yeni' : 're_page_state'); if (!yeni && !k98s) translate(ps); ps.el.classList.add('ko-ic'); ps.el.style.left = k98s ? '0px' : yeni ? '0px' : '-8px'; ps.el.style.top = k98s ? '0px' : '1px';   // yeni statü sayfası: boruları üst çerçeveyle (re_various_frame) aynı hizada
       fr.el.append(ps.el); L.page = ps;
       if (yeni) statuYeni(fr, ps);
       // Katkı'nın altı: Cash (madencilik/balıkçılık seviyeleri kapalı; sütunlar sunucuda duruyor)
       { const satir = (id, x, y, w, metin, sinif = '') => { const e = document.createElement('div'); e.className = 'kui kui-tx ' + sinif; e.dataset.id = id; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:17px;`; if (metin != null) e.textContent = metin; ps.el.append(e); return e; };
         // Katkı ile aynı dizilim: etiket solda, değer siyah kutuda ortalı
-        if (!yeni) { satir('Title_Cash', 41, 219, 50, 'Cash', 'cash-etiket'); satir('Text_Cash', 88, 219, 208, '0', 'meslek-kutu'); } }
+        if (!yeni && !k98s) { satir('Title_Cash', 41, 219, 50, 'Cash', 'cash-etiket'); satir('Text_Cash', 88, 219, 208, '0', 'meslek-kutu'); } }
       fr.click('btn_close', () => (fr.el.hidden = true)); draggable(fr, 48);
       // stat puanı dağıtma (KO: seviye başına 3 puan) — sunucuda add_stat
       const STAT = { Btn_Strength: 'str', Btn_Stamina: 'sta', Btn_Dexterity: 'dex', Btn_Intelligence: 'intel', Btn_MagicAttack: 'cha' };
@@ -554,13 +557,18 @@ function applyKO() {
       aw.click('btn_clan', () => sekmeGec(aw, 'klan'));
     }
     if (hasLayout('re_inventory')) {
-      const inv = add('inv', 're_inventory', 'ko-inv ko-pencere'); inv.el.hidden = true;
+      const el98 = document.documentElement.classList.contains('ulus-2');
+      const k98 = sohbet1298Mi() && hasLayout(el98 ? 'k98_inv_el' : 'k98_inv_ka');
+      const inv = add('inv', k98 ? (el98 ? 'k98_inv_el' : 'k98_inv_ka') : 're_inventory', 'ko-inv ko-pencere' + (k98 ? ' ko-k98' : '')); inv.el.hidden = true;
       for (const id of ['base_bag', 'base_inven_notice', 'img_Destroy_bottom', 'img_Destroy_middle', 'img_Destroy_top', 'btn_Destroy_ok', 'btn_Destroy_cancel', 'string_Destroy', 'string_Destroy2', 'img_hide', 'elmo_ecli666', 'base_LockImg']) inv.show(id, false);
+      if (k98) for (const id of ['img_Destroy', 'string_Destroy']) inv.show(id, false);
       inv.el.querySelectorAll('.kui-tx').forEach((e) => { if (/^\d+$/.test(e.dataset.id || '')) e.textContent = ''; });
+      inv.el.querySelectorAll('.kui-tx[data-id^="cnt_"]').forEach((e) => (e.textContent = ''));
       inv.click('btn_close', () => toggle(inv, false)); draggable(inv, 70);
       // orijinal KO yerleşimindeki Korece yazılar (EN istemcide UIText'ten gelir): çanta sekmeleri Bag 1-3, ağırlık etiketi
       for (const n of [1, 2, 3]) inv.get('btn_bag' + n)?.querySelectorAll('.kui-tx').forEach((e) => { e.textContent = 'Bag ' + n; e.classList.add('ko-canta-sekme'); });
       { const w = inv.get('text_id_weight'); if (w && /[가-힣]/.test(w.textContent)) w.textContent = 'Weight'; }
+      if (!k98) {
       // başlık: görüntüye gömülü "Inventory" yazısı yerine "Çanta" (Karakter Bilgisi başlığıyla aynı yazı tipi)
       { const t = [...inv.el.querySelectorAll(':scope > .kui-img')].find((e) => e.style.left === '379px' && e.style.top === '50px');
         if (t) t.style.visibility = 'hidden';
@@ -587,11 +595,13 @@ function applyKO() {
         // KO kostüm bölümü: peri / tılsım / kanat / amblem görünümünü gizle (tüm oyuncular öyle görür)
         tik('btn_FairyView', 'peri', 'Hide fairy'); tik('btn_talisman', 'tilsim', 'Hide talisman'); tik('btn_WingPreView_0', 'kanat', 'Hide wings'); tik('btn_emblePreView', 'amblem', 'Hide emblem');
         for (const id of ['btn_WingPreView_1', 'btn_WingPreView_2']) inv.show(id, false); }
+      }
     }
-    if (hasLayout('re_skill_yeni') || hasLayout('re_skill')) {
+    if (hasLayout("re_skill_yeni") || hasLayout("re_skill") || (sohbet1298Mi() && hasLayout("k98_skill_" + u98))) {
       // deadsoft 2369 yeni yetenek penceresi varsa o (İngilizce, çevrilmez), yoksa eski re_skill
-      const sk = hasLayout('re_skill_yeni') ? (() => { const l = buildLayout('re_skill_yeni', { className: 'ko-skill ko-skill2 ko-pencere' }); layer.append(l.el); return (L.skill = l); })() : add('skill', 're_skill', 'ko-skill ko-pencere'); sk.el.hidden = true;
-      sk._sagBosluk = 10;   // re_skill(_yeni) arka planı (447 px) sağda ~10 px saydam gölge: çerçevenin dış kenarı ekranın sağ kenarına denk gelsin
+      const k98k = sohbet1298Mi() && hasLayout('k98_skill_' + u98);
+      const sk = k98k ? add('skill', 'k98_skill_' + u98, 'ko-skill ko-pencere ko-k98') : hasLayout('re_skill_yeni') ? (() => { const l = buildLayout('re_skill_yeni', { className: 'ko-skill ko-skill2 ko-pencere' }); layer.append(l.el); return (L.skill = l); })() : add('skill', 're_skill', 'ko-skill ko-pencere'); sk.el.hidden = true;
+      sk._sagBosluk = k98k ? 0 : 10;   // re_skill(_yeni) arka planı (447 px) sağda ~10 px saydam gölge: çerçevenin dış kenarı ekranın sağ kenarına denk gelsin
       sk.el.querySelectorAll('[data-id^="string_list_"]').forEach((e) => (e.textContent = ''));
       sk.click('btn_close', () => toggle(sk, false)); draggable(sk, 50);
       YP = initYetenekPenceresi(sk, () => { const b = bound?.(); if (!b?.me) return b?.me; const lv = Math.max(Number(b.me.level) || 1, Number(b.S?.level) || 0); if (Number(b.me.level) !== lv) b.me.level = lv; return b.me; });   // (7.11) seviye S'den (görev / avla atlayınca me.level eskide kalıyordu)
