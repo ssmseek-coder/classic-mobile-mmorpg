@@ -122,6 +122,7 @@ export function mykoUygula(state) {
       case 'skill': hud.panel('beceri'); break;
       case 'inv': hud.panel('envanter'); break;
       case 'trade': hud.panel('takas'); break;
+      case 'town': { if (hud.onTown) hud.onTown(); else hud.notice?.('Town is not available right now.', 'hata'); break; }
       case 'invite': { const K = window.__ko?.state?.koKomut; if (K) K.calistir('/Party'); else hud.notice?.('Select a player to invite.', 'hata'); break; }
       case 'cmd': tus('KeyH', 'h'); break;
       case 'exit': hud.panel('sistem'); break;
@@ -135,10 +136,10 @@ export function mykoUygula(state) {
     const Lc = D.cerL = buildLayout('k99_hp_' + k, { className: 'mc-kui' });
     Lc.show('Progress_ExpC', false);
     cer.classList.add('yeni'); cer.append(Lc.el);
-    Lc.click('Btn_power', () => { if (!D.sonSis) hud.panel('sismenu'); D.sonSis = false; });
+    Lc.click('Btn_power', () => { D.sonSis = false; if (hud.onMagaza) hud.onMagaza(); else hud.notice?.('Power Up Store is not available yet.', 'hata'); });   // P: Power Up Store
     const sol = buildLayout('k99_cmdl_' + k, { className: 'kb-kui' }), sag = buildLayout('k99_cmdr_' + k, { className: 'kb-kui' });
     for (const [id, a] of [['btn_exit', 'map'], ['btn_camera', 'party'], ['btn_option', 'exit']]) sol.click(id, () => eylem(a));
-    for (const [id, a] of [['btn_trade', 'trade'], ['btn_inventory', 'inv'], ['btn_character', 'char'], ['btn_skill', 'skill'], ['btn_control', 'cmd'], ['btn_invite', 'invite'], ['btn_sit', 'sit']]) sag.click(id, () => eylem(a));
+    for (const [id, a] of [['btn_trade', 'town'], ['btn_inventory', 'inv'], ['btn_character', 'char'], ['btn_skill', 'skill'], ['btn_control', 'cmd'], ['btn_invite', 'invite'], ['btn_sit', 'sit']]) sag.click(id, () => eylem(a));
     const kap = (L, c) => { const d = document.createElement('div'); d.className = 'kb ' + c; d.append(L.el); return d; };
     alt.replaceChildren(kap(sol, 'kb-l'), kap(sag, 'kb-r')); alt.dataset.u = k;
     alt.classList.add('yeni'); root.classList.add('ko-myko-yeni');
@@ -170,7 +171,7 @@ export function mykoUygula(state) {
     ust.style.left = x0 + 'px'; ust.style.top = y0 + 'px'; ust.style.setProperty('--myko-ust-boy', boy + 'px');
     // komut çubuğu ölçeği: dikeyde iki blok ekrana sığar, yatayda ortada EXP için yer kalır
     if (D.yeni) {   // yeni kapsül çubuğu: sol 156 + sağ 323 px tasarım genişliği, 44 px yükseklik
-      const ms = sinirla(yatay ? h / 540 : (w - 8) / 487, .6, 1);
+      const ms = sinirla((yatay ? h / 540 : (w - 8) / 487) * .84, .5, .84);
       alt.style.setProperty('--mb-s', ms.toFixed(3));
       root.style.setProperty('--myko-bar', Math.ceil(44 * ms) + 'px');
     } else { const k = alt.dataset.u || 'ka', ms = sinirla(yatay ? Math.min((w - 190) / (SOL_W + SAG_W), h * .125 / BAR_H[k]) : w / (SOL_W + SAG_W), .4, .9);
@@ -178,7 +179,7 @@ export function mykoUygula(state) {
       alt.classList.toggle('kisa', ms < .62);
       root.style.setProperty('--myko-bar', Math.ceil(BAR_H[k] * ms) + 'px'); }
     // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
-    { const cs = sinirla(w * (yatay ? .24 : .5) / 294, .5, .7);   // yeni çerçeve ölçeği (tasarım 294 x 91)
+    { const cs = sinirla(w * (yatay ? .2 : .41) / 294, .42, .56);   // yeni çerçeve ölçeği (tasarım 294 x 91)
       if (D.cerL) { cer.style.setProperty('--cs', cs.toFixed(3)); cer.style.width = Math.round(294 * cs) + 'px'; cer.style.height = Math.round(91 * cs) + 'px'; root.style.setProperty('--myko-cer-h', Math.round(91 * cs + 2) + 'px');
         { const kh = document.getElementById('kohud'), z = (kh && parseFloat(getComputedStyle(kh).zoom)) || 1; root.style.setProperty('--myko-tgt-top', ((91 * cs + 20) / z).toFixed(1) + 'px'); } }
       const cw = Math.round(sinirla(w * (yatay ? .19 : .34), 118, 185)); cer.style.left = '2px'; cer.style.top = '2px'; if (!D.cerL) { cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px'; }
@@ -204,8 +205,8 @@ export function mykoUygula(state) {
       const cur = parseFloat(root.style.getPropertyValue('--myko-ys')) || 1, zc = (ch.width / cur) / 541;
       let ys = 1;
       if (zc > 0) {
-        if (yatay) { if (kr && kr.width) ys = sinirla((kr.left - 8 - ch.left) / ((541 + 323) * zc + 6), .6, 1); }
-        else ys = sinirla((w - 4 - ch.left) / ((541 + 323) * zc + 6), .45, .85);
+        if (yatay) { if (kr && kr.width) ys = sinirla((kr.left - 8 - ch.left) / ((541 + 323) * zc + 6), .5, .8); }
+        else ys = sinirla((w - 4 - ch.left) / ((541 + 323) * zc + 6), .4, .7);
       }
       root.style.setProperty('--myko-ys', ys.toFixed(3));
       const sagKenar = ch.left + (541 * zc) * ys;

@@ -240,3 +240,8 @@ html.ko-myko.ko-myko-yeni #ko-myko-ust { display: none !important; }   /* menü 
 #ko-myko-alt.yeni .kb-r .kui-root { width: 323px; transform-origin: 100% 100%; left: auto; right: 0; }
 #ko-myko-alt.yeni .kb .kui-btn::before { content: ""; position: absolute; inset: -6px; }
 @media (orientation: portrait) { html.ko-myko.ko-myko-yeni #hud .ko-target { top: var(--myko-tgt-top, 62px) !important; } }   /* dikey: hedef çubuğu oyuncu çerçevesinin altında */
+
+/* 15.12 HUD: sunucu/premium çubuğu küçük; sohbet + info sekme sanatı HUD'un altın-bronz tonuna */
+.ko-myko #ust-dugmeler { scale: .74; transform-origin: 100% 0; }
+.ko-myko .ko-chat .kui-img, .ko-myko .ko-info .kui-img { filter: sepia(.9) saturate(1.7) hue-rotate(-14deg) brightness(.82) contrast(1.05); }
+.ko-myko #ust-dugmeler .ud-ko .kui-img { filter: sepia(.8) saturate(1.5) hue-rotate(-10deg) brightness(.8); }
