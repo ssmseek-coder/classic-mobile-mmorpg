@@ -2,6 +2,7 @@
 // assets/ui (orijinal .uif + ui\*.dxt dönüştürülmüş) varsa orijinal yerleşim ve grafikler kullanılır (applyKO);
 // yoksa aşağıdaki sade HTML düzeni yedek olarak kalır. Öğe kimlikleri iki durumda da aynıdır.
 import { yanAcildi } from './yan-pencere.js';
+import { DUNYA_98 } from './config.js';
 import { sandikEl, dropAc, dropKapat, dropOnYukle } from './mob-drop.js';
 import { initYetenekPenceresi } from './yetenek.js';
 import { sesUi } from './ses.js';
@@ -388,7 +389,7 @@ function applyKO() {
     { let n = 0; const ortaBekle = () => { if (!hs.ortala) return saveHs(); place(); if (hs.ortala && ++n < 120) setTimeout(ortaBekle, 250); else saveHs(); }; ortaBekle(); }   // (7.11) HUD görünür olunca ortalanır
     addEventListener('resize', place);
     // sohbet (sol alt): KO re_chatting_box (oyuncu listesi Konum/Bağlı, sohbet sekmeleri) — yoksa ka/el_chat
-    const ch = hasLayout('re_chatting_box') ? sohbetRe(add) : null;
+    const ch = hasLayout('re_chatting_box') && !sohbet1298Mi() ? sohbetRe(add) : null;
     if (!ch) {
       const ch = add('chat', `${pre}_chat_us`, 'ko-chat');
       ch.show('btn_knights', false);
@@ -403,9 +404,11 @@ function applyKO() {
         if (x < 100) e.style.display = 'none'; else e.style.left = (x - 101) + 'px';
       }
       bindScroll(ch.get('scroll'), $('sohbet-mesajlar'));
+      if (sohbet1298Mi()) sohbet1298Bagla(ch);
       // işlem bilgileri (sağ alt)                                                 ka_msgoutput
       if (hasLayout('ka_msgoutput_us')) {
         const inf = add('info', 'ka_msgoutput_us', 'ko-info');
+        if (sohbet1298Mi()) inf.get('btn_off')?.querySelectorAll('.kui-tx').forEach((e) => (e.textContent = 'Information'));
         const box = document.createElement('div'); box.id = 'bilgi-mesajlar';
         inf.get('text_message').textContent = ''; inf.get('text_message').append(box);
         inf.click('btn_off', () => { const t = inf.get('text_message'); t.hidden = !t.hidden; });
@@ -612,6 +615,29 @@ function applyKO() {
     hud.target(lastTarget);
   })().catch((e) => { console.warn('KO arayüzü yüklenemedi, sade arayüz kullanılıyor:', e); KO = null; });
   return koReady;
+}
+
+// ---- Myko HUD (1299): sohbet + işlem bilgisi KO 1298'in kendi yerleşimiyle (ka/el_chat_us, ka_msgoutput_us). Sekmeler yazılan kanalı + görüntülenen türü seçer, yandaki ok kutuları türü açar / kapatır.
+function sohbet1298Mi() {
+  let v = null; try { const q = new URLSearchParams(location.search).get('hud'); if (q === 'myko' || q === 'klasik') localStorage.setItem('ko-hud', q); v = localStorage.getItem('ko-hud'); } catch {}
+  return v === 'myko' ? true : v === 'klasik' ? false : DUNYA_98;
+}
+function sohbet1298Bagla(ch) {
+  const box = $('sohbet-mesajlar'), inp = $('sohbet-giris');
+  const AD = { btn_normal: 'Normal', btn_private: 'Private', btn_shout: 'Shout', btn_party_force: 'Party', btn_clan: 'Clan', btn_union: 'Ally' };
+  for (const [id, t] of Object.entries(AD)) ch.all(id).forEach((b) => b.querySelectorAll('.kui-tx').forEach((e) => (e.textContent = t)));
+  const SEK = { btn_normal: 'hepsi', btn_private: 'ozel', btn_shout: 'bagir', btn_party_force: 'parti', btn_clan: 'klan', btn_union: 'birlik' };
+  const sekSec = (id) => {
+    for (const b of Object.keys(SEK)) ch.get(b)?.classList.toggle('secili', b === id);
+    box.dataset.sekme = SEK[id]; hud.sohbetKanal = SEK[id]; if (inp) inp.placeholder = ''; box.scrollTop = box.scrollHeight;
+  };
+  for (const id of Object.keys(SEK)) ch.click(id, () => { sekSec(id); if (id === 'btn_private') hud.onWhisper?.(); });
+  sekSec('btn_normal');
+  const FIL = { btn_check_normal: 'genel', btn_check_private: 'ozel', btn_check_shout: 'bagir', btn_check_party_force: 'parti', btn_check_clan: 'klan', btn_check_union: 'birlik' };
+  const FK = 'ko-sohbet-filtre'; let fd = {}; try { fd = JSON.parse(localStorage.getItem(FK) || '{}'); } catch {}
+  const uyg = () => { for (const [id, k] of Object.entries(FIL)) { const on = fd[k] !== false; ch.get(id)?.classList.toggle('secili', on); box.classList.toggle('gizle-' + k, !on); } };
+  for (const [id, k] of Object.entries(FIL)) ch.click(id, () => { fd[k] = fd[k] === false; try { localStorage.setItem(FK, JSON.stringify(fd)); } catch {} uyg(); });
+  uyg();
 }
 
 // ---- KO sohbet penceresi (re_chatting_box): solda oyuncu listesi (Konum = bölgedekiler, Bağlı = oyundakiler), ortada sohbet,

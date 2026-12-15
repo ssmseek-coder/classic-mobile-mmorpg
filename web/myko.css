@@ -29,6 +29,10 @@ html.ko-myko #hud .ko-info { bottom: calc((var(--myko-alt-h) + 3px) * var(--ko-h
   html.ko-myko #hud .ko-info { right: auto !important; left: var(--myko-info-left) !important; transform-origin: 0 100% !important; }
 }
 
+@media (orientation: portrait) {   /* dikey telefon: işlem bilgileri sohbetin hemen üstüne yığılır (yan yana sığmıyor) */
+  html.ko-myko #hud .ko-info { bottom: calc((var(--myko-alt-h) + 3px + var(--myko-info-ek, 0px)) * var(--ko-hud-zoom-inverse, 1)) !important; right: auto !important; left: 0 !important; transform-origin: 0 100% !important; }
+}
+
 html.ko-myko.ko-myko-bilgi-gizli #hud .ko-info { visibility: hidden !important; pointer-events: none !important; }   /* dar yatay ekran: bilgi kutusu sohbet + küme arasına sığmıyor */
 
 /* ══ Sağ alt küme ═════════════════════════════════════════════════════════ */
@@ -180,26 +184,6 @@ html.ko-myko #ko-myko-alt { display: flex; align-items: flex-end; justify-conten
 /* klavye açıkken (sohbet yazarken) ve GM "arayüzü gizle" açıkken görünmez */
 .asgard-klavye-acik #ko-myko-kume, .asgard-klavye-acik #ko-myko-alt, .asgard-klavye-acik #ko-myko-ust { visibility: hidden !important; pointer-events: none !important; }
 html.ko-tablet-ui-gizli #ko-myko-kume, html.ko-tablet-ui-gizli #ko-myko-alt, html.ko-tablet-ui-gizli #ko-myko-ust { display: none !important; }
-
-/* ══ Sohbet / işlem bilgisi: klasik KO görünümü (kaydırma sütunu solda, gri çerçeveli sekmeler: Normal / Private / Shout / Party / Clan / Ally) ═════ */
-html.ko-myko .ko-chat-re [data-id="base_mapuserlist"],
-html.ko-myko .ko-chat-re [data-id="btn_location"],
-html.ko-myko .ko-chat-re [data-id="btn_connect"] { display: none !important; }   /* Konum / Bağlı oyuncu listesi: klasik sohbet penceresinde yok */
-html.ko-myko .ko-chat-re [data-id="base_chat"],
-html.ko-myko .ko-chat-re [data-id="base_area"],
-html.ko-myko .ko-chat-re [data-id="base_chat_top"] { translate: -160px 0; }       /* sohbet alanı kaydırma sütununun hemen yanına gelir */
-html.ko-myko #hud [data-id="base_chat_top"] .kui-btn {
-  box-sizing: border-box; border: 1px solid #fff; border-right-color: #4a4a4a; border-bottom-color: #4a4a4a;
-  background: linear-gradient(#e3e3e3 0%, #bcbcbc 48%, #9c9c9c 52%, #b0b0b0 100%) !important;
-  box-shadow: 0 0 0 1px #000; border-radius: 1px; overflow: hidden;
-}
-html.ko-myko #hud [data-id="base_chat_top"] .kui-btn > .kui-img { background-image: none !important; }
-html.ko-myko #hud [data-id="base_chat_top"] .kui-btn .kui-tx { color: #111 !important; font: 700 10.5px Arial, sans-serif !important; text-shadow: none !important; text-decoration: underline; text-underline-offset: 1px; translate: -4px 0; }
-html.ko-myko #hud [data-id="base_chat_top"] .kui-btn.secili { background: linear-gradient(#ffd8d2 0%, #f0a49a 48%, #e08a7e 52%, #ee9d92 100%) !important; }
-html.ko-myko #hud .ko-chat-re [data-id="base_chat_top"] .kui-btn::after {   /* sekmenin sağında küçük ok kutusu */
-  content: "▶"; position: absolute; right: 0; top: 0; bottom: 0; width: 10px; display: grid; place-items: center;
-  font: 8px/1 Arial, sans-serif; color: #fff; background: linear-gradient(#6b6b6b, #3a3a3a); border-left: 1px solid #222; pointer-events: none;
-}
 
 /* ══ Oyuncu çerçevesi: klasik KO (isim + LV, HP kırmızı, MP mavi, EXP yeşil, altta ulus + koordinat bandı) ═════════════ */
 html.ko-myko .ko-hp { visibility: hidden !important; pointer-events: none !important; }   /* eski çerçeve görünmez (yerleşim hesabı için kalır) */

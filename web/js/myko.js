@@ -149,6 +149,7 @@ export function mykoUygula(state) {
     const ch = gorunenKutu(document.querySelector('.ko-chat')), inf = gorunenKutu(document.querySelector('.ko-info'));
     const kume = document.getElementById(KUME), kr = kume?.getBoundingClientRect();
     const ustCizgi = Math.min(alt.getBoundingClientRect().top, alt.querySelector('.myko-exp').getBoundingClientRect().top);   // çubuğun (dar ekranda EXP şeridinin) üst kenarı
+    root.style.setProperty('--myko-info-ek', !yatay && ch ? Math.ceil(ch.height + 4) + 'px' : '0px');
     const satirTepe = Math.min(ch ? ch.top : 1e9, inf ? inf.top : 1e9);
     root.style.setProperty('--myko-sohbet-h', yatay || satirTepe > 1e8 ? '0px' : Math.max(0, Math.ceil(ustCizgi - satirTepe - 2)) + 'px');
     let bilgiGizli = false;
@@ -183,9 +184,6 @@ export function mykoUygula(state) {
       if (kume.id !== KUME) { kume.id = KUME; setTimeout(() => D.state?.kisayol?.ciz?.(), 300); }   // yuva boyutu değişti: ikonlar yeni boyutta çizilsin
       if (!kume.querySelector('[data-myko="R"]')) kume.append(dugmeYap('Z', 'myko-z', SVG_HEDEF, 'Select nearest target'), dugmeYap('R', 'myko-r', SVG_KILIC, 'Attack'));
     }
-    // klasik KO sohbet sekme adları (hud.js'in verdiği All / Whisper / Alliance yerine)
-    for (const [id, ad] of [['btn_normal', 'Normal'], ['btn_private', 'Private'], ['btn_union', 'Ally']])
-      for (const o of document.querySelectorAll(`.ko-chat-re [data-id="${id}"] .kui-tx`)) if (o.textContent !== ad) o.textContent = ad;
     { const k = root.classList.contains('ulus-2') ? 'el' : 'ka'; if (alt.dataset.u !== k) barKur(k); }
     yerlestir();
   };
@@ -204,5 +202,5 @@ export function mykoKaldir() {
   const root = document.documentElement;
   root.classList.remove('ko-myko');
   root.classList.remove('ko-myko-bilgi-gizli');
-  for (const v of ['--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
+  for (const v of ['--myko-info-ek', '--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
 }
