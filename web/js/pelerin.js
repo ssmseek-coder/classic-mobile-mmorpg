@@ -26,7 +26,7 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 /** pelerin hareket ayarları (radyan / boy oranı) */
-export const PEL = { donusKos: 0.28, donusYur: 0.12, donusDur: 0.02, supur: 0.03, genKos: 0.1, genDur: 0.07, hizKos: 4, hizDur: 1.8 };   // (15.12) orijinal KO gibi: pelerin omuzdan sarkar, koşarken az kalkar, kumaş yumuşak dalgalanır
+export const PEL = { donusKos: 0.17, donusYur: 0.07, donusDur: 0, supur: 0.02, genKos: 0.06, genDur: 0.035, hizKos: 3.5, hizDur: 1.5 };   // (15.12) referans video: pelerin omuzdan zemine dümdüz sarkar, yumuşak kıvrım, koşarken az kalkar
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
