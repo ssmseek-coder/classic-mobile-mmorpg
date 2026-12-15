@@ -93,6 +93,8 @@ export function noahHtml(n, size = 20) {
   return `<span class="noah-fiyat"><i class="noah-ikon" style="width:${size}px;height:${size}px"></i><b>${Number(n || 0).toLocaleString('tr-TR')}</b> Noah</span>`;
 }
 export function iconHtml(it, size = 34) {
+  // özel ikon: icon_key 'ozel:ad' → assets/esya/ozel/ad.png (atlasta olmayan, tek görsel ikonlar)
+  if (typeof it?.ikon === 'string' && it.ikon.startsWith('ozel:')) return `<span class="ko-yuva" style="width:${size}px;height:${size}px"><span class="ko-yuva-ikon" style="background-image:url(${BASE}/ozel/${esc(it.ikon.slice(5))}.png);background-size:100% 100%;background-position:0 0"></span>${artiEtiket(it)}</span>`;
   let i = META?.ikonlar?.[it?.ikon], a = META?.atlas;
   // ek atlas (ikonlar-ek.webp): sonradan eklenen ikonlar (Nereids, Nereids Voucher…)
   if (!(i >= 0) && META?.ek?.ikonlar?.[it?.ikon] >= 0) { i = META.ek.ikonlar[it.ikon]; a = META.ek; }

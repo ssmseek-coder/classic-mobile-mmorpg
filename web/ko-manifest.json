@@ -1,5 +1,5 @@
 {
-  "v": "mxp540om",
+  "v": "mxp5qr39",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -336,6 +336,14 @@
     "assets/esya/org-efekt.json": [
       1369,
       "b3a3dd2ba167"
+    ],
+    "assets/esya/ozel/premium-hp.png": [
+      27089,
+      "6f2084e3a836"
+    ],
+    "assets/esya/ozel/premium-mp.png": [
+      27386,
+      "d36792897164"
     ],
     "assets/esya/setler.json": [
       70175,
@@ -15522,8 +15530,8 @@
       "641239e4e9ca"
     ],
     "js/esya.js": [
-      34541,
-      "1424962d5bbb"
+      34965,
+      "011da498c99e"
     ],
     "js/etkiler.js": [
       16314,
