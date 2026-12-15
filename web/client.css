@@ -6483,3 +6483,11 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 
 /* UI_US örs seçim penceresi: açıklama metni satır kaydırır */
 .ko-ors-secim .kui-tx { white-space: normal; text-align: center; }
+
+/* UI_US fısıltı penceresi (us_co_whisper_open_us 309×177 / _close_us 164×23) */
+.ko-pmo.ko-pmo-us .pmo-tutma { left: 0; top: 0; width: 260px; height: 23px; }
+.ko-pmo.ko-pmo-us .pmo-log { left: 4px; top: 22px; width: 286px; height: 136px; padding: 3px 4px; box-sizing: border-box; }
+.ko-pmo.ko-pmo-us .pmo-ad, .ko-pmo-sekme-us .pmo-ad { color: #e8e0c8 !important; }
+.ko-pm-sekmeler .ko-pmo-sekme.ko-pmo-sekme-us { width: 164px !important; height: 23px !important; }
+.ko-pmo-sekme-us.pm-yeni { animation: pmus-yanip 1.2s ease-in-out infinite; }
+@keyframes pmus-yanip { 50% { filter: brightness(1.6) sepia(1) hue-rotate(-20deg); } }

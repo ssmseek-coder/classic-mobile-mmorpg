@@ -11,7 +11,12 @@ import { ekUI, hasLayout, buildLayout } from './kui.js';
 
 export function initPm({ sb, character, hud }) {
   // (31.10) KO orijinal PM pencereleri: re_whisper_open (açık) / re_whisper_close (küçültülmüş satır) — assets/ui/pmorj
-  let orj = false; const orjP = ekUI('pmorj').then((ok) => { orj = !!ok && hasLayout('re_whisper_open') && hasLayout('re_whisper_close'); }).catch(() => {});
+  // UI_US tek paket (us_co_whisper_open_us / _close_us): kutu (block), seçenek paneli ve ifade yerine btn_chat yok; yoksa eski pmorj yerleşimi
+  let orj = false, US = false; const orjP = Promise.all([ekUI('us1299', () => false).catch(() => false), ekUI('pmorj').catch(() => false)]).then(([, ok]) => {
+    US = hasLayout('us_co_whisper_open_us') && hasLayout('us_co_whisper_close_us');
+    orj = US || (!!ok && hasLayout('re_whisper_open') && hasLayout('re_whisper_close'));
+  }).catch(() => {});
+  const AD_ACIK = () => (US ? 'us_co_whisper_open_us' : 're_whisper_open'), AD_KAPALI = () => (US ? 'us_co_whisper_close_us' : 're_whisper_close');
   const kareGoster = (grup, ad) => { if (grup) for (const e of grup.children) e.hidden = e.dataset.id !== ad; };
   // (1.11) KO: yeni mesajda şerit tek renkte yavaşça yanıp söner — normal (img_6) şeridin üstünde aynı renk temasının parlak şeridi (on img_6) yavaşça belirip kaybolur
   const durumCiz = (L, onId, normalId, yeni) => {
@@ -75,7 +80,7 @@ export function initPm({ sb, character, hud }) {
   }
   function sekmeGuncelle(k) {
     if (!k.sekme && orj) {
-      const C = buildLayout('re_whisper_close', { className: 'ko-pmo-sekme kui-dokulu' });
+      const C = buildLayout(AD_KAPALI(), { className: 'ko-pmo-sekme kui-dokulu' + (US ? ' ko-pmo-sekme-us' : '') });
       k.sekme = C.el; k.sekmeL = C;
       C.text('exit_id', k.ad); C.get('exit_id')?.classList.add('pmo-ad');
       C.click('btn_open', () => ac(k.id));
@@ -88,6 +93,7 @@ export function initPm({ sb, character, hud }) {
     }
     if (k.sekmeL) {
       durumCiz(k.sekmeL, 'base_on', 'base_normal', k.okunmamis > 0);
+      k.sekme.classList.toggle('pm-yeni', k.okunmamis > 0);   // UI_US sekmesinde okunmamış mesaj yanıp söner
       const acik = !!(k.el?.isConnected && !k.el.hidden); k.sekme.hidden = acik; yerlestir(); return;
     }
     if (!k.sekme) {
@@ -176,7 +182,7 @@ export function initPm({ sb, character, hud }) {
   function kapatK(k) { gecmisiSil(k); k.el?.remove(); k.el = null; k.L = null; k.yuklendi = false; k.sonSaat = null; k.sekme?.remove(); k.sekme = null; k.sekmeL = null; k.okunmamis = 0; yerlestir(); }
   // KO re_whisper_open: [kutu] (X) Ad ··· (+) seçenek (−) küçült; mesaj alanı + kaydırma; yazı kutusu + ifade düğmesi
   function pencereOrj(k) {
-    const L = buildLayout('re_whisper_open', { className: 'ko-pmo kui-dokulu' });
+    const L = buildLayout(AD_ACIK(), { className: 'ko-pmo kui-dokulu' + (US ? ' ko-pmo-us' : '') });
     const el = L.el; k.L = L;
     L.show('base_option', false); durumCiz(L, 'top_bar_on', 'top_bar_normal', false);
     for (const id of ['exit_chat', 'exit_myself', 'exit_opponent']) L.show(id, false);
@@ -212,7 +218,7 @@ export function initPm({ sb, character, hud }) {
     opCiz();
     L.click('btn_hide', () => { el.hidden = true; sekmeGuncelle(k); });
     L.click('btn_close', () => kapatK(k));
-    L.click('btn_emoticon', () => { if (inp) import('./emoticon.js').then(({ emoSecici }) => emoSecici(inp, L.get('btn_emoticon'))); });
+    for (const eid of ['btn_emoticon', 'btn_chat']) L.click(eid, () => { if (inp) import('./emoticon.js').then(({ emoSecici }) => emoSecici(inp, L.get(eid))); });
     const gonder = async () => {
       const t = inp.value.trim(); if (!t) return;
       inp.value = '';
