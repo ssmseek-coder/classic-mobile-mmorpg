@@ -100,6 +100,7 @@ export function buildLayout(name, { className = '' } = {}) {
     }
     if (n.t === 'pr' || n.t === 'g' || n.t === '17') { el._dir = n.s & STY.R2L ? 'r' : n.s & STY.B2T ? 'b' : n.s & STY.T2B ? 't' : 'l'; }
     if (n.ch) n.ch.forEach((c, i) => el.append(make(c, x, y, n.t, i, n.ch.length)));
+    if (n.t === 'btn' && /^k99_frame_/.test(name)) for (const t of el.querySelectorAll(':scope > .kui-tx')) el.append(t);   // k99 çerçeve sekmeleri (Clan / Friend): yazı resmin arkasında kalıyordu → en üste
     if (n.t === 'pr' || n.t === 'g') { const f = el.querySelector(':scope > .st1'); if (f) f.style.clipPath = 'inset(0 100% 0 0)'; }
     return el;
   };
