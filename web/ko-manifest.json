@@ -1,5 +1,5 @@
 {
-  "v": "mxp6fyyr",
+  "v": "mxp6jwaw",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -337,6 +337,14 @@
       1369,
       "b3a3dd2ba167"
     ],
+    "assets/esya/ozel/premium-bronze.png": [
+      10293,
+      "5cf85dbc61f2"
+    ],
+    "assets/esya/ozel/premium-gold.png": [
+      10373,
+      "81558311f446"
+    ],
     "assets/esya/ozel/premium-hp.png": [
       27089,
       "6f2084e3a836"
@@ -344,6 +352,10 @@
     "assets/esya/ozel/premium-mp.png": [
       27386,
       "d36792897164"
+    ],
+    "assets/esya/ozel/premium-platinum.png": [
+      10346,
+      "475dce79803f"
     ],
     "assets/esya/setler.json": [
       70175,
@@ -15522,8 +15534,8 @@
       "71a4785a8af2"
     ],
     "js/envanter.js": [
-      49322,
-      "913e73ecffe2"
+      49684,
+      "601b7be2124d"
     ],
     "js/esya-degis.js": [
       6881,

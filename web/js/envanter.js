@@ -475,6 +475,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
       if (!data?.ok) { hud.notice?.(data?.reason || 'You cannot use the item.', 'hata'); return false; }
       if (data.kalan > 0) { e.row.count = data.kalan; if (data.hak != null) e.row.durability = data.hak; } else items.delete(slot);
       if (data.hak != null) hud.info?.(`${data.ad}: ${data.hak} uses left.`, 'soluk');
+      if (data.premium) { hud.info?.(`${data.ad} activated until ${new Date(data.bitis).toLocaleDateString('tr-TR')}.${data.premium === 'platinum' ? ' Gift items have been added to your inventory.' : ''}`, 'seviye'); await load().catch(() => {}); dispatchEvent(new CustomEvent('ko-premium-yenile')); }   // PUS Premium eşyası (esya_kullan → _premium_kullan)
       render();
       onUse?.(data, e.it);
       dispatchEvent(new CustomEvent('ko-esya-kullanildi', { detail: { num: Number(e.row.item_num) } }));   // (5.11) kısayol çubuğu: tüm sayfalarda aynı eşyanın beklemesi
