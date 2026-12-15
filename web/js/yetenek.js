@@ -154,7 +154,7 @@ export function initYetenekPenceresi(sk, getMe) {
   }
   function render() {
     if (!DATA) { loadYetenekler().then(render).catch(() => {}); return; }
-    if (!BILGI && BAG) yenileBilgi().catch(() => {});
+    if (BAG && (!BILGI || Date.now() - (window.__yetBilgiT || 0) > 4000)) { window.__yetBilgiT = Date.now(); yenileBilgi().catch(() => {}); }
     const c = DATA.siniflar[sinifKodu(me())]; if (!c) return;
     const S = SEKME_BTN(c.grup), p = puanlar();
     for (const [k, id] of Object.entries(S)) sk.get(id)?.classList.toggle('secili', Number(k) === sekme);
