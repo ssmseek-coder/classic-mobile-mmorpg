@@ -1,0 +1,2 @@
+-- (15.12) PUS "Cash" sekmesi: 100/200/500/1000/2000/5000 KC çekleri (990001000…990050000); nominal fiyatla satılır, envantere gelir,
+-- pazarda ve takasta satılabilir; çift tık / sağ tık ile cash_sertifika hesaba ekler. Kopya: 379169000 (100 Knight Cash). Ayrıntı canlıda uygulandı (apply_migration pus_cash_sekmesi).

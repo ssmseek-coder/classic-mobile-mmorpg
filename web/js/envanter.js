@@ -430,7 +430,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   // Slave Merchant Scroll (deadsoft 751730000) / Merchant's Eye: tüm pazarların listesi (harcanmaz). Knight Cash sertifikaları: sağ tık → cash
   const PAZAR_GOZ = new Set([751730000, 810168000]);
   const MERCHANT_KUPON = new Set([810163000, 810167000]);
-  const CASH_SERTIFIKA = new Set([700079000, 700082000, 700083000, 700084000, 700085000, 700086000, 700089000]);
+  const CASH_SERTIFIKA = new Set([990001000, 990002000, 990005000, 990010000, 990020000, 990050000, 700079000, 700082000, 700083000, 700084000, 700085000, 700086000, 700089000]);
   async function cashSertifika(slot) {
     if (bekleyen.has(slot)) return; bekleyen.add(slot);
     try {
