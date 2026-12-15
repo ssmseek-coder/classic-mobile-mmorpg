@@ -292,6 +292,8 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     canvas.style.left = left + 'px'; canvas.style.top = top + 'px';
     canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
     renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+    // iOS klavye açılınca görünür alan kayar: arayüz katmanı da canvas gibi görünür alana oturur (pencere ekran dışına kaymasın)
+    Object.assign(ui.style, { inset: 'auto', left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
     for (const f of fit) f();
   };
   addEventListener('resize', resize, { passive: true });
@@ -396,10 +398,10 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
 
   let onKey = null;
   const L = (name, cls) => { const l = buildLayout(name, { className: cls }); translateLayout(l, TR); return l; };
-  const clear = () => { sabitKam = false; ui.innerHTML = ''; fit.length = 0; onKey = null; if (kamKo) { kamKo = false; camera.fov = 38; camera.updateProjectionMatrix(); } canvas.onclick = canvas.oncontextmenu = canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null; };
+  const clear = () => { camera.clearViewOffset(); sabitKam = false; ui.innerHTML = ''; fit.length = 0; onKey = null; if (kamKo) { kamKo = false; camera.fov = 38; camera.updateProjectionMatrix(); } canvas.onclick = canvas.oncontextmenu = canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null; };
   // 1024x768 tasarımı ortala; ölçek = sığdır (en fazla 1.25)
   const center = (el, w = 1024, h = 768, max = 1.25) => {
-    const f = () => { const s = Math.min(max, innerWidth / w, innerHeight / h); el.style.transform = `scale(${s})`; el.style.left = (innerWidth - w * s) / 2 + 'px'; el.style.top = (innerHeight - h * s) / 2 + 'px'; };
+    const f = () => { const W = visualViewport?.width || innerWidth, H = visualViewport?.height || innerHeight; const s = Math.min(max, W / w, H / h); el.style.transform = `scale(${s})`; el.style.left = (W - w * s) / 2 + 'px'; el.style.top = (H - h * s) / 2 + 'px'; };
     el.style.transformOrigin = '0 0'; fit.push(f); f();
   };
 
@@ -1196,6 +1198,17 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       ui.append(g.el);
       if (K1299) {
         center(g.el);
+        // 3B önizleme ortadaki kutuya oturur: dikey telefonda da (kamera görüş alanı ve merkezi kutuya göre ayarlanır)
+        const A0 = [376, 82, 654, 609];
+        fit.push(() => {
+          const sc = parseFloat((g.el.style.transform.match(/scale\(([\d.]+)/) || [])[1]) || 1;
+          const W = parseFloat(ui.style.width) || innerWidth, H = parseFloat(ui.style.height) || innerHeight;
+          const cx = parseFloat(g.el.style.left) + sc * (A0[0] + A0[2]) / 2, cy = parseFloat(g.el.style.top) + sc * (A0[1] + A0[3]) / 2, bh = sc * (A0[3] - A0[1]);
+          const pxM = 0.86 * bh / 1.9, d = 4.6;   // 1.9 m'lik karakter kutu yüksekliğinin %86'sını doldurur
+          camera.fov = 2 * Math.atan2(H / 2, d * pxM) * 180 / Math.PI;
+          camera.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H); camera.updateProjectionMatrix();
+        });
+        fit[fit.length - 1]();
         if (stage.group) stage.group.visible = false;   // salon gizli: önizleme siyah zemin üzerinde
         // ortadaki karakter kutusunun siyah dolgusu saydam: arkadaki 3B önizleme görünsün (çerçeve kenarları kalır)
         const A = [376, 82, 654, 609];
