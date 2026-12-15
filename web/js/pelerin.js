@@ -26,7 +26,7 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 /** pelerin hareket ayarları (radyan / boy oranı) */
-export const PEL = { donusKos: 0.08, donusYur: 0.04, donusDur: 0, supur: 0.11, genKos: 0.05, genDur: 0.03, hizKos: 3.5, hizDur: 1.5 };   // (15.12) referans kayıtlar: pelerin omuzdan zemine dik sarkar; koşarken yalnız etek kısmı geriye hafif açılır, gövde sabit kalır
+export const PEL = { donusKos: 0.2, donusYur: 0.1, donusDur: 0.01, supur: 0.2, genKos: 0.12, genDur: 0.05, hizKos: 3.5, hizDur: 1.7 };   // (15.12) dalgalanma belirgin: koşarken geriye savrulur, dururken hafif rüzgâr
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
 export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
@@ -121,6 +121,7 @@ export async function pelerinUygula(sb, api, race, pel) {
   const pozA = geo.getAttribute('position'), baz = Float32Array.from(pozA.array), n = md.vc;
   let yUst = -1e9, yAlt = 1e9; for (let i = 0; i < n; i++) { const y = baz[i * 3 + 1]; if (y > yUst) yUst = y; if (y < yAlt) yAlt = y; }
   const boy = Math.max(0.1, yUst - yAlt), uA = new Float32Array(n); for (let i = 0; i < n; i++) uA[i] = (yUst - baz[i * 3 + 1]) / boy;
+  for (let i = 0; i < n; i++) baz[i * 3] *= 0.72 - 0.1 * uA[i];   // sırt genişliği: karakterin omuz / sırt genişliğine göre daralt (üstte %72, altta %62)
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
