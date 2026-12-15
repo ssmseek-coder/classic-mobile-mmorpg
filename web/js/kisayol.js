@@ -139,6 +139,24 @@ export function initKisayol({ character, state, hud, sb }) {
   addEventListener('ko-yetenek-kullanildi', (e) => { const d = e.detail; if (d?.id) { bekleme.set(Number(d.id) || d.id, performance.now() + (d.bekleme || 0.5) * 1000); ciz(); } });
   // (5.11) aynı eşya / iksir nereden kullanılırsa kullanılsın (çubuğun herhangi bir sayfası, ek çubuk, envanter) tüm sayfalardaki yuvalarında geri sayım
   addEventListener('ko-esya-kullanildi', (e) => { const n = Number(e.detail?.num); if (n) { const k = 'e:' + n; bekleme.set(k, Math.max(bekleme.get(k) || 0, performance.now() + 2000)); } });
+  // Rogue Minor Healing otomatik kullanım: yuvaya bir basış başlatır, bir basış durdurur. Can doluysa (kendine) basmaz; MP bitince / ölünce / pazar açılınca durur.
+  let minorOto = null;
+  const minorOtoDur = (neden) => { if (!minorOto) return; clearInterval(minorOto.t); minorOto = null; if (neden) hud.notice?.(neden, 'hata'); else hud.info?.('Minor Healing: auto-use stopped.', 'beceri'); };
+  function minorOtoDegis(s) {
+    if (minorOto) return minorOtoDur();
+    hud.info?.('Minor Healing: auto-use started. Press again to stop.', 'beceri');
+    const mp = Number(s.mp) || 0; let mesgul = false;
+    minorOto = { t: setInterval(async () => {
+      if (mesgul) return;
+      const d = state.combat?.oto?.(); if (!d) return;
+      if (d.dead) return minorOtoDur('Minor Healing: auto-use stopped (you died).');
+      if (state.pazarAcik) return minorOtoDur('Minor Healing: auto-use stopped.');
+      if (mp > 0 && d.mp < mp) return minorOtoDur('Minor Healing: auto-use stopped (not enough MP).');
+      const baskasi = Number(state.seciliOyuncu?.id) && Number(state.seciliOyuncu.id) !== Number(character?.id);
+      if (!baskasi && d.hp >= d.max) return;   // can dolu: MP harcama, can düşünce yeniden başlar
+      mesgul = true; try { await state.combat?.useSkill?.(s); } finally { mesgul = false; }
+    }, 200) };
+  }
   async function kullanId(id) {
     const E = esyaOf(id);
     if (E) {
@@ -151,6 +169,7 @@ export function initKisayol({ character, state, hud, sb }) {
     const s = id && yetenekVerisi()?.yetenekler?.[id];
     if (!s) return false;
     if (state.pazarAcik) { hud.notice?.('You cannot use skills while in merchant mode.', 'hata'); return true; }
+    if (s.id % 1000 === 705 && [7, 8].includes(Math.floor(s.id / 1000) % 100)) { minorOtoDegis(s); return true; }   // Rogue Minor Healing: bir basış otomatik başlatır, bir basış durdurur
     // KO: bekleme süresindeki yetenek sıraya alınmaz (sonradan kendiliğinden çıkmaz)
     const minor = s.id % 1000 === 705 && [7, 8].includes(Math.floor(s.id / 1000) % 100);   // Rogue Minor Healing ortak gecikmeyi beklemez
     const bekliyor = () => true;   // KO: bekleme / başka yetenek sürerken basılan yetenek yok sayılır (ileti yok, sıraya da alınmaz)

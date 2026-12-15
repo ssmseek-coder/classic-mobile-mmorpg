@@ -1929,7 +1929,8 @@ export async function startCombat(ctx) {
   }
 
   return {
-    useSkill, uzakFx, benFx, mobUzak, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
+    oto: () => ({ hp: gorHp(), max: S.max_hp, mp: S.mp - minorBorc().mp, dead: !!S.dead }),   // Minor otomatik kullanım kararı için anlık durum
+        useSkill, uzakFx, benFx, mobUzak, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
     /** Genie: hedefi seç ve otomatik saldırıyı başlat; durum sorguları */
     genie: {
       saldir(n) { if (target !== n) selectTarget(n); startAttack(); },
