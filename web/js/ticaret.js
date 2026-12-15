@@ -291,7 +291,123 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     sekmeYap('al'); await yukle();
     return api;
   }
+
+  // =============== TİCARET (UI_US tek paket)
+  // UI_US transaction penceresi: üstte tezgâh 6×4 (sayfalı), altta çanta 7×4, Noah ve ağırlık. Sepet ve sekme YOK:
+  // tezgâhtaki eşyaya tıkla → (sayılabilirse adet sor) → satın alınır; çantadaki eşyaya tıkla → satılır. Sağ tık: GM dükkândan çıkarır.
+  async function ticaretUS(npc) {
+    hud.kapatPanel?.('envanter');
+    const { ekUI, hasLayout, buildLayout, draggable } = await import('./kui.js');
+    const ad = `us_${document.documentElement.classList.contains('ulus-2') ? 'el' : 'ka'}_transaction_us`;
+    await ekUI('us1299', () => false).catch(() => false);
+    if (!hasLayout(ad)) return null;
+    kapatHepsi(); await loadMeta().catch(() => {});
+    hud.kapatPanel?.('envanter');
+    const L = buildLayout(ad, { className: 'ko-tic2 ko-pencere kui-dokulu' });
+    const kok = document.getElementById('kohud') || document.body; kok.append(L.el); draggable(L, 44);
+    L.el.style.left = Math.max(8, innerWidth / 2 - 175) + 'px'; L.el.style.top = Math.max(20, (innerHeight - 568) / 2) + 'px'; mobilPencereSigdir(L.el);
+    L.el.style.pointerEvents = 'auto'; toFront(L.el); L.el.dataset.esyaBirak = '1';
+    const kapat = () => { L.el.remove(); acik.delete(api); ipucuKapat(); };
+    const api = { el: L.el, kapat }; acik.add(api);
+    L.el.addEventListener('pointerdown', (e) => { e.stopPropagation(); toFront(L.el); });
+    L.el.addEventListener('contextmenu', (e) => e.preventDefault());
+    L.el.addEventListener('keydown', (e) => e.stopPropagation());
+    L.click('btn_close', kapat);
+    const tY = [], cY = [];
+    for (let i = 0; i < 28; i++) for (const a of L.all(String(i)).filter((e) => e.classList.contains('kui-ar'))) {
+      const y = parseFloat(a.style.top) + (a.parentElement?.dataset.id?.startsWith('base_') ? parseFloat(a.parentElement.style.top) : 0);
+      a.classList.add('dp-yuva');
+      if (y < 330 && i < 24) { a.dataset.ty = i; tY[i] = a; } else if (y >= 330) { a.dataset.cy = 14 + i; cY[i] = a; }
+    }
+    for (let i = 0; i < 28; i++) for (const t of L.all(String(i))) if (t.classList.contains('kui-tx')) t.textContent = '';
+    for (let i = 100; i < 124; i++) L.text(String(i), '');
+    const SAY = 24;
+    let liste = [], sayfa = 0, gold = 0, agirlik = null;
+    const bag = () => state.inv?.items || new Map();
+    const cantaGet = (sl) => bag().get(sl);
+    const yuvaHtml = (it, n) => `${iconHtml(it, 41)}${n > 1 ? `<b class="inv-adet">${n}</b>` : ''}`;
+    async function yukle() {
+      const { data } = await sb.rpc('shop_list', { p_npc: npc.id });
+      const satir = Array.isArray(data) ? data : [];
+      await esyalar(satir.map((r) => r.num));
+      const ham = satir.map((r) => ({ num: r.num, price: Number(r.price), sira: Number(r.sira) || 0, it: IT.get(r.num) })).filter((x) => x.it);
+      const enCok = Math.max(0, ...ham.map((x) => x.sira));
+      if (ham.length && ham.every((x) => x.sira > 0) && enCok > ham.length && enCok <= ham.length * 3) {
+        liste = new Array(Math.ceil(enCok / SUTUN) * SUTUN).fill(null);
+        for (const x of ham) if (!liste[x.sira - 1]) liste[x.sira - 1] = x; else liste.push(x);
+      } else liste = satirla(ham);
+      gold = Number(await altin()) || 0;
+      try { const { data: st } = await sb.rpc('char_stats', { p_char: character.id }); agirlik = st || agirlik; } catch {}
+      const nums = [...bag().values()].map((b) => Number(b?.it?.Num ?? b?.row?.item_num)).filter(Boolean);
+      await esyalar(nums).catch(() => {});
+      ciz();
+    }
+    function ciz() {
+      const sayfaSay = Math.max(12, Math.ceil(liste.length / SAY)); sayfa = Math.min(sayfa, sayfaSay - 1);
+      for (let i = 0; i < 24; i++) { const e = tY[i]; if (!e) continue; const x = liste[sayfa * SAY + i]; e.innerHTML = x?.it ? `${iconHtml(x.it, 41)}${Number(x.it._db?.countable) > 0 ? '<b class="inv-adet">1</b>' : ''}` : ''; e.classList.toggle('dolu', !!x?.it); }
+      for (let i = 0; i < 28; i++) {
+        const e = cY[i]; if (!e) continue; const b = cantaGet(14 + i);
+        e.innerHTML = b?.it ? yuvaHtml(b.it, b.row.count > 1 ? b.row.count : hakli(b.it) ? Number(b.row.durability ?? b.it.Duration) : 0) : '';
+        e.classList.toggle('dolu', !!b?.it);
+      }
+      L.text('string_page', String(sayfa + 1)); L.text('string_max_page', String(sayfaSay));
+      L.text('string_item_name', Number(gold || 0).toLocaleString('en-US'));
+      const ag = agirlik?.ability || agirlik || {}, w = Number(ag.weight) || 0, mx = Number(ag.max_weight) || 0;
+      L.text('text_weight', `Weight : ${(w / 10).toFixed(1)}/${(mx / 10).toFixed(1)}`);
+    }
+    L.click('btn_page_up', () => { sayfa = Math.max(0, sayfa - 1); ciz(); });
+    L.click('btn_page_down', () => { sayfa++; ciz(); });
+    const ogeOf = (el) => {
+      const y = el?.closest?.('.ko-tic2 .dp-yuva'); if (!y) return null;
+      if (y.dataset.ty != null) { const x = liste[sayfa * SAY + Number(y.dataset.ty)]; return x?.it ? { tur: 't', x, it: x.it } : null; }
+      const b = cantaGet(Number(y.dataset.cy)); return b?.it ? { tur: 'c', b, it: b.it, slot: Number(y.dataset.cy) } : null;
+    };
+    L.el.addEventListener('pointermove', (e) => {
+      const o = ogeOf(e.target); if (!o) return ipucuKapat();
+      const fiyat = o.tur === 't' ? `<div class="tic-fiyat">${noahHtml(o.x.price)}</div>` : `<div class="tic-fiyat">${noahHtml(satisFiyati(o.it))}</div>`;
+      ipucu(o.tur === 'c' ? (IT.get(Number(o.it.Num)) || o.it) : o.it, e, fiyat, o.b?.row);
+    });
+    L.el.addEventListener('pointerleave', ipucuKapat);
+    let mesgul = false;
+    const yap = async (ad2, args, mesaj) => {
+      if (mesgul) return; mesgul = true;
+      try {
+        const d = await rpc(ad2, args); if (!d) return;
+        hud.info?.(mesaj(d), 'beceri'); if (d.gold != null) gold = Number(d.gold);
+      } finally { mesgul = false; yenile(); setTimeout(yukle, 200); }
+    };
+    const al = (x, n) => yap('shop_buy', { p_npc: npc.id, p_item: x.num, p_count: n }, (d) => `Purchased ${adK(d.name)}${d.count > 1 ? ` ×${d.count}` : ''} (−${noah(d.tutar)} Noah).`);
+    const sat = (slot, n, it) => yap('shop_sell', { p_npc: npc.id, p_slot: slot, p_count: n }, (d) => `Sold ${adK(d.name)}${d.count > 1 ? ` ×${d.count}` : ''} (+${noah(d.tutar)} Noah).`);
+    L.el.addEventListener('click', (e) => {
+      const o = ogeOf(e.target); if (!o) return;
+      if (o.tur === 't') {
+        const sayilir = Number(o.it._db?.countable) > 0 && !hakli(o.it);
+        if (sayilir) adetSor(e.clientX, e.clientY, 9999, (n) => al(o.x, n)); else al(o.x, 1);
+      } else {
+        if (o.slot < 14 || o.slot > 41) return;
+        const n = Number(o.b.row.count) || 1;
+        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => sat(o.slot, k, o.it)); else sat(o.slot, 1, o.it);
+      }
+    });
+    L.el.addEventListener('contextmenu', (e) => {
+      const o = ogeOf(e.target); if (!o || o.tur !== 't' || !isGm()) return;
+      hud.soru?.('Remove from Shop', `Remove ${o.it.strName} from this merchant's shop?`, async () => {
+        if (await rpc('gm_shop_del', { p_npc: npc.id, p_item: o.x.num })) { await yukle(); hud.info?.(`${o.it.strName} has been removed from the shop.`, 'beceri'); }
+      });
+    });
+    L.el.addEventListener('ko-esya-birak', (ev) => {   // ana çantadan dükkâna bırakma = satış (GM: fiyat penceresi)
+      const d = ev.detail || {}; if (d.slot == null) return;
+      const n = d.count || 1;
+      if (n > 1) adetSor(innerWidth / 2, innerHeight / 2, n, (k) => sat(d.slot, k)); else sat(d.slot, 1);
+    });
+    const cantaDegisti = () => { if (L.el.isConnected) ciz(); else removeEventListener('ko-envanter-degisti', cantaDegisti); };
+    addEventListener('ko-envanter-degisti', cantaDegisti);
+    const tik = setInterval(() => { if (!L.el.isConnected) return clearInterval(tik); ciz(); }, 1500);
+    await yukle();
+    return api;
+  }
   async function ticaret(npc) {
+    { const w = await ticaretUS(npc).catch((e) => { console.warn('UI_US tüccar penceresi', e); return null; }); if (w) return w; }
     { const w = await ticaretKO(npc).catch((e) => { console.warn('KO tüccar penceresi', e); return null; }); if (w) return w; }
     kapatHepsi(); await loadMeta().catch(() => {});
     // KO standart tezgâh: 6 sütun × 4 satır (24 yuva), fazlası sonraki sayfalarda (Beta NPC tezgâhları dahil)
