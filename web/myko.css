@@ -209,3 +209,6 @@ html.ko-myko #ko-myko-cer { display: block; }
 
 /* Myko (KO 1298 görünümü): mini harita çerçevesi gösterilmez (referansta yok; harita Map düğmesinden açılır) */
 html.ko-myko #mini.ko-mini { display: none !important; }
+
+/* Myko: kum saati + parşömen (geçici eşya) simgeleri gösterilmez */
+html.ko-myko .ko-ust-simge { display: none !important; }
