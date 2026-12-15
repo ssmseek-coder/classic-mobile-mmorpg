@@ -58,11 +58,11 @@ export function initPazar({ sb, character, state, hud }) {
       const myko = document.documentElement.classList.contains('ko-myko'), dikey = vh > vw;
       const cerAlt = myko ? (document.getElementById('ko-myko-cer')?.getBoundingClientRect().bottom || 0) : 0;
       const ust = Math.max(myko ? (dikey ? 66 : 50) : 8, cerAlt + 4) / zoom, alt = (myko ? (dikey ? 40 : 38) : 8) / zoom, yan = 6 / zoom;
-      const en = document.documentElement.classList.contains('ko-dokunmatik') ? 1.3 : 1;
+      const en = document.documentElement.classList.contains('ko-dokunmatik') ? (Math.min(innerWidth, innerHeight) >= 600 ? 1.3 : 1.1) : 1;
       const sc = Math.max(.3, Math.min(en, (vw - 2 * yan) / gw, (vh - ust - alt) / gh));
       el.style.transform = sc === 1 ? '' : `scale(${sc})`;
       el.style.left = Math.max(yan, (vw - gw * sc) / 2) + 'px';
-      el.style.top = Math.max(ust, ust + (vh - ust - alt - gh * sc) / 2) + 'px';
+      el.style.top = (dikey ? ust + 2 / zoom : Math.max(ust, ust + (vh - ust - alt - gh * sc) / 2)) + 'px';
     };
     uygula(); requestAnimationFrame(uygula);
     const yenile = () => uygula(); addEventListener('resize', yenile); window.visualViewport?.addEventListener('resize', yenile);

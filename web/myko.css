@@ -14,7 +14,6 @@ html.ko-myko {
   --myko-ust-boy: 32px;                            /* M / P / C düğme boyu */
   --myko-info-left: 230px;                         /* yatayda işlem bilgileri kutusu sohbetin hemen sağına gelir */
 }
-@media (max-width: 700px) { html.ko-myko { --myko-exp: 14px; } }
 @media (max-height: 430px) { html.ko-myko { --myko-bar: 30px; } }
 @media (min-width: 900px) and (min-height: 600px) { html.ko-myko { --myko-bar: 38px; } }
 
@@ -25,13 +24,7 @@ html.ko-myko #hud .ko-task { visibility: hidden !important; pointer-events: none
 /* sohbet ve işlem bilgileri: alt çubuğun hemen üstünde (#kohud yakınlaştırmasına göre çevrilir) */
 html.ko-myko #hud .ko-chat,
 html.ko-myko #hud .ko-info { bottom: calc((var(--myko-alt-h) + 3px) * var(--ko-hud-zoom-inverse, 1)) !important; }
-@media (orientation: landscape) {
-  html.ko-myko #hud .ko-info { right: auto !important; left: var(--myko-info-left) !important; transform-origin: 0 100% !important; }
-}
-
-@media (orientation: portrait) {   /* dikey telefon: işlem bilgileri sohbetin hemen üstüne yığılır (yan yana sığmıyor) */
-  html.ko-myko #hud .ko-info { bottom: calc((var(--myko-alt-h) + 3px + var(--myko-info-ek, 0px)) * var(--ko-hud-zoom-inverse, 1)) !important; right: auto !important; left: 0 !important; transform-origin: 0 100% !important; }
-}
+html.ko-myko #hud .ko-info { right: auto !important; left: var(--myko-info-left) !important; transform-origin: 0 100% !important; }   /* bilgi kutusu sohbetin hemen sağında (yatay ve dikey) */
 
 html.ko-myko.ko-myko-bilgi-gizli #hud .ko-info { visibility: hidden !important; pointer-events: none !important; }   /* dar yatay ekran: bilgi kutusu sohbet + küme arasına sığmıyor */
 
@@ -205,10 +198,25 @@ html.ko-myko #ko-myko-cer { display: block; }
 /* kum saati + parşömen simgeleri: oyuncu çerçevesinin yanında yan yana (konum js'de) */
 
 /* yatay ekran: sohbet + bilgi kutusu yan yana, yuva kümesine çarpmasın diye birlikte küçülür (--myko-ys, js'de) */
-@media (orientation: landscape) { html.ko-myko .ko-chat, html.ko-myko .ko-info { transform: scale(var(--myko-ys, 1)); transform-origin: left bottom; } }
+html.ko-myko .ko-chat, html.ko-myko .ko-info { transform: scale(var(--myko-ys, 1)); transform-origin: left bottom; }
 
 /* Myko (KO 1298 görünümü): mini harita çerçevesi gösterilmez (referansta yok; harita Map düğmesinden açılır) */
 html.ko-myko #mini.ko-mini { display: none !important; }
 
 /* Myko: kum saati + parşömen (geçici eşya) simgeleri gösterilmez */
 html.ko-myko .ko-ust-simge { display: none !important; }
+
+/* alttaki EXP şeridi kaldırıldı (yüzde oyuncu çerçevesinde) */
+html.ko-myko #ko-myko-alt .myko-exp { display: none !important; }
+
+/* pencere açıkken pencereler yay yuvalarının ve alt çubuğun üstünde kalır */
+html.ko-myko.ko-pencere-acik #kohud { z-index: 3; }
+
+/* sağ üst ARES / PREMIUM şeritleri: alt komut çubuğunun taş-bronz rengi, daha küçük */
+html.ko-myko #ust-dugmeler .ud-ko .kui-img, html.ko-myko #ust-dugmeler .ud-ko i { filter: grayscale(1) sepia(.4) brightness(.82) contrast(1.1) !important; }
+html.ko-myko #ust-dugmeler .ud-ko [data-id="txt"] { color: #e6dcc0 !important; font-size: 12px !important; }
+html.ko-myko.ko-dokunmatik #ust-dugmeler { transform: scale(.62); transform-origin: 100% 0; }
+
+/* Genie: küçük yuvarlak simge (dokununca çubuk açılır) */
+html.ko-myko .ko-genie-sub { transform: scale(.7); transform-origin: 100% 0; }
+html.ko-myko .ko-genie-sub:not(.gn-acik) { transform: scale(.7) translateX(155px); clip-path: inset(0 calc(100% - 32px) calc(100% - 35px) 0); }

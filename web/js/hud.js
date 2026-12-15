@@ -1161,12 +1161,12 @@ function k98Yer(L, yan) {
     const vw = (window.visualViewport?.width || innerWidth) / zoom, vh = (window.visualViewport?.height || innerHeight) / zoom;
     const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) return;
     const dikey = vh > vw, cerAlt = document.getElementById('ko-myko-cer')?.getBoundingClientRect().bottom || 0, ust = Math.max(dikey ? 66 : 50, cerAlt + 4) / zoom, alt = (dikey ? 40 : 38) / zoom, yan8 = 6 / zoom;
-    const enBuyuk = document.documentElement.classList.contains('ko-dokunmatik') ? 1.45 : 1;   // telefonda arayüz küçültüldüğü için pencere sığdığı kadar büyür
+    const enBuyuk = document.documentElement.classList.contains('ko-dokunmatik') ? (Math.min(innerWidth, innerHeight) >= 600 ? 1.3 : 1.1) : 1;   // telefon: pencere ekranı kaplamasın (1.1×); tablet: 1.3×
     const scale = Math.max(.3, Math.min(enBuyuk, (vw - 2 * yan8) / w, (vh - ust - alt) / h));
     el.style.transformOrigin = 'top left'; el.style.transform = `scale(${scale})`;
     const gw = w * scale, gh = h * scale;
     el.style.left = (dikey ? (vw - gw) / 2 : yan === 'sol' ? yan8 : vw - gw - yan8) + 'px';
-    el.style.top = Math.max(ust, Math.min(ust + (vh - ust - alt - gh) / 2, vh - alt - gh)) + 'px';
+    el.style.top = (dikey ? ust + 2 / zoom : Math.max(ust, Math.min(ust + (vh - ust - alt - gh) / 2, vh - alt - gh))) + 'px';   // dikey: çerçevenin hemen altından başlar (ortada açılmaz)
   };
   uygula(); requestAnimationFrame(uygula);
 }

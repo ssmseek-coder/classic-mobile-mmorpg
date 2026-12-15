@@ -143,7 +143,7 @@ export function mykoUygula(state) {
       alt.classList.toggle('kisa', ms < .62);
       root.style.setProperty('--myko-bar', Math.ceil(BAR_H[k] * ms) + 'px'); }
     // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
-    { const cw = Math.round(sinirla(w * (yatay ? .26 : .46), 150, 240)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
+    { const cw = Math.round(sinirla(w * (yatay ? .19 : .34), 118, 185)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
       const cb = cer.getBoundingClientRect(); let sx = cb.right + 4;
       // kum saati + parşömen simgeleri (gecici-esya, kendi yerinde kalır): menü düğmesi çerçeve ile bu simgeler arasında boşsa onların sağına, çakışıyorsa çerçevenin yanına
       const sm = document.querySelector('.ko-ust-simge');
@@ -155,21 +155,24 @@ export function mykoUygula(state) {
     // sohbet + bilgi kutusu: dikeyde küme bu satırın üstüne çıkar; yatayda bilgi kutusu sohbetin sağına geçer (kümeye çarpacaksa gizlenir)
     const ch = gorunenKutu(document.querySelector('.ko-chat')), inf = gorunenKutu(document.querySelector('.ko-info'));
     const kume = document.getElementById(KUME), kr = kume?.getBoundingClientRect();
-    const ustCizgi = Math.min(alt.getBoundingClientRect().top, alt.querySelector('.myko-exp').getBoundingClientRect().top);   // çubuğun (dar ekranda EXP şeridinin) üst kenarı
-    root.style.setProperty('--myko-info-ek', !yatay && ch ? Math.ceil(ch.height + 4) + 'px' : '0px');
+    const ustCizgi = alt.getBoundingClientRect().top;   // komut çubuğunun üst kenarı (EXP şeridi kaldırıldı: yüzde oyuncu çerçevesinde)
+    root.style.setProperty('--myko-info-ek', '0px');
     const satirTepe = Math.min(ch ? ch.top : 1e9, inf ? inf.top : 1e9);
     root.style.setProperty('--myko-sohbet-h', yatay || satirTepe > 1e8 ? '0px' : Math.max(0, Math.ceil(ustCizgi - satirTepe - 2)) + 'px');
     let bilgiGizli = false;
-    if (yatay && ch) {
+    if (ch) {
       const kh = document.getElementById('kohud'), z = (kh && parseFloat(getComputedStyle(kh).zoom)) || 1;
-      // sohbet + bilgi kutusu yan yana (KO düzeni); yuva kümesine çarpacaksa ikisi birlikte küçülür (en az .6), sığmıyorsa bilgi kutusu gizlenir
+      // sohbet (solda) + bilgi kutusu (hemen sağında) yan yana, her iki yönde de; yatayda yuva kümesine çarpmasın diye birlikte küçülür, dikeyde ekran genişliğine sığar
       const cur = parseFloat(root.style.getPropertyValue('--myko-ys')) || 1, zc = (ch.width / cur) / 541;
       let ys = 1;
-      if (kr && kr.width && zc > 0) ys = sinirla((kr.left - 8 - ch.left) / ((541 + 323) * zc + 6), .6, 1);
+      if (zc > 0) {
+        if (yatay) { if (kr && kr.width) ys = sinirla((kr.left - 8 - ch.left) / ((541 + 323) * zc + 6), .6, 1); }
+        else ys = sinirla((w - 4 - ch.left) / ((541 + 323) * zc + 6), .45, .85);
+      }
       root.style.setProperty('--myko-ys', ys.toFixed(3));
       const sagKenar = ch.left + (541 * zc) * ys;
       root.style.setProperty('--myko-info-left', ((sagKenar + 6) / z).toFixed(1) + 'px');
-      if (kr && kr.width && sagKenar + 6 + 323 * zc * ys > kr.left - 2) bilgiGizli = true;
+      if (yatay && kr && kr.width && sagKenar + 6 + 323 * zc * ys > kr.left - 2) bilgiGizli = true;
     }
     root.classList.toggle('ko-myko-bilgi-gizli', bilgiGizli);
   };
@@ -199,6 +202,15 @@ export function mykoUygula(state) {
     }
     { const k = root.classList.contains('ulus-2') ? 'el' : 'ka'; if (alt.dataset.u !== k) barKur(k); }
     cerYaz();
+    // pencere açıkken #kohud yuva kümesinin / çubukların üstüne çıkar (yoksa beceri yayı pencerenin üstünden görünür)
+    root.classList.toggle('ko-pencere-acik', !!document.querySelector('.ko-k98:not([hidden]), .ko-pazar:not([hidden])'));
+    // Genie çubuğu: küçük simge; dokununca açılır / kapanır
+    { const g = document.querySelector('.ko-genie-sub');
+      if (g && !g._mykoGn) { g._mykoGn = true; g.addEventListener('click', (e) => {
+        if (!root.classList.contains('ko-myko')) return;
+        const r = g.getBoundingClientRect(), lx = (e.clientX - r.left) / (r.width || 1) * 189, ly = (e.clientY - r.top) / (r.height || 1) * 119;
+        if (!g.classList.contains('gn-acik') || (lx < 34 && ly < 36)) { g.classList.toggle('gn-acik'); e.stopPropagation(); e.preventDefault(); }
+      }, true); } }
     yerlestir();
   };
   tik();
@@ -215,6 +227,6 @@ export function mykoKaldir() {
   if (kume) { kume.id = ESKI_KUME; kume.querySelectorAll('[data-myko]').forEach((b) => b.remove()); }
   const root = document.documentElement;
   root.classList.remove('ko-myko');
-  root.classList.remove('ko-myko-bilgi-gizli');
+  root.classList.remove('ko-myko-bilgi-gizli'); root.classList.remove('ko-pencere-acik');
   for (const v of ['--myko-info-ek', '--myko-bar', '--myko-k', '--myko-sohbet-h', '--myko-info-left']) root.style.removeProperty(v);
 }
