@@ -308,7 +308,38 @@ function applyKO() {
     tb.all('btn_00').forEach((e) => (e.title = 'Otur (C)')); tb.all('btn_01').forEach((e) => (e.title = 'Kalk (C)'));
     tb.show('btn_01', false);
     // kısayol çubuğu (10 yuva) — yatay/dikey (btn_change), tutamaktan sürüklenir, konum hatırlanır     re_hotkey
-    const hk = add('hotkey', 're_hotkey', 'ko-hotkey');
+    // UI_US tek paket: dikey 8 yuvalı kısayol çubuğu (us_ka/el_hotkey_us). Yatay mod, kilit ve ek çubuk yeni çerçevede yok; 9–10. yuvalar çubukta gösterilmez
+    const uHk = document.documentElement.classList.contains('ulus-2') ? 'el' : 'ka', hkUS = sohbet1298Mi() && hasLayout('us_' + uHk + '_hotkey_us');
+    const hk = add('hotkey', hkUS ? 'us_' + uHk + '_hotkey_us' : 're_hotkey', 'ko-hotkey' + (hkUS ? ' ko-hotkey-us dikey serbest' : ''));
+    if (hkUS) {
+      for (let i = 0; i < 8; i++) { const ar = hk.el.querySelector(`:scope > .kui-ar[data-id="${i}"]`), sl = document.querySelector(`.slot[data-i="${i + 1}"]`); if (ar && sl) ar.append(sl); }
+      hk.el.querySelectorAll(':scope > .kui-tx[data-id]').forEach((e) => { if (/^[0-7]$/.test(e.dataset.id)) e.textContent = ''; });
+      let page = 1;
+      const setPage = (d) => { page = ((page - 1 + d + 8) % 8) + 1; hk.text('string_page', String(page)); dispatchEvent(new CustomEvent('ko-kisayol-sayfa', { detail: page })); };
+      setPage(0);
+      hk.click('btn_up', () => setPage(-1)); hk.click('btn_down', () => setPage(1));
+      addEventListener('keydown', (e) => {   // F1–F8: kısayol sayfası
+        const m = /^F([1-8])$/.exec(e.key); if (!m) return;
+        e.preventDefault(); if (e.target.tagName === 'INPUT' || e.repeat) return; setPage(Number(m[1]) - page);
+      }, true);
+      const KEY = 'ko-kisayol-us'; let hs = { x: null, y: null }; try { hs = { ...hs, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
+      const layerZoom = () => parseFloat(getComputedStyle(layer).zoom) || 1;
+      const place = () => {
+        const lz = layerZoom(), k = uiScale() * 0.96, W = innerWidth / lz, H = innerHeight / lz;
+        if (hs.x == null) hs.x = 2; if (hs.y == null) hs.y = (H - 361 * k) / 2;
+        hs.x = Math.max(0, Math.min(W - 42 * k, hs.x)); hs.y = Math.max(0, Math.min(H - 361 * k, hs.y));
+        hk.el.style.setProperty('--x', hs.x + 'px'); hk.el.style.setProperty('--y', hs.y + 'px');
+      };
+      place(); addEventListener('resize', place);
+      hk.el.addEventListener('pointerdown', (e) => {   // çerçevenin boş yeri tutamak: sürükleyince çubuk taşınır, çift tık merkeze döner
+        if (e.button !== 0 || e.target.closest('.kui-btn, .kui-ar, .slot')) return;
+        e.preventDefault(); e.stopPropagation(); const lz = layerZoom(), ox = e.clientX / lz - hs.x, oy = e.clientY / lz - hs.y;
+        const move = (ev) => { if (!(ev.buttons & 1)) return up(); hs.x = ev.clientX / lz - ox; hs.y = ev.clientY / lz - oy; place(); };
+        const up = () => { removeEventListener('pointermove', move, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); try { localStorage.setItem(KEY, JSON.stringify(hs)); } catch {} };
+        addEventListener('pointermove', move, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+      });
+      hk.el.addEventListener('dblclick', (e) => { if (e.target.closest('.kui-btn, .kui-ar, .slot')) return; hs.x = hs.y = null; place(); try { localStorage.removeItem(KEY); } catch {} });
+    } else {
     const hGroup = hk.get('Hotkey_Horizontal'), vGroup = hk.get('Hotkey_vertical');
     const inG = (g, id, sel = '') => g.querySelectorAll(`${sel}[data-id="${id}"]`);
     const slotEls = []; for (let i = 1; i <= 10; i++) slotEls.push(document.querySelector(`.slot[data-i="${i}"]`));
@@ -393,6 +424,7 @@ function applyKO() {
     setOrient(!!hs.v);
     { let n = 0; const ortaBekle = () => { if (!hs.ortala) return saveHs(); place(); if (hs.ortala && ++n < 120) setTimeout(ortaBekle, 250); else saveHs(); }; ortaBekle(); }   // (7.11) HUD görünür olunca ortalanır
     addEventListener('resize', place);
+    }
     // sohbet (sol alt): KO re_chatting_box (oyuncu listesi Konum/Bağlı, sohbet sekmeleri) — yoksa ka/el_chat
     const ch = hasLayout('re_chatting_box') && !sohbet1298Mi() ? sohbetRe(add) : null;
     if (!ch) {
