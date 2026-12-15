@@ -4336,7 +4336,7 @@ html.ko-sohbet-gizli .ko-chat, html.ko-bilgi-gizli .ko-info { display: none !imp
 .ko-gorev-takip.gt-orj.gt-koyu .gt-govde { background: rgba(6, 6, 4, .78) !important; }
 
 /* ---- KO Seçenekler → oyundaki etkiler (js/secenek-etki.js sınıfları / değişkenleri) ---- */
-html.ko-skor-gizli .hasar { display: none !important; }
+html.ko-skor-gizli .hasar.ben, html.ko-skor-gizli .hasar.o { display: block !important; }
 .hasar { font-size: var(--ko-skor-boy, 13px) !important; }
 html.ko-skor-kalin .hasar { font-weight: bold !important; }
 html.ko-gorev-yardim-ret .ko-gorev-takip { display: none !important; }
@@ -6494,3 +6494,4 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 /* HP çubuğu yanındaki L (posta) düğmesi: P düğmesiyle aynı boyutta yuvarlak; okunmamış posta varsa kırmızı nokta */
 .ko-mail-l { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid #c9a24a; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7a4a22, #2a1608 75%); color: #ffe3a0; font: 700 17px Georgia, serif; text-shadow: 1px 1px 2px #000; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.7); user-select: none; }
 .ko-mail-l.yeni::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: #e0301e; border: 1px solid #fff; }
+.hasar { z-index: 60 !important; }
