@@ -57,6 +57,26 @@ export function mykoUygula(state) {
   // ── üst: M / P / C ───────────────────────────────────────────────────────
   const ust = D.ust = document.createElement('div'); ust.id = 'ko-myko-ust';
   ust.innerHTML = '<button data-a="menu" title="Menu" aria-label="Menu"><i></i></button>';
+  // ── oyuncu çerçevesi (klasik KO): isim + LV, HP / MP / EXP çubukları, ulus + koordinat bandı ──
+  const cer = D.cer = document.createElement('div'); cer.id = 'ko-myko-cer';
+  cer.innerHTML = '<div class="mc-ad"><span class="n"></span><span class="l"></span></div>'
+    + '<div class="mc-c hp"><i></i><b></b></div><div class="mc-c mp"><i></i><b></b></div><div class="mc-c xp"><i></i><b></b></div>'
+    + '<div class="mc-b"><span class="u"></span><em></em></div>';
+  const cerYaz = () => {
+    const S = globalThis.koSonDurum; if (!S) return;
+    const q = (k) => cer.querySelector(k);
+    const bar = (k, cur, max, yazi) => { const c = cer.querySelector('.mc-c.' + k); c.querySelector('i').style.width = sinirla(max > 0 ? cur / max : 0, 0, 1) * 100 + '%'; c.querySelector('b').textContent = yazi; };
+    q('.mc-ad .n').textContent = S.name || '';
+    q('.mc-ad .l').textContent = 'LV ' + (S.level ?? '');
+    bar('hp', S.hp, S.max_hp, `${S.hp ?? 0}/${S.max_hp ?? 0}`);
+    bar('mp', S.mp, S.max_mp, `${S.mp ?? 0}/${S.max_mp ?? 0}`);
+    const xp = S.expNext > 0 ? sinirla((Number(S.exp) || 0) / S.expNext, 0, 1) * 100 : 0;
+    bar('xp', xp, 100, xp.toFixed(2) + '%');
+    q('.mc-b .u').textContent = document.documentElement.classList.contains('ulus-2') ? 'El Morad' : 'Karus';
+    const pos = (document.querySelector('[data-id="Text_Position"]')?.textContent || '').match(/X\s*(-?\d+)\s*Z\s*(-?\d+)/i);
+    q('.mc-b em').textContent = pos ? `${pos[1]}, ${pos[2]}` : '';
+  };
+  dinle(window, 'ko-durum', cerYaz);
   // sistem menüsü kendi dışındaki dokunuşta kapanır; M'ye basılınca zaten açıksa yeniden açılmasın (kapat-aç yerine kapat)
   dinle(window, 'pointerdown', (e) => { D.sonSis = !!e.target.closest?.('#ko-myko-ust [data-a="menu"]') && document.querySelector('.ko-sismenu:not([hidden])') != null; }, true);
   ust.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -87,7 +107,8 @@ export function mykoUygula(state) {
       case 'exit': hud.panel('sistem'); break;
     }
   });
-  document.body.append(ust, alt);
+  document.body.append(ust, alt, cer);
+  cerYaz();
 
   // EXP: hud.stats() her güncellemede 'ko-durum' yayınlar
   const expYaz = (s) => {
@@ -108,6 +129,9 @@ export function mykoUygula(state) {
     const x0 = Math.round(hp ? hp.right + 4 : 176), y0 = Math.round(hp ? hp.top + 4 : 6);
     const boy = h < 430 ? 30 : 36;
     ust.style.left = x0 + 'px'; ust.style.top = y0 + 'px'; ust.style.setProperty('--myko-ust-boy', boy + 'px');
+    // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
+    { const cw = Math.round(sinirla(w * (yatay ? .26 : .46), 150, 240)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
+      const cb = cer.getBoundingClientRect(); ust.style.left = Math.round(cb.right + 4) + 'px'; ust.style.top = Math.round(cb.top + 2) + 'px'; }
     // sohbet + bilgi kutusu: dikeyde küme bu satırın üstüne çıkar; yatayda bilgi kutusu sohbetin sağına geçer (kümeye çarpacaksa gizlenir)
     const ch = gorunenKutu(document.querySelector('.ko-chat')), inf = gorunenKutu(document.querySelector('.ko-info'));
     const kume = document.getElementById(KUME), kr = kume?.getBoundingClientRect();
@@ -160,7 +184,7 @@ export function mykoKaldir() {
   durum = null;
   clearInterval(D.nobet);
   for (const f of D.dinleyiciler) f();
-  D.ust?.remove(); D.alt?.remove();
+  D.ust?.remove(); D.alt?.remove(); D.cer?.remove();
   const kume = document.getElementById(KUME);
   if (kume) { kume.id = ESKI_KUME; kume.querySelectorAll('[data-myko]').forEach((b) => b.remove()); }
   const root = document.documentElement;
