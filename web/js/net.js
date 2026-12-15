@@ -5,9 +5,9 @@
 //  - Konum veritabanına 15 sn'de bir ve sayfadan çıkarken yazılır
 // Not: v1'de konum istemci bildirimidir (hile koruması sonraki aşamada sunucu tarafında).
 
-export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, gmIdler = () => new Set(), yakinVar = () => true }) {
+export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
-  let gg = 0; if (gmMi) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
+  let gg = 0; if (gmMi || hesapGm) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
   const gmKayit = (id, m) => !!m?.gm || gmIdler().has(Number(id));
   let gear = [], ck = null, subscribed = false, gz = 0, gzSure = 0, klan = null, kl = 0, pel = null, bo = Number(character.boyut) || 100, don = null, pt = null, gn = 0, un = null;
   const me = String(character.id);
@@ -215,7 +215,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     /** klan adı (isim etiketinin altında) diğer oyunculara */
     /** çağrılı pet [görünüm, ad, seviye] diğer oyunculara */
     /** GM gizlenme: açıkken bölgedeki oyuncular GM'i (model, isim, efekt, pet) göremez */
-    setGizli(v) { if (!gmMi) return; gg = v ? 1 : 0; try { localStorage.setItem('ko-gm-gizli', gg ? '1' : '0'); } catch {} if (subscribed) trackHemen(); },
+    setGizli(v) { if (!gmMi && !hesapGm?.()) return; gg = v ? 1 : 0; try { localStorage.setItem('ko-gm-gizli', gg ? '1' : '0'); } catch {} if (subscribed) trackHemen(); },
     get gizli() { return !!gg; },
     /** Genie çalışıyor (başın üstündeki dönen GENIE yazısı herkeste görünür) */
     setGenie(on) { on = on ? 1 : 0; if (on === gn) return; gn = on; if (subscribed) track(); },

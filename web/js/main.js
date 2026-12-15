@@ -1873,7 +1873,7 @@ async function startMultiplayer({ sb, character }) {
   try { const { initBaglanti } = await import('./baglanti.js'); state.baglanti = initBaglanti({ sb, state, hud, pvp: ['freezone_a', 'freezone_b', 'freezone_c'].includes(character.zone) }); } catch (e) { console.warn('bağlantı denetimi', e); }
   { const { initGorunmez } = await import('./gorunmez.js'); state.gorunmez = initGorunmez({ state, player, hud, character: BOOT.character }); }
   state.net = startNet({
-    sb, character, gmMi: GMS.has(Number(character.id)), gmIdler: () => GMS,
+    sb, character, gmMi: GMS.has(Number(character.id)), hesapGm: () => HESAP_GM, gmIdler: () => GMS,
     // (6.11) 90 m içinde başka oyuncu var mı: yoksa hareket konumu 10 yerine 4 Hz gönderilir
     yakinVar: () => { for (const r of remotes.values()) if (!r.hayalet && Math.hypot(r.obj.position.x - player.position.x, r.obj.position.z - player.position.z) < 90) return true; return false; },
     getLocal: () => ({ x: player.position.x, y: player.position.y + (state.pazarUcus || 0), z: player.position.z, yaw: state.yaw, clip: state.clipNow || 'breath', run: state.run }),

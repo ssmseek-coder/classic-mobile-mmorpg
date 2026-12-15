@@ -1,5 +1,5 @@
 {
-  "v": "mxp4v3rt",
+  "v": "mxp540om",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15758,8 +15758,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      191530,
-      "17f4ad341b75"
+      191555,
+      "6cb268cb26d3"
     ],
     "js/mineguard.js": [
       6321,
@@ -15810,8 +15810,8 @@
       "3660b6dfc018"
     ],
     "js/net.js": [
-      23093,
-      "3f4ffc655556"
+      23136,
+      "29aa2d9564bf"
     ],
     "js/notice.js": [
       8167,
