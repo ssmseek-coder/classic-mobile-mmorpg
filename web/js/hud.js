@@ -150,7 +150,7 @@ function applyKO() {
     await ekUI('arkadas').catch(() => false);
     await ekUI('yeniui').catch(() => false);
     await ekUI('orj').catch(() => false);
-    if (sohbet1298Mi()) await ekUI('k98win').catch(() => false);   // KO 1298 özgün pencereler: envanter, karakter, yetenek
+    if (sohbet1298Mi()) await ekUI('k99win').catch(() => false);   // KO 1298 özgün pencereler: envanter, karakter, yetenek
     await ekUI('hedeforj').catch(() => false);   // (31.10) KO orijinal hedef can çubuğu (re_target_framebar, frame_4: sembol kutusu + ok ucu)   // orijinal KO (NTTGame KnightOnlineEn) yerleşimleri — aynı adlı v2038 yerleşimlerinin üstüne yazar (uyumsuz olanlar: hpbar, hotkey, chatting_box, target_framebar, genie, tradeprice/inventory hariç)   // DeaFSoft 2369 özel yerleşimleri (.dfsoft çözülmüş: re_taskbar_main, re_inventory …) — aynı adlı v2038 yerleşimlerinin üstüne yazar   // deadsoft 2369 yeni pencereler: re_page_state (statü), re_taskbar_sub, re_transaction, re_quest_npc_menu, re_title_window, re_skill   // deadsoft re_page_friends + re_minimenu (arkadaş listesi, oyuncu sağ tık menüsü)
     const pre = nation === 2 ? 'el' : 'ka';
     const need = ['re_hpbar', 're_hotkey', 're_taskbar_main', `${pre}_chat_us`, 're_target_framebar', 're_minimap', 're_resurrection', 're_exitmenu', 're_messagebox'];
@@ -474,9 +474,9 @@ function applyKO() {
     for (const id of ['Btn_ban', 'base_item', 'img_icon', 'progress_durationtime', 'str_crash_tooltip', 'str_itemname']) mb.show(id, false);
     // pencereler (C / I / K)
     const el98s = document.documentElement.classList.contains('ulus-2'), u98 = el98s ? 'el' : 'ka';
-    const k98s = sohbet1298Mi() && hasLayout('k98_frame_' + u98) && hasLayout('k98_stat_' + u98);
+    const k98s = sohbet1298Mi() && hasLayout('k99_frame_' + u98) && hasLayout('k99_stat_' + u98);
     if (k98s || (hasLayout('re_various_frame') && hasLayout('re_page_state'))) {
-      const fr = add('state', k98s ? 'k98_frame_' + u98 : 're_various_frame', 'ko-bilgi ko-pencere' + (k98s ? ' ko-k98' : '')); fr.el.hidden = true;
+      const fr = add('state', k98s ? 'k99_frame_' + u98 : 're_various_frame', 'ko-bilgi ko-pencere' + (k98s ? ' ko-k98' : '')); fr.el.hidden = true;
       for (const id of ['btn_knights', 'btn_force']) fr.show(id, false);
       fr.all('btn_friends').forEach((e) => (e.title = 'Arkadaşlar')); fr.click('btn_friends', () => sekmeGec(fr, 'arkadas'));
       // KO: Karakter Bilgisi'nin Klan sekmesi → klan penceresi (re_clan_window) aynı yerde açılır
@@ -485,8 +485,9 @@ function applyKO() {
       if (!k98s) basarimSekmesi(fr, 214, 58, false, () => { const bw = L.unvan || L.basarim; if (!bw) return; yerKopya(fr, bw); fr.el.hidden = true; hud.panel(L.unvan ? 'unvan' : 'basarim'); });
       baslikInce(fr);   // KO: Klan / Achieve pencerelerindeki (dokuya gömülü) "Character info" başlığıyla aynı yazı tipi
       const yeni = !k98s && hasLayout('re_page_state_yeni');
-      const ps = buildLayout(k98s ? 'k98_stat_' + u98 : yeni ? 're_page_state_yeni' : 're_page_state'); if (!yeni && !k98s) translate(ps); ps.el.classList.add('ko-ic'); ps.el.style.left = k98s ? '0px' : yeni ? '0px' : '-8px'; ps.el.style.top = k98s ? '0px' : '1px';   // yeni statü sayfası: boruları üst çerçeveyle (re_various_frame) aynı hizada
+      const ps = buildLayout(k98s ? 'k99_stat_' + u98 : yeni ? 're_page_state_yeni' : 're_page_state'); if (!yeni && !k98s) translate(ps); ps.el.classList.add('ko-ic'); ps.el.style.left = k98s ? '-14px' : yeni ? '0px' : '-8px'; ps.el.style.top = k98s ? '0px' : '1px';   // yeni statü sayfası: boruları üst çerçeveyle (re_various_frame) aynı hizada
       fr.el.append(ps.el); L.page = ps;
+      if (k98s) for (const id of ['img_str', 'img_sta', 'img_dex', 'img_int', 'img_map']) ps.show(id, false);   // mavi çift etiketler (özgün istemcide görünmez)
       if (yeni) statuYeni(fr, ps);
       // Katkı'nın altı: Cash (madencilik/balıkçılık seviyeleri kapalı; sütunlar sunucuda duruyor)
       { const satir = (id, x, y, w, metin, sinif = '') => { const e = document.createElement('div'); e.className = 'kui kui-tx ' + sinif; e.dataset.id = id; e.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:17px;`; if (metin != null) e.textContent = metin; ps.el.append(e); return e; };
@@ -558,8 +559,8 @@ function applyKO() {
     }
     if (hasLayout('re_inventory')) {
       const el98 = document.documentElement.classList.contains('ulus-2');
-      const k98 = sohbet1298Mi() && hasLayout(el98 ? 'k98_inv_el' : 'k98_inv_ka');
-      const inv = add('inv', k98 ? (el98 ? 'k98_inv_el' : 'k98_inv_ka') : 're_inventory', 'ko-inv ko-pencere' + (k98 ? ' ko-k98' : '')); inv.el.hidden = true;
+      const k98 = sohbet1298Mi() && hasLayout(el98 ? 'k99_inv_el' : 'k99_inv_ka');
+      const inv = add('inv', k98 ? (el98 ? 'k99_inv_el' : 'k99_inv_ka') : 're_inventory', 'ko-inv ko-pencere' + (k98 ? ' ko-k98' : '')); inv.el.hidden = true;
       for (const id of ['base_bag', 'base_inven_notice', 'img_Destroy_bottom', 'img_Destroy_middle', 'img_Destroy_top', 'btn_Destroy_ok', 'btn_Destroy_cancel', 'string_Destroy', 'string_Destroy2', 'img_hide', 'elmo_ecli666', 'base_LockImg']) inv.show(id, false);
       if (k98) for (const id of ['img_Destroy', 'string_Destroy']) inv.show(id, false);
       inv.el.querySelectorAll('.kui-tx').forEach((e) => { if (/^\d+$/.test(e.dataset.id || '')) e.textContent = ''; });
@@ -597,10 +598,10 @@ function applyKO() {
         for (const id of ['btn_WingPreView_1', 'btn_WingPreView_2']) inv.show(id, false); }
       }
     }
-    if (hasLayout("re_skill_yeni") || hasLayout("re_skill") || (sohbet1298Mi() && hasLayout("k98_skill_" + u98))) {
+    if (hasLayout("re_skill_yeni") || hasLayout("re_skill") || (sohbet1298Mi() && hasLayout("k99_skill_" + u98))) {
       // deadsoft 2369 yeni yetenek penceresi varsa o (İngilizce, çevrilmez), yoksa eski re_skill
-      const k98k = sohbet1298Mi() && hasLayout('k98_skill_' + u98);
-      const sk = k98k ? add('skill', 'k98_skill_' + u98, 'ko-skill ko-pencere ko-k98') : hasLayout('re_skill_yeni') ? (() => { const l = buildLayout('re_skill_yeni', { className: 'ko-skill ko-skill2 ko-pencere' }); layer.append(l.el); return (L.skill = l); })() : add('skill', 're_skill', 'ko-skill ko-pencere'); sk.el.hidden = true;
+      const k98k = sohbet1298Mi() && hasLayout('k99_skill_' + u98);
+      const sk = k98k ? add('skill', 'k99_skill_' + u98, 'ko-skill ko-pencere ko-k98') : hasLayout('re_skill_yeni') ? (() => { const l = buildLayout('re_skill_yeni', { className: 'ko-skill ko-skill2 ko-pencere' }); layer.append(l.el); return (L.skill = l); })() : add('skill', 're_skill', 'ko-skill ko-pencere'); sk.el.hidden = true;
       sk._sagBosluk = k98k ? 0 : 10;   // re_skill(_yeni) arka planı (447 px) sağda ~10 px saydam gölge: çerçevenin dış kenarı ekranın sağ kenarına denk gelsin
       sk.el.querySelectorAll('[data-id^="string_list_"]').forEach((e) => (e.textContent = ''));
       sk.click('btn_close', () => toggle(sk, false)); draggable(sk, 50);

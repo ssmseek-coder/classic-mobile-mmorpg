@@ -1,5 +1,5 @@
 {
-  "v": "mxohvoeq",
+  "v": "mxojujcs",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -289,6 +289,10 @@
       615456,
       "e9454c72e44c"
     ],
+    "assets/esya/ikonlar-yeni.webp": [
+      389572,
+      "93dd26036321"
+    ],
     "assets/esya/ikonlar.webp": [
       1205316,
       "1ea17c38d8fc"
@@ -298,8 +302,8 @@
       "c6a20bb55c05"
     ],
     "assets/esya/index.json": [
-      41462,
-      "048318e79706"
+      47691,
+      "42678a2124ce"
     ],
     "assets/esya/iz.json": [
       14914,
@@ -13693,53 +13697,53 @@
       1207,
       "d6f63fe530dd"
     ],
-    "assets/ui/k98win/ui.json": [
-      66213,
-      "4f7fe5fb25e7"
+    "assets/ui/k99win/aksleqios_skill.webp": [
+      18002,
+      "ccc0c67ebaa4"
     ],
-    "assets/ui/k98win/ui_el_inven_us.webp": [
-      36040,
-      "65b3bdcbca9c"
+    "assets/ui/k99win/aksleqios_skill2.webp": [
+      36502,
+      "602509e46ed7"
     ],
-    "assets/ui/k98win/ui_el_myinfo_us.webp": [
+    "assets/ui/k99win/co_inventory.webp": [
+      39266,
+      "3627dbb9959a"
+    ],
+    "assets/ui/k99win/co_inventory02.webp": [
+      15600,
+      "38ab184f7836"
+    ],
+    "assets/ui/k99win/main_ui_01.webp": [
+      60158,
+      "6d7599abbeac"
+    ],
+    "assets/ui/k99win/ui.json": [
+      56965,
+      "06380885efff"
+    ],
+    "assets/ui/k99win/ui_el_myinfo_en.webp": [
       41596,
       "283b7c2d3153"
     ],
-    "assets/ui/k98win/ui_el_skill01_us.webp": [
+    "assets/ui/k99win/ui_el_skill01_en.webp": [
       33266,
       "b7992445a202"
     ],
-    "assets/ui/k98win/ui_el_skill02_us.webp": [
+    "assets/ui/k99win/ui_el_skill02_en.webp": [
       39526,
       "61ba2c0acfbd"
     ],
-    "assets/ui/k98win/ui_el_transaction_person_trade_us.webp": [
-      34704,
-      "54225d7e804c"
+    "assets/ui/k99win/ui_message_us.webp": [
+      82224,
+      "f2964d5760d2"
     ],
-    "assets/ui/k98win/ui_ka_inven_us.webp": [
-      29938,
-      "d1f14c37f0b1"
+    "assets/ui/k99win/wrc_skill.webp": [
+      582,
+      "34f711235977"
     ],
-    "assets/ui/k98win/ui_ka_myinfo_us.webp": [
-      43046,
-      "1d12d0f1028f"
-    ],
-    "assets/ui/k98win/ui_ka_skill01_us.webp": [
-      22018,
-      "c6f292daffb4"
-    ],
-    "assets/ui/k98win/ui_ka_skill02_us.webp": [
-      58094,
-      "fd7c6d0b584e"
-    ],
-    "assets/ui/k98win/ui_ka_transaction_person_trade_us.webp": [
-      27154,
-      "4882f9bad09e"
-    ],
-    "assets/ui/k98win/ui_message_us.webp": [
-      85490,
-      "107b505b3854"
+    "assets/ui/k99win/wrc_skill2.webp": [
+      582,
+      "34f711235977"
     ],
     "assets/ui/karinfo/atlas_0.webp": [
       196562,
@@ -14634,8 +14638,8 @@
       "641239e4e9ca"
     ],
     "js/esya.js": [
-      34345,
-      "eaadf82c5ccd"
+      34541,
+      "1424962d5bbb"
     ],
     "js/etkiler.js": [
       16314,
@@ -14766,8 +14770,8 @@
       "86402889cf0b"
     ],
     "js/hud.js": [
-      139825,
-      "5ba925621039"
+      139994,
+      "130e98a84456"
     ],
     "js/ipucu-tablo.js": [
       1655,

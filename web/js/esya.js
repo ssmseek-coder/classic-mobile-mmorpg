@@ -100,6 +100,8 @@ export function iconHtml(it, size = 34) {
   if (!(i >= 0) && META?.ds?.ikonlar?.[it?.ikon] >= 0) { i = META.ds.ikonlar[it.ikon]; a = META.ds; }
   // orijinal KO atlası (ikonlar-orj.webp): yeni orijinal eşyaların ikonları
   if (!(i >= 0) && META?.orj?.ikonlar?.[it?.ikon] >= 0) { i = META.orj.ikonlar[it.ikon]; a = META.orj; }
+  // yeni ikon atlası (ikonlar-yeni.webp): 1299 UI paketinden gelen ek eşya ikonları
+  if (!(i >= 0) && META?.yeni?.ikonlar?.[it?.ikon] >= 0) { i = META.yeni.ikonlar[it.ikon]; a = META.yeni; }
   if (!(i >= 0)) return `<span class="ko-yuva" style="width:${size}px;height:${size}px"><span class="ko-yuva-bos">${esc((KIND[it?.Kind] || '?').slice(0, 1))}</span></span>`;
   // KO ikon dokusu 64x64, resim sol üstteki 45x45 bölgede → o bölge yuvanın iç alanını tam doldursun.
   // (4.11) ölçüler yüzde: yuva CSS ile hangi boyuta getirilirse getirilsin (100%, 32px…) ikon kenarlara birebir oturur;
