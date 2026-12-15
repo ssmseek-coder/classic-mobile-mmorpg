@@ -368,7 +368,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       ipucu(o.tur === 'c' ? (IT.get(Number(o.it.Num)) || o.it) : o.it, e, fiyat, o.b?.row);
     });
     L.el.addEventListener('pointerleave', ipucuKapat);
-    let mesgul = false;
+    let mesgul = false, sonTik = null;
     const yap = async (ad2, args, mesaj) => {
       if (mesgul) return; mesgul = true;
       try {
@@ -384,10 +384,15 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       hud.soru?.('Sell Item', `Will you sell ${ad}${n > 1 ? ` (${n})` : ''}${it ? ` for ${noah(t)} Noah` : ''}?`, () => sat(slot, n, it));
     };
     L.el.addEventListener('click', (e) => {
-      const o = ogeOf(e.target); if (!o) return;
+      const o = ogeOf(e.target); if (!o) { ipucuKapat(); return; }
       if (o.tur === 't') {
+        // tek tık: eşyanın özellikleri açılır; çift tık: satın alma onayı sorulur (tek tıkta asla otomatik satın alınmaz)
+        const simdi = performance.now(), cift = sonTik && sonTik.x === o.x && simdi - sonTik.t < 450;
+        if (!cift) { sonTik = { x: o.x, t: simdi }; ipucu(o.it, e, `<div class="tic-fiyat">${noahHtml(o.x.price)}</div>`); return; }
+        sonTik = null; ipucuKapat();
         const sayilir = Number(o.it._db?.countable) > 0 && !hakli(o.it);
-        if (sayilir) adetSor(e.clientX, e.clientY, 9999, (n) => al(o.x, n)); else al(o.x, 1);
+        const onayli = (n) => hud.soru?.('Buy Item', `Will you buy ${o.it.strName || 'this item'}${n > 1 ? ` (${n})` : ''} for ${noah(Number(o.x.price) * n)} Noah?`, () => al(o.x, n));
+        if (sayilir) adetSor(e.clientX, e.clientY, 9999, onayli); else onayli(1);
       } else {
         if (o.slot < 14 || o.slot > 41) return;
         const n = Number(o.b.row.count) || 1;
