@@ -334,7 +334,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   const clock = new THREE.Clock();
   const lookTmp = new THREE.Vector3();
   const actors = [];
-  let preview = null, running = true, lobiFx = null;
+  let preview = null, running = true, lobiFx = null; const onizTum = new Set();   // oluşturma ekranındaki tüm önizleme modelleri (hızlı ırk/sınıf değişiminde eskisi kalıp üst üste binmesin)
   (function loop() {
     if (!running) return;
     const dt = Math.min(clock.getDelta(), 0.1), t = clock.elapsedTime;
@@ -1146,7 +1146,8 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     arrangeHeights = () => { if (actors.length) arrange(); if (preview && !preview.yerinde) preview.holder.position.y = stageHeight(0, 0); };
     function clearActors() { lastDir = 0; for (const a of actors) { a.api?._fxKanat?.(); scene.remove(a.holder); } actors.length = 0;
       if (lobiFx?.list) { for (const b of [...lobiFx.list]) b?.dispose?.(); lobiFx.list.clear(); }   // seçim karakterlerinin silah / peri / kanat efektleri de kalksın (oluşturma ekranında görünmesin)
-      if (preview) { efektBirak(preview.api, preview.race); scene.remove(preview.holder); preview = null; } }
+      if (preview) { efektBirak(preview.api, preview.race); scene.remove(preview.holder); preview = null; }
+      for (const o of onizTum) { efektBirak(o.api, o.race); scene.remove(o.holder); } onizTum.clear(); }
 
     function deleteDialog(c) {
       if (!c) return;
@@ -1175,6 +1176,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       clear(); set3D(true);
       if (yerinde) {
         if (preview) { efektBirak(preview.api, preview.race); scene.remove(preview.holder); preview = null; }
+        for (const o of onizTum) { efektBirak(o.api, o.race); scene.remove(o.holder); } onizTum.clear();
         for (const a of actors) if (a.slot === slot) { a.holder.visible = false; efektBirak(a.api, chars[slot]?.race); }   // (ırk / görünüm düzenleme) yuvadaki eski görünüm gizlenir
         camera.fov = kamFov; camera.updateProjectionMatrix();
       } else clearActors();
@@ -1233,14 +1235,13 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         const my = ++token;
         const api = await createCharacter(st.race, { face: st.face, hair: st.hair, sacRenk: st.sacRenk }).catch(() => null);
         if (my !== token || !api) return;
-        const eski = preview;
         const holder = new THREE.Group(); holder.add(api.group); api.group.scale.z = -1; holder.visible = false;   // (7.11) önce çıplak görünmesin
         if (yer) { holder.position.copy(yer.p); holder.rotation.y = yer.ry; } else { holder.position.y = stageHeight(0, 0); holder.rotation.y = Math.PI; }
         scene.add(holder);
-        preview = { api, holder, spin: 0, yerinde: !!yer, cls: st.cls, race: st.race };
+        preview = { api, holder, spin: 0, yerinde: !!yer, cls: st.cls, race: st.race }; const buOniz = { api, holder, race: st.race }; onizTum.add(buOniz);
         await Promise.race([vitrinGiydir(api, st.race, st.cls, () => my === token, { kaskYok: st.kaskYok }).catch((e) => console.warn('önizleme donanımı', e)), new Promise((r) => setTimeout(r, 15000))]);
-        if (my !== token) { efektBirak(api, st.race); scene.remove(holder); return; }
-        if (eski) { efektBirak(eski.api, eski.race); scene.remove(eski.holder); }   // (7.11) eski önizlemenin silah efektleri havada kalmasın
+        if (my !== token) { efektBirak(api, st.race); scene.remove(holder); onizTum.delete(buOniz); return; }
+        for (const o of [...onizTum]) if (o !== buOniz) { efektBirak(o.api, o.race); scene.remove(o.holder); onizTum.delete(o); }   // (7.11) eski önizlemenin silah efektleri havada kalmasın
         holder.visible = true;   // KO: karakter önden, dönmeden durur (◀ ▶ ile çevrilir)
       };
       const pts = () => FREE_POINTS - Object.values(st.add).reduce((a, b) => a + b, 0);
