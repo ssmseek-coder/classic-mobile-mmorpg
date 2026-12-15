@@ -383,11 +383,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       if (o.tur === 't') {
         const sayilir = Number(o.it._db?.countable) > 0 && !hakli(o.it);
         if (sayilir) adetSor(e.clientX, e.clientY, 9999, (n) => al(o.x, n)); else al(o.x, 1);
-      } else {
-        if (o.slot < 14 || o.slot > 41) return;
-        const n = Number(o.b.row.count) || 1;
-        if (n > 1) adetSor(e.clientX, e.clientY, n, (k) => sat(o.slot, k, o.it)); else sat(o.slot, 1, o.it);
-      }
+      }   // çantadaki eşyaya tek tıkla satış yok: satış yalnız sürükleyip bırakarak
     });
     L.el.addEventListener('contextmenu', (e) => {
       const o = ogeOf(e.target); if (!o || o.tur !== 't' || !isGm()) return;
