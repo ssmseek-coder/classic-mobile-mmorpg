@@ -41,7 +41,10 @@ export async function pelerinTuval(no, sembol, boyut = 128, rgb = null) {
     for (let i = 0; i < a.length; i += 4) if (a[i + 3] > 200) { h[Math.round(0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2])]++; n++; }
     let L = 100, ac = 0; for (let v = 0; v < 256 && n; v++) { ac += h[v]; if (ac >= n * 0.3) { L = Math.max(v, 24); break; } }
     const K = Math.max(1.6, Math.min(4, 255 / L)), cr = ((Number(rgb) >> 16) & 255) / 255 * K, cg = ((Number(rgb) >> 8) & 255) / 255 * K, cb = (Number(rgb) & 255) / 255 * K;
-    for (let i = 0; i < a.length; i += 4) { a[i] = Math.min(255, a[i] * cr); a[i + 1] = Math.min(255, a[i + 1] * cg); a[i + 2] = Math.min(255, a[i + 2] * cb); }
+    for (let i = 0; i < a.length; i += 4) {
+      const lum = 0.299 * a[i] + 0.587 * a[i + 1] + 0.114 * a[i + 2], t = Math.max(0, Math.min(1, (lum - 150) / 60));   // açık desenler (aslan, süs) boyanmaz → saf beyaz
+      a[i] = Math.min(255, a[i] * cr) * (1 - t) + 255 * t; a[i + 1] = Math.min(255, a[i + 1] * cg) * (1 - t) + 255 * t; a[i + 2] = Math.min(255, a[i + 2] * cb) * (1 - t) + 255 * t;
+    }
     g.putImageData(id, 0, 0);
   }
   // kral pelerinleri tek renk: kırmızı pelerindeki mavi süsler kırmızıya (98), mavi pelerindeki kırmızı süsler maviye (97) — R ↔ B takası
