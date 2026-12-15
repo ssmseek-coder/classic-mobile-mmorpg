@@ -78,6 +78,7 @@ const UI_BASE = new URL('../assets/ui', import.meta.url).href.replace(/\/$/, '')
 // Karakter Bilgisi penceresine "Başarım" sekmesi (KO: Klan'ın yanı). Görüntü: btn_friends sekmesinin yazısız hali (assets/basarim/sekme.png, 4 durum)
 const SEKME_PNG = new URL('../assets/basarim/sekme.png', import.meta.url).href;
 function basarimSekmesi(L, x, y, secili, fn) {
+  return;   // Achievement / Başarım oyundan kaldırıldı: sekme çizilmez
   // orijinal KO çerçevesinde (re_various_frame / re_clan_window …) Achieve sekmesi kendi düğmesi: btn_title
   const kendi = L.get?.('btn_title');
   if (kendi && !kendi.closest('.ko-bs-sekme2')) {
@@ -1709,9 +1710,9 @@ export const hud = {
       case 'ev': if (hud.onTown) { hud.onTown(); return true; } return false;
       case 'klan': { if (!KO.klan) return soon('Klan'); const r = toggle(KO.klan); if (!KO.klan.el.hidden) hud.onKlanAc?.(); return r; }
       case 'unvan': { if (!KO.unvan) return false; if (!KO.unvan._bagli && hud.unvanBagla) { hud.unvanBagla(KO.unvan); KO.unvan._bagli = true; } const r = toggle(KO.unvan); if (!KO.unvan.el.hidden) hud.onUnvanAc?.(); return r; }
-      case 'basarim': if (KO.achieve) { if (!KO.achieve._bagli && hud.achieveBagla) { hud.achieveBagla(KO.achieve); KO.achieve._bagli = true; } const r = toggle(KO.achieve); if (!KO.achieve.el.hidden) hud.onAchieveAc?.(); return r; }
+      case 'basarim': return true; if (KO.achieve) { if (!KO.achieve._bagli && hud.achieveBagla) { hud.achieveBagla(KO.achieve); KO.achieve._bagli = true; } const r = toggle(KO.achieve); if (!KO.achieve.el.hidden) hud.onAchieveAc?.(); return r; }
       // falls through
-      case 'basarim_eski': { if (!KO.basarim) return soon('Achievements'); const r = toggle(KO.basarim); if (!KO.basarim.el.hidden) hud.onBasarimAc?.(); return r; }
+      case 'basarim_eski': return true; { if (!KO.basarim) return soon('Achievements'); const r = toggle(KO.basarim); if (!KO.basarim.el.hidden) hud.onBasarimAc?.(); return r; }
       case 'takas': if (hud.onTakas) { hud.onTakas(); return true; } return soon('Trade');   // seçili oyuncuya takas isteği (/Trade)
       case 'parti': if (hud.onParti) { hud.onParti(); return true; } return soon('Party');   // (3.11) KO Party Board
       case 'arkadas': { if (!KO.arkadas) return soon('Friends'); const r = toggle(KO.arkadas); if (!KO.arkadas.el.hidden) hud.onArkadasAc?.(); return r; }

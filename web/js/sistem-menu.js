@@ -37,7 +37,6 @@ async function kur(hud) {
     ['Invite to party', () => { kapat(); const S = window.__ko?.state; if (S?.koKomut) S.koKomut.calistir('/Party'); }],   // (5.11) seçili oyuncuya parti daveti (/Party)
     ...(document.documentElement.classList.contains('ko-myko') ? [['Daily Rank', () => { kapat(); hud.onGunlukSira?.(); }]] : []),   // Myko HUD'da eski görev çubuğu (btn_rank) gizli
     ['Option', p('ayar')],
-    ['Achieve', p('basarim')],
     ['End', p('sistem_cikis')],
   ];
   for (const id of ORJ) L.show(id, false);

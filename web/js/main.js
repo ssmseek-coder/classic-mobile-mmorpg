@@ -2028,7 +2028,7 @@ async function startMultiplayer({ sb, character }) {
   state.remotes = remotes; state.unvanEtiketi = unvanEtiketi;
   state.petP = import('./pet.js').then(({ initPet }) => { state.pet = initPet({ sb, character, state, hud, world, player, nameSprite }); import('./pet-bar.js').then(({ initPetBar }) => { state.petBar = initPetBar({ state }); }).catch((e) => console.warn('pet-bar', e)); }).catch((e) => console.warn('pet', e));
   import('./arkadas.js').then(({ initArkadas }) => { state.arkadas = initArkadas({ sb, character, hud, state }); }).catch((e) => console.warn('arkadas', e));   // KO arkadaş listesi + oyuncu sağ tık menüsü
-  import('./basarim.js').then(({ initBasarim }) => { state.basarim = initBasarim({ sb, character, hud, state }); }).catch((e) => console.warn('basarim', e));   // KO başarımları (Karakter Bilgisi → Başarım)
+  // Achievement / Başarım oyundan kaldırıldı (basarim.js yüklenmez)
   // aşınmış eşya görünümü: kuşanılmış silah / zırh dayanıklılığı %50 / %25 / 0 → modelde siyah çatlaklar (kostüm takılıysa o parçada yok)
   import('./catlak.js').then(({ catlakAyarla, catlakKademe }) => {
     const PARCA = { 1: ['kask', [42, 43]], 4: ['ust', [43]], 10: ['alt', [44, 43]], 12: ['eldiven', [45, 43]], 13: ['cizme', [46, 43]] };
