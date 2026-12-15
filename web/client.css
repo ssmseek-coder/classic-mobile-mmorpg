@@ -6450,3 +6450,10 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-target-us [data-id="pro_target"] > .st1 { background: linear-gradient(#ff3a3a, #c00 55%, #800) !important; }
 .ko-target-us .hd-sandik { left: 226px; top: 16px; }
 .ko-target-us .ko-hedef-can { font-size: 9px; line-height: 9px; }
+
+/* UI_US görev penceresi (us_co_questcontent_us) */
+.ko-gorev-us [data-id="text_title"] { color: #fff3c0; font: bold 13px Tahoma, Verdana, Arial, sans-serif; text-shadow: 1px 1px 0 #000; }
+.ko-gorev-us [data-id="text_subtitle"] { color: #e8e2d0; font: 12px Tahoma, Verdana, Arial, sans-serif; }
+.ko-gorev-us .gv-not { color: #e8e2d0 !important; opacity: 1; font: 12px Tahoma, Verdana, Arial, sans-serif; white-space: pre-wrap; overflow-y: auto; height: 100%; }
+.ko-gorev-us .gv-ikinci { display: flex; align-items: center; justify-content: center; color: #fff; font: 12px Tahoma, Verdana, Arial, sans-serif; background: rgba(40, 30, 20, .85); border: 1px solid #8a7240; cursor: pointer; pointer-events: auto; }
+.ko-gorev-us [data-id="btn_ok"] .kui-tx { color: #fff; font: 12px Tahoma, Verdana, Arial, sans-serif; }

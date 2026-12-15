@@ -309,6 +309,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     if (!hasLayout('re_quest_viewer')) return null;
     const L = buildLayout('re_quest_viewer', { className: 'ko-gorev-pencere ko-pencere' });
     (document.getElementById('kohud') || document.body).append(L.el);
+    L.el.hidden = true;
     for (const id of ['premium', 'group_middle_2', 'addrequital_0', 'addrequital_1', 'addrequital_2', 'btn_close', 'btn_giveup', 'btn_accept']) L.show(id, false);
     L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     const not = L.get('txt_note'); if (not) { not.textContent = ''; const d = document.createElement('div'); d.className = 'gv-not'; not.append(d); bindScroll(L.get('scroll'), d); }
@@ -319,12 +320,47 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !L.el.hidden && e.target.tagName !== 'INPUT') { e.stopImmediatePropagation(); e.preventDefault(); gvKapat(); } }, true);
     GV = L; return L;
   }
+  // ---- UI_US görev penceresi (us_co_questcontent_us): başlık, kısa özet, kaydırılabilir açıklama, tek ana düğme (btn_ok).
+  // Eski penceredeki ikonlu "Toplanacaklar / Ödül" kutuları yok: metin satırları olarak açıklamanın altına yazılır. İkinci eylem (Reject / Give up / Close) sol düğme.
+  let GU = null;
+  const guBos = () => (hasLayout('us_co_questcontent_us') ? { el: document.createElement('div'), text() {}, show() {}, get: () => null } : null);   // eski re_quest_viewer yoksa: UI_US penceresi kullanılır
+  function guKur() {
+    if (GU) return GU;
+    if (!hasLayout('us_co_questcontent_us')) return null;
+    const L = buildLayout('us_co_questcontent_us', { className: 'ko-gorev-pencere ko-gorev-us ko-pencere' });
+    (document.getElementById('kohud') || document.body).append(L.el);
+    L.el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const not = L.get('text_note'); if (not) { not.textContent = ''; const d = document.createElement('div'); d.className = 'gv-not'; not.append(d); bindScroll(L.get('scroll'), d); }
+    const ik = document.createElement('div'); ik.className = 'kui gv-ikinci'; ik.style.cssText = 'left:8px;top:354px;width:97px;height:29px;'; L.el.append(ik); L.ikinci = ik;
+    addEventListener('resize', () => { if (!L.el.hidden) guOrtala(); });
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !L.el.hidden && e.target.tagName !== 'INPUT') { e.stopImmediatePropagation(); e.preventDefault(); L.el.hidden = true; ipucuKapat(); } }, true);
+    GU = L; return L;
+  }
+  function guOrtala() {
+    const L = GU; if (!L) return; const p = L.el.offsetParent || document.body;
+    const W = p.clientWidth || innerWidth, H = p.clientHeight || innerHeight, w = L.el.offsetWidth || 327, h = L.el.offsetHeight || 398;
+    L.el.style.left = Math.round((W - w) / 2) + 'px'; L.el.style.top = Math.max(0, Math.round((H - h) / 2)) + 'px';
+  }
+  function guAc({ ad, ozet, metin, top, odl, dugmeler }) {
+    const L = guKur(); if (!L) return false;
+    npcMenuKapat();
+    const satir = (a) => a.map((k) => `  • ${k.bir}${k.iki ? ' — ' + k.iki : ''}${k.sayi !== '' && k.sayi != null ? ' ×' + k.sayi : ''}`).join('\n');
+    const govde = [metin, top.length ? '\nObjectives:\n' + satir(top) : '', odl.length ? '\nRewards:\n' + satir(odl) : ''].filter(Boolean).join('\n');
+    L.text('text_title', ad); L.text('text_subtitle', ozet || '');
+    const nd = L.el.querySelector('.gv-not'); if (nd) { nd.textContent = govde; nd.scrollTop = 0; }
+    const [d0, d1] = dugmeler;   // d0 = ana düğme (btn_ok), d1 = ikinci eylem (sol)
+    L.click('btn_ok', () => (d0?.[1] || (() => { L.el.hidden = true; }))());
+    const ik = L.ikinci; ik.textContent = d1?.[0] || ''; ik.hidden = !d1?.[0]; ik.onclick = (e) => { e.stopPropagation(); d1?.[1]?.(); };
+    L.el.hidden = false; L.el.style.zIndex = 60; guOrtala(); mobilPencereSigdir(L.el);
+    return true;
+  }
+  const guKapat = () => { if (GU) GU.el.hidden = true; ipucuKapat(); };
   function gvOrtala() {
     const L = GV; if (!L) return; const p = L.el.offsetParent || document.body;
     const W = p.clientWidth || innerWidth, H = p.clientHeight || innerHeight, w = L.el.offsetWidth || 383, h = L.el.offsetHeight || 400;
     L.el.style.marginLeft = '0'; L.el.style.left = Math.round((W - w) / 2) + 'px'; L.el.style.top = Math.max(0, Math.round((H - h) / 2)) + 'px';
   }
-  const gvKapat = () => { if (GV) GV.el.hidden = true; ipucuKapat(); };
+  const gvKapat = () => { if (GV) GV.el.hidden = true; guKapat(); ipucuKapat(); };
   /** Reward Plus satırı (addrequital_N): KO yerleşiminde kutuların kimlikleri Reward satırlarıyla aynı (btn_return_0/1…) → grubun içinden bulunur */
   function artiDoldur(g, k, v) {
     const q = (id) => g.querySelector(`[data-id="${id}_${k}"]`) || g.querySelectorAll(`[data-id^="${id}_"]`)[k % 2];
@@ -346,7 +382,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
   }
   async function gorevGoster(q, { model, mod, geri } = {}) {
     await Promise.all([esyalar([...odulNums(q), HUNT]).catch(() => {}), mobAdlari(q).catch(() => {})]);
-    const L = gvKur(); if (!L) return false;
+    const L = guBos() || gvKur(); if (!L) return false;
     npcMenuKapat();
     const s = benim.get(q.id), al = s?.durum === 1, bitti = al && tamam(q, s);
     L.text('txt_title', q.ad);
@@ -369,6 +405,30 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     if (o.exp) { const it = IT.get(EXP); odl.push({ ikon: it ? iconHtml(it, 36) : '', bir: 'EXP', iki: fmt(o.exp), num: EXP, adet: o.exp }); }
     if (o.noah) { const it = IT.get(NOAH); odl.push({ ikon: it ? iconHtml(it, 36) : '', bir: 'Coin', iki: fmt(o.noah), num: NOAH, adet: o.noah }); }
     list.forEach(([n, c], i) => { const it = IT.get(n); odl.push({ ikon: it ? iconHtml(it, 36) : '', sayi: c > 1 ? c : '', bir: it?.strName || (o.esyaAd?.[i] || `#${n}`), iki: secmeli ? (i === secim ? 'Selected' : 'Click to select') : (c > 1 ? `x${c}` : ''), renk2: secmeli && i === secim ? '#8dff7a' : '#c8c0a0', num: n, adet: c, sinif: secmeli ? 'gv-secmeli' + (i === secim ? ' gv-secili' : '') : '', i }); });
+    if (hasLayout('us_co_questcontent_us')) {   // UI_US tek paket
+      const kapat = () => { gvKapat(); geri?.(); };
+      let dug;
+      if (mod === 'npc' && !al) dug = [['Accepted', async () => {
+        const d = await rpc('gorev_al', { p_q: q.id }); if (!d) return;
+        if (!d.ok) { hud.notice?.(d.mesaj, 'hata'); return; }
+        benim.set(q.id, { durum: 1, sayac: d.sayac || [] }); ciz();
+        hud.notice?.(`Quest accepted: ${q.ad}`, 'gorev'); hud.info?.(`Quest accepted: ${q.ad} — ${q.ilerleme}`, 'gorev'); gvKapat();
+      }], ['Rejected', kapat]];
+      else if (mod === 'npc' && bitti) dug = [['Complete', async () => {
+        const d = await rpc('gorev_teslim', { p_q: q.id, p_secim: secim }); if (!d) return;
+        if (!d.ok) { hud.notice?.(d.mesaj, 'hata'); return; }
+        s.durum = 2; ciz();
+        const p = []; if (d.exp_odul) p.push(`+${fmt(d.exp_odul)} EXP`); if (d.noah_odul) p.push(`+${fmt(d.noah_odul)} Noah`);
+        for (const e of d.esyalar || []) p.push(`${e.name}${e.count > 1 ? ' x' + e.count : ''}`);
+        hud.notice?.(`${q.ad} completed! ${p.join(', ')}`, 'exp'); hud.info?.(`Quest reward: ${p.join(', ')}`, 'gorev');
+        onOdul?.(d); import('./ko-bildirim.js').then((M) => M.odulPenceresi(sb, d)).catch(() => {}); gvKapat(); npcMenuKapat();
+      }], ['Close', kapat]];
+      else dug = [['Close', kapat], al ? ['Give up', () => hud.soru?.('Give up quest', `Do you want to give up the "${q.ad}" quest? Your progress will be lost.`, async () => {
+        const d = await rpc('gorev_birak', { p_q: q.id }); if (!d) return;
+        benim.delete(q.id); ciz(); hud.info?.(`Quest abandoned: ${q.ad}`, 'gorev'); kapat();
+      })] : null];
+      return guAc({ ad: q.ad, ozet: top.map((k) => `${k.bir}${k.iki ? ' ' + k.iki : ''}`).slice(0, 2).join(' / '), metin, top, odl, dugmeler: dug });
+    }
     // yerleşim: başlık şeritleri ve satırlar alt alta, boşluk kalmaz
     let y = 177;
     const yerlestir = (id, h) => { const e = L.get(id); if (e) { e.hidden = false; e.style.top = y + 'px'; } y += h; };
@@ -438,13 +498,17 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
    *  { ad, metin, top: [{num, adet, bir, iki, tamam}], odul: [[num, adet]], dugmeler: [[yazi, fn], [yazi, fn]], model, npc } */
   async function ozelGoster({ ad, metin, top = [], odul = [], dugmeler = [], model = null, npc = null }) {
     await esyalar([NOAH, EXP, HUNT, ...top.map((k) => k.num).filter(Boolean), ...odul.map(([n]) => n)]).catch(() => {});
-    const L = gvKur(); if (!L) return false;
+    const L = guBos() || gvKur(); if (!L) return false;
     npcMenuKapat();
     L.text('txt_title', ad);
     const nd = L.el.querySelector('.gv-not'); if (nd) { nd.textContent = metin; nd.scrollTop = 0; }
     const ik = (n) => { const it = IT.get(n || HUNT); return it ? iconHtml(it, 36) : ''; };
     const t = top.map((k) => ({ ikon: ik(k.num), sayi: k.adet, bir: k.bir, iki: k.iki, renk2: k.tamam ? '#8dff7a' : '', num: k.num || '', adet: k.adet, sinif: k.num ? (k.tamam ? 'gv-tamam' : 'gv-eksik') : '' }));
     const o = odul.map(([n, c]) => { const it = IT.get(n); return { ikon: ik(n), sayi: c > 1 ? c : '', bir: n === EXP ? 'EXP' : n === NOAH ? 'Noah' : it?.strName || `#${n}`, iki: n === EXP || n === NOAH ? fmt(c) : (c > 1 ? `x${c}` : ''), renk2: '#c8c0a0', num: n, adet: c }; });
+    if (hasLayout('us_co_questcontent_us')) {   // UI_US tek paket
+      const dg = [0, 1].map((i) => { const [yazi, fn] = dugmeler[i] || []; return yazi ? [yazi, fn || guKapat] : null; });
+      return guAc({ ad, ozet: t.map((k) => `${k.bir}${k.iki ? ' ' + k.iki : ''}`).slice(0, 2).join(' / '), metin, top: t, odl: o, dugmeler: dg });
+    }
     let y = 177;
     const yerlestir = (id, h) => { const e = L.get(id); if (e) { e.hidden = false; e.style.top = y + 'px'; } y += h; };
     const satirlar = (pre, arr, tur) => { const n = Math.max(1, Math.ceil(arr.length / 2));
