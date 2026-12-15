@@ -301,6 +301,10 @@ export function initPazar({ sb, character, state, hud }) {
       kurmaKapat(); await state.inv?.reload?.();
       hud.info?.(`Initiated vendor mode at ${saatKO2()}. `, 'esya');
       await rpc('pazar_yon', { p_yaw: yaw });
+      if (d.cevrimdisi) {   // çevrimdışı pazar (Premium): karakter oturmaz, serbestçe gezer; tezgâh ve tabela kurulduğu yerde kalır
+        state.frozen = donmus; hud.info?.('Offline shop opened here. You can move freely and browse other shops; it stays open for up to 24 hours.', 'esya');
+        await yukle().catch((e) => console.warn('pazar yukle', e)); return;
+      }
       oturt(true); await yukle().catch((e) => console.warn('pazar yukle', e));   // (2.11) önce otur (pazar modu); liste yüklenemese de kapatılabilir
     });
     ciz();
