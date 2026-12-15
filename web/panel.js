@@ -71,8 +71,19 @@ const PAGES = {
   async anasayfa(el) {
     const kart = (h) => `<a class="hizli-kart" href="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span></a>`;
     el.innerHTML = `
-      <div class="baslik-yazi">Hızlı erişim</div>
-      <div class="hizli-izgara">${HIZLI.map(kart).join('')}</div>
+      <div class="durum-serit" aria-label="Sunucu durumu">
+        <div class="ds-kutu"><span>Çevrimiçi</span><b id="st-online">0</b></div>
+        <div class="ds-kutu ds-k"><span>Karus</span><b id="st-kp">—</b></div>
+        <div class="ds-kutu ds-e"><span>El Morad</span><b id="st-ep">—</b></div>
+        <a class="ds-oyna" href="launcher.html">Hemen oyna</a>
+      </div>
+
+      <div class="ikili">
+        <section><div class="baslik-yazi">Güncelleme notları</div>
+          <ul class="not-liste">${GUNCELLEMELER.map((g) => `<li><time>${g.tarih}</time><span>${g.metin}</span></li>`).join('')}</ul></section>
+        <section><div class="baslik-yazi">Etkinlik takvimi</div>
+          <table class="liste takvim"><thead><tr><th>Etkinlik</th><th>Zaman</th></tr></thead><tbody>${ETKINLIKLER.map((t) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</tbody></table></section>
+      </div>
 
       <div class="baslik-yazi">Bu ayın sıralaması</div>
       <div id="ay-top3" class="podyum">${loading}</div>
@@ -82,15 +93,13 @@ const PAGES = {
         <section><div class="baslik-yazi">En iyi 10 clan</div><div id="top10-clan">${loading}</div></section>
       </div>
 
-      <div class="baslik-yazi">Haberler</div>
-      <div class="haber-izgara">${HABERLER.map((h) => `<article class="icerik-kutu"><span class="tarih">${h.tarih}</span><h3>${h.baslik}</h3><p>${h.metin}</p></article>`).join('')}</div>
+      <div class="baslik-yazi">Rehber ve araçlar</div>
+      <div class="hizli-izgara">${HIZLI.map(kart).join('')}<a class="hizli-kart" href="#drop"><b>Drop Tablosu</b><span>Canavar ve düşen eşyalar</span></a></div>
 
-      <div class="ikili">
-        <section><div class="baslik-yazi">Güncelleme notları</div>
-          <ul class="not-liste">${GUNCELLEMELER.map((g) => `<li><time>${g.tarih}</time><span>${g.metin}</span></li>`).join('')}</ul></section>
-        <section><div class="baslik-yazi">Etkinlik takvimi</div>
-          <table class="liste takvim"><thead><tr><th>Etkinlik</th><th>Zaman</th></tr></thead><tbody>${ETKINLIKLER.map((t) => `<tr><td><b>${t[0]}</b></td><td>${t[1]}</td></tr>`).join('')}</tbody></table></section>
-      </div>`;
+      <div class="baslik-yazi">Haberler</div>
+      <div class="haber-izgara">${HABERLER.map((h) => `<article class="icerik-kutu"><span class="tarih">${h.tarih}</span><h3>${h.baslik}</h3><p>${h.metin}</p></article>`).join('')}</div>`;
+    const sync = () => { const set = (a, b) => { const x = $(a, el), y = $(b); if (x && y) x.textContent = y.textContent; }; set('#st-online', '#b-online'); set('#st-kp', '#uo-kp'); set('#st-ep', '#uo-ep'); };
+    sync(); const syncT = setInterval(() => { if (!$('#st-online')) return clearInterval(syncT); sync(); }, 1000);
     const sira = async (p) => { const { data, error } = await sb.rpc('web_siralama', { p_ulus: null, p_sinif: null, p_ara: null, ...p }); if (error) throw error; return data || []; };
     const hata = '<p class="soluk">Sıralama yüklenemedi.</p>';
     sira({ p_tur: 'oyuncu', p_olcut: 'np_ay', p_limit: 3 }).then((rows) => {

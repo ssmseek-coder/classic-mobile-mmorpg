@@ -739,3 +739,12 @@ input.oy-uz {
 .drop-mob span { color: var(--yazi-soluk); font-size: 11px; }
 .drop-mob:hover, .drop-mob.secili { border-color: var(--altin); background: rgba(200,150,58,.1); }
 .drop-detay h3 { margin: 4px 0 8px; } .drop-detay h3 .soluk { font-size: 12px; font-weight: 400; margin-left: 6px; }
+
+/* ana sayfa durum şeridi */
+.durum-serit { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px; align-items: stretch; margin-bottom: 16px; }
+.ds-kutu { display: grid; gap: 2px; padding: 12px 16px; background: rgba(255,255,255,.04); border: 1px solid var(--kenar); border-top: 3px solid var(--altin-koyu); border-radius: 3px; }
+.ds-kutu span { color: var(--yazi-soluk); font-size: 12px; } .ds-kutu b { font-size: 24px; color: var(--yazi-parlak); font-variant-numeric: tabular-nums; }
+.ds-k { border-top-color: #c0392b; } .ds-e { border-top-color: #2e6fbf; }
+.ds-oyna { display: grid; place-items: center; padding: 0 26px; background: linear-gradient(#d9a441, #a8741f); color: #1a1208; font-weight: 700; border-radius: 3px; text-decoration: none; }
+.ds-oyna:hover { filter: brightness(1.1); }
+@media (max-width: 700px) { .durum-serit { grid-template-columns: 1fr 1fr 1fr; } .ds-oyna { grid-column: 1 / -1; padding: 12px; } }
