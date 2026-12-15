@@ -1203,7 +1203,26 @@ function toggle(L, on) {
   }
   else if (open && ayni) yanaYasla(L, 'sol', kayanAcik());
   if (open && (ayni || L === KO.achieve)) mobilBilgiPenceresiSigdir(L);
+  if (open && (ayni || L === KO.inv || L === KO.skill)) setTimeout(() => cakisanKapat(L), 420);   // telefonda: üst üste binen pencerelerden öncekini kapat
   return true;
+}
+// iki pencerenin görünen parçalarının kapladığı dikdörtgen çakışıyorsa (telefonda dar ekran), son açılan kalır, çakıştığı pencere kapanır
+function kutuAlan(L) {
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const e of L.el.querySelectorAll(':scope > *')) { if (e.hidden || e.offsetParent === null) continue; const r = e.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue; a = Math.min(a, r.left); b = Math.min(b, r.top); c = Math.max(c, r.right); d = Math.max(d, r.bottom); }
+  return Number.isFinite(a) ? { a, b, c, d } : null;
+}
+function cakisanKapat(L) {
+  if (!KO || L.el.hidden) return;
+  const x = kutuAlan(L); if (!x) return;
+  const grup = ['state', 'klan', 'basarim', 'arkadas', 'unvan'];
+  for (const k of ['state', 'inv', 'skill', 'klan', 'basarim', 'arkadas', 'unvan']) {
+    const O = KO[k]; if (!O || O === L || O.el.hidden || O._kapaniyor) continue;
+    if (grup.includes(k) && grup.some((g) => KO[g] === L)) continue;   // aynı grubun sekmeleri zaten aynı yerde açılır
+    const y = kutuAlan(O); if (!y) continue;
+    const gx = Math.min(x.c, y.c) - Math.max(x.a, y.a), gy = Math.min(x.d, y.d) - Math.max(x.b, y.b);
+    if (gx > 24 && gy > 24) toggle(O, false);
+  }
 }
 let sonSolKapanis = 0;
 const kayanAcik = () => performance.now() - sonSolKapanis < 260;   // sekme geçişi (bir pencere kapanıp diğeri hemen açıldı): yeniden kaymaz
