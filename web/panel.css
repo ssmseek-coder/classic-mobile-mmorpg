@@ -484,7 +484,9 @@ body::before { background: linear-gradient(180deg, rgba(11,9,7,.78) 0%, rgba(11,
 @media (max-width: 600px) {
   :root { --yan: 12px; }
   .ustbar-ic { gap: 8px; height: 52px; }
-  .logo-link { width: 96px; } .logo-kap { width: 92px; } .asgard-wordmark { font-size: 16px; }
+  #ustnav { display: none; }
+  .ustbar-ic { justify-content: space-between; }
+  .logo-link { width: auto; flex: 1; } .logo-kap { width: auto; } .asgard-wordmark { font-size: 24px; letter-spacing: .16em; }
   #ustnav .nav2 a { padding: 8px 9px; font-size: 12px; }
   .ustbar-oyna { padding: 8px 12px; font-size: 12px; }
   #sayfa { padding-top: 12px; }
