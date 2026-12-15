@@ -71,12 +71,24 @@ const PAGES = {
   async anasayfa(el) {
     const kart = (h) => `<a class="hizli-kart" href="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span></a>`;
     el.innerHTML = `
-      <div class="durum-serit" aria-label="Sunucu durumu">
-        <div class="ds-kutu"><span>Çevrimiçi</span><b id="st-online">0</b></div>
-        <div class="ds-kutu ds-k"><span>Karus</span><b id="st-kp">—</b></div>
-        <div class="ds-kutu ds-e"><span>El Morad</span><b id="st-ep">—</b></div>
-        <a class="ds-oyna" href="launcher.html">Hemen oyna</a>
+      <nav class="kisa-menu" aria-label="Kısayollar">
+        <a href="#rehber">Oyun Rehberi</a><a href="#drop">Drop Tablosu</a><a href="#siralama">Sıralama</a>
+        <a href="#anasayfa" class="km-yeni" data-yeni="YENİ">Notlar</a><a href="magaza.html">Mağaza</a><a href="#iletisim">İletişim</a>
+      </nav>
+      <a class="duyuru-kart" href="#rehber"><span>Duyuru</span><b>${esc(HABERLER[0].baslik)}</b></a>
+      <p class="sunucu-satir"><i class="ss-nokta"></i><b id="st-durum">Sunucu kontrol ediliyor…</b> <small id="st-ping"></small></p>
+      <div class="altin-serit" aria-hidden="true"></div>
+      <section class="online-kart" aria-label="Çevrimiçi oyuncu">
+        <div class="ok-ust"><span><i class="ss-nokta"></i>Çevrimiçi oyuncu</span><b id="st-online">0</b></div>
+        <div class="ok-alt"><span class="karus">Karus <b id="st-k">0</b> · <b id="st-kp">—</b></span><span class="elmo"><b id="st-ep">—</b> · El Morad <b id="st-e">0</b></span></div>
+        <div class="ulus-oran"><i class="uo-k" id="st-bk" style="width:50%"></i><i class="uo-e" id="st-be" style="width:50%"></i></div>
+      </section>
+      <div class="dugme-izgara">
+        <a class="dg dg-kirmizi" href="launcher.html">Karus ile giriş</a><a class="dg dg-mavi" href="launcher.html">El Morad ile giriş</a>
+        <a class="dg dg-altin" href="#kayit">Kayıt ol</a><a class="dg dg-koyu" href="#hesap">Hesabım</a>
+        <a class="dg dg-yesil dg-tam" href="magaza.html">Knight Cash satın al</a>
       </div>
+      <p class="sifre-satir"><a href="#sifre">Şifremi unuttum</a></p>
 
       <div class="ikili">
         <section><div class="baslik-yazi">Güncelleme notları</div>
@@ -98,8 +110,15 @@ const PAGES = {
 
       <div class="baslik-yazi">Haberler</div>
       <div class="haber-izgara">${HABERLER.map((h) => `<article class="icerik-kutu"><span class="tarih">${h.tarih}</span><h3>${h.baslik}</h3><p>${h.metin}</p></article>`).join('')}</div>`;
-    const sync = () => { const set = (a, b) => { const x = $(a, el), y = $(b); if (x && y) x.textContent = y.textContent; }; set('#st-online', '#b-online'); set('#st-kp', '#uo-kp'); set('#st-ep', '#uo-ep'); };
+    const sync = () => {
+      const set = (id, v) => { const x = $(id, el); if (x) x.textContent = v; };
+      const k = onlineUlus[1] || 0, e = onlineUlus[2] || 0, t = k + e;
+      set('#st-online', fmt(online.size)); set('#st-k', fmt(k)); set('#st-e', fmt(e));
+      const kp = t ? Math.round(k * 100 / t) : 50; set('#st-kp', t ? '%' + kp : '—'); set('#st-ep', t ? '%' + (100 - kp) : '—');
+      const bk = $('#st-bk', el), be = $('#st-be', el); if (bk && be) { bk.style.width = kp + '%'; be.style.width = (100 - kp) + '%'; }
+    };
     sync(); const syncT = setInterval(() => { if (!$('#st-online')) return clearInterval(syncT); sync(); }, 1000);
+    { const t0 = performance.now(); sb.from('servers').select('is_open').eq('id', 1).maybeSingle().then(({ data }) => { const ms = Math.round(performance.now() - t0); const d = $('#st-durum', el), pg = $('#st-ping', el); if (!d) return; d.textContent = data?.is_open ? 'Sunucu açık' : 'Sunucu kapalı'; d.className = data?.is_open ? 'acik' : 'kapali'; if (pg) pg.textContent = 'Ping ' + ms + ' ms'; }, () => {}); }
     const sira = async (p) => { const { data, error } = await sb.rpc('web_siralama', { p_ulus: null, p_sinif: null, p_ara: null, ...p }); if (error) throw error; return data || []; };
     const hata = '<p class="soluk">Sıralama yüklenemedi.</p>';
     sira({ p_tur: 'oyuncu', p_olcut: 'np_ay', p_limit: 3 }).then((rows) => {
@@ -310,13 +329,14 @@ async function sideStats() {
 }
 
 // oyundaki kullanıcılar: oyunun genel kanalına izleyici olarak katıl (kendimizi göstermeden)
-const online = new Map();
+const online = new Map(); const onlineUlus = {};
 const gmIdleri = new Set(); sb.from('gms').select('char_id').then(({ data }) => data?.forEach((r) => gmIdleri.add(Number(r.char_id))), () => {});
 function watchOnline() {
   const ch = sb.channel('oyun:genel', { config: { presence: { key: 'panel-' + Math.random().toString(36).slice(2) } } });
   ch.on('presence', { event: 'sync' }, () => {
     online.clear();
     for (const [key, metas] of Object.entries(ch.presenceState())) if (metas[0]?.name && !metas[0]?.gm && !gmIdleri.has(Number(key))) online.set(key, metas[0]);   // GM'ler listelenmez
+    onlineUlus[1] = onlineUlus[2] = 0; for (const m of online.values()) if (onlineUlus[m.nation] != null) onlineUlus[m.nation]++;
     $('#b-online').textContent = fmt(online.size);
   }).subscribe();
 }
