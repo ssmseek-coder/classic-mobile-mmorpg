@@ -440,11 +440,13 @@ export function initPazar({ sb, character, state, hud }) {
   // (5.11) KO: satıcının eşya tabelası yalnız yakına gelince (5 m) görünür
   const TABELA_MESAFE = 5;
   // her karede tabelaları satıcının başının üstüne taşı
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(); let zm = 1, zT = 0;
   (function dongu() {
     requestAnimationFrame(dongu);
     const K = window.__ko; if (!K?.camera || !PAZAR.size) return;
     const cam = K.camera, W = innerWidth, H = innerHeight, ben = K.player?.position;
+    // #kohud küçük ekranda CSS zoom (.8 / .6) alır: fixed konum ekran pikseli değil zoom'lu birimdir → bölerek gerçek ekran konumuna eşitle
+    const zk = kat(); if (performance.now() - zT > 400) { zT = performance.now(); zm = (parseFloat(getComputedStyle(zk).zoom) || 1) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1); if (!(zm > 0)) zm = 1; }
     for (const [id, p] of PAZAR) {
       if (!p.el) continue;
       const r = id === Number(character.id) ? (benimYerde() ? K.player : null) : state.remotes?.get(String(id));
@@ -454,7 +456,7 @@ export function initPazar({ sb, character, state, hud }) {
       v3.project(cam);
       const gor = !liste && v3.z < 1 && Math.abs(v3.x) < 1.2 && Math.abs(v3.y) < 1.2 && d < TABELA_MESAFE;   // Pazar Listesi açıkken tabelalar gizli
       p.el.hidden = !gor; if (!gor) continue;
-      p.el.style.transform = `translate(${((v3.x + 1) / 2) * W}px, ${((1 - v3.y) / 2) * H}px) translate(-50%, -100%) scale(${Math.max(0.6, Math.min(1, 14 / Math.max(1, d)))})`;
+      p.el.style.transform = `translate(${((v3.x + 1) / 2) * W / zm}px, ${((1 - v3.y) / 2) * H / zm}px) translate(-50%, -100%) scale(${Math.max(0.6, Math.min(1, 14 / Math.max(1, d)))})`;
     }
   })();
   const benimYerde = () => { const b = benimPazar(), p = window.__ko?.player?.position; return !!(b && p && Math.hypot(b.st.x - p.x, b.st.z - p.z) < 3); };
