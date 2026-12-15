@@ -667,6 +667,10 @@ function yeniUIKur() {
   yonlendir('re_partyboard_message_2', () => 'us_co_partyboard_message_us');
   yonlendir('re_creat_clan', () => 'us_co_creat_clan_us');
   yonlendir('re_personaltrade', () => `us_${u()}_personaltrade_us`);
+  yonlendir('re_tradecount', () => 'us_co_tradecount_us', { Text_Title: 'text_title' });
+  yonlendir('re_tradeprice', () => 'us_co_tradeprice_us');
+  yonlendir('re_trademessagebox', () => 'us_co_trademessagebox_us', { Text_Message: 'text_message' });
+  yonlendir('re_trademessage', () => 'us_co_trademessage_us');
   yonlendir('re_messagebox', () => `us_${u()}_messagebox_us`, { btn_yes: 'Btn_Yes', btn_no: 'Btn_No', btn_cancel: 'Btn_Cancel', btn_ok: 'Btn_Ok' });
 }
 function sohbet1298Mi() {
