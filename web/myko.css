@@ -203,8 +203,6 @@ html.ko-myko #ko-myko-cer { display: block; }
 #ko-myko-cer .mc-b em { font-style: normal; }
 
 /* kum saati + parşömen simgeleri: oyuncu çerçevesinin yanında yan yana (konum js'de) */
-html.ko-myko .ko-ust-simge .tk-kum { left: 0 !important; }
-html.ko-myko .ko-ust-simge .tk-yardim { left: 46px !important; }
 
 /* yatay ekran: sohbet + bilgi kutusu yan yana, yuva kümesine çarpmasın diye birlikte küçülür (--myko-ys, js'de) */
 @media (orientation: landscape) { html.ko-myko .ko-chat, html.ko-myko .ko-info { transform: scale(var(--myko-ys, 1)); transform-origin: left bottom; } }

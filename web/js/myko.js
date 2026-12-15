@@ -145,13 +145,11 @@ export function mykoUygula(state) {
     // oyuncu çerçevesi: eski çerçevenin yerinde (üst sol), klasik KO ölçüsünde
     { const cw = Math.round(sinirla(w * (yatay ? .26 : .46), 150, 240)); cer.style.left = '2px'; cer.style.top = '2px'; cer.style.width = cw + 'px'; cer.style.fontSize = (cw / 15).toFixed(1) + 'px';
       const cb = cer.getBoundingClientRect(); let sx = cb.right + 4;
-      // kum saati + parşömen simgeleri (gecici-esya) çerçevenin hemen sağına, menü düğmesi onların sağına
+      // kum saati + parşömen simgeleri (gecici-esya, kendi yerinde kalır): menü düğmesi çerçeve ile bu simgeler arasında boşsa onların sağına, çakışıyorsa çerçevenin yanına
       const sm = document.querySelector('.ko-ust-simge');
       if (sm) {
-        const k = (sm.getBoundingClientRect().width / (parseFloat(getComputedStyle(sm).width) || 229)) || 1;
-        for (const [a, v] of [['right', 'auto'], ['left', ((cb.right + 4) / k).toFixed(1) + 'px'], ['top', ((cb.top + 2) / k).toFixed(1) + 'px']]) sm.style.setProperty(a, v, 'important');
-        let mx = 0; for (const c of sm.querySelectorAll(':scope > *')) { const r = c.getBoundingClientRect(); if (r.width > 4 && r.height > 4) mx = Math.max(mx, r.right); }
-        if (mx > cb.right) sx = mx + 4;
+        let mn = 1e9, mx = 0; for (const c of sm.querySelectorAll(':scope > *')) { const r = c.getBoundingClientRect(); if (r.width > 4 && r.height > 4) { mn = Math.min(mn, r.left); mx = Math.max(mx, r.right); } }
+        if (mx > 0 && mn >= cb.right - 2 && mn < w * .62 && mx + 36 < w * .72) sx = mx + 4;        // simgeler çerçevenin hemen sağında: düğme onların sağına
       }
       ust.style.left = Math.round(sx) + 'px'; ust.style.top = Math.round(cb.top + 2) + 'px'; }
     // sohbet + bilgi kutusu: dikeyde küme bu satırın üstüne çıkar; yatayda bilgi kutusu sohbetin sağına geçer (kümeye çarpacaksa gizlenir)
@@ -213,7 +211,6 @@ export function mykoKaldir() {
   clearInterval(D.nobet);
   for (const f of D.dinleyiciler) f();
   D.ust?.remove(); D.alt?.remove(); D.cer?.remove();
-  { const sm = document.querySelector('.ko-ust-simge'); if (sm) for (const a of ['left', 'right', 'top']) sm.style.removeProperty(a); }
   const kume = document.getElementById(KUME);
   if (kume) { kume.id = ESKI_KUME; kume.querySelectorAll('[data-myko]').forEach((b) => b.remove()); }
   const root = document.documentElement;
