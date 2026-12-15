@@ -1,5 +1,5 @@
 {
-  "v": "mxp4ncmc",
+  "v": "mxp4u6be",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15654,8 +15654,8 @@
       "86402889cf0b"
     ],
     "js/hud.js": [
-      148643,
-      "bea7f51b7d1e"
+      150143,
+      "ad63bd49421b"
     ],
     "js/ipucu-tablo.js": [
       1655,
@@ -16046,8 +16046,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      714202,
-      "3a360b944b96"
+      714878,
+      "b78b44e115f7"
     ]
   }
 }

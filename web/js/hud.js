@@ -166,6 +166,19 @@ function applyKO() {
     for (const id of ['progress_HP_slow', 'progress_HP_drop', 'progress_HP_undead', 'progress_HP_lasting', 'img_mail_on', 'img_mail_normal', 'img_Reporter']) hp.show(id, false);
     // KO posta kutusu: can çubuğunun yanındaki zarf (okunmamış mail varsa img_mail_on yanar)
     for (const id of ['img_mail_normal', 'img_mail_on']) hp.all(id).forEach((e) => { e.style.pointerEvents = 'auto'; e.style.cursor = 'pointer'; e.title = 'Posta kutusu (L)'; e.classList.add('ko-mail-zarf'); e.addEventListener('click', (ev) => { ev.stopPropagation(); hud._mail?.(); }); e.addEventListener('pointerdown', (ev) => ev.stopPropagation()); });
+    // HP / MP çubuğunun yanındaki yuvarlak P düğmesinin yanına L (posta kutusu) düğmesi: P'nin boyutu / konumu çalışma anında bulunur
+    { let deneme = 0; const lKur = () => {
+        if (hud._mailL?.isConnected) return true;
+        const kk = document.getElementById('kohud'); if (!kk || !hp?.el) return false;
+        const hr = hp.el.getBoundingClientRect(); if (hr.width < 10) return false;
+        const P = [...kk.querySelectorAll('*')].find((e) => { if (e.closest('.ko-mail-l') || !e.offsetParent) return false; const r = e.getBoundingClientRect(); return r.width > 20 && r.width < 90 && Math.abs(r.height - r.width) < 12 && r.left >= hr.right - 12 && r.left < hr.right + 70 && r.top < hr.bottom && r.bottom > hr.top - 20; });
+        if (!P) return false;
+        const b = document.createElement('div'); b.className = 'ko-mail-l'; b.textContent = 'L'; b.title = 'Posta kutusu (L)';
+        Object.assign(b.style, { position: 'absolute', left: (P.offsetLeft + P.offsetWidth + 4) + 'px', top: P.offsetTop + 'px', width: P.offsetWidth + 'px', height: P.offsetHeight + 'px', zIndex: '60', pointerEvents: 'auto' });
+        b.addEventListener('pointerdown', (ev) => ev.stopPropagation()); b.addEventListener('click', (ev) => { ev.stopPropagation(); hud._mail?.(); });
+        P.offsetParent.append(b); hud._mailL = b; return true;
+      };
+      const iv = setInterval(() => { if (lKur() || ++deneme > 40) clearInterval(iv); }, 700); }
     for (const id of ['Text_HP', 'Text_MSP', 'text_level_id', 'Text_rest']) hp.text(id, '');
     // mananın altındaki ince çubuk (Progress_rest) → yeşil EXP çubuğu, yazı ortada
     // mananın altındaki ince çubuk (Progress_rest) kaldırıldı; yerinde konum (X / Z) yazısı — mini haritadan taşındı
@@ -1463,7 +1476,7 @@ export const hud = {
   /** dinlenme: görev çubuğu otur/kalk düğmesi */
   oturBagla(fn) { hud._otur = fn; },
   mailBagla(fn) { hud._mail = fn; },
-  mailIkon(n) { const h = KO?.hp; if (!h) return; h.show('img_mail_on', n > 0); h.show('img_mail_normal', false); /* zarf yalnız okunmamış posta varken */ h.all('img_mail_on').forEach((e) => (e.title = n > 0 ? `Posta kutusu (${n} okunmamış)` : 'Posta kutusu')); },
+  mailIkon(n) { hud._mailL?.classList.toggle('yeni', n > 0); const h = KO?.hp; if (!h) return; h.show('img_mail_on', n > 0); h.show('img_mail_normal', false); /* zarf yalnız okunmamış posta varken */ h.all('img_mail_on').forEach((e) => (e.title = n > 0 ? `Posta kutusu (${n} okunmamış)` : 'Posta kutusu')); },
   /** KO dinlenme (re_training) penceresi: oturunca açılır; süre, toplam EXP, tamamlanan tur. null → kapat */
   egitim(d) {
     if (!KO || !hasLayout('re_training')) return;

@@ -6496,3 +6496,7 @@ html.ko-dokunmatik #ko-tam-btn { display: none !important; }
 .ko-hotkey.ko-hotkey-us { width: 42px !important; height: 361px !important; }
 .ko-hotkey-us .kui-ar { cursor: pointer; }
 .ko-hotkey-us .kui-ar > .slot { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+
+/* HP çubuğu yanındaki L (posta) düğmesi: P düğmesiyle aynı boyutta yuvarlak; okunmamış posta varsa kırmızı nokta */
+.ko-mail-l { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid #c9a24a; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7a4a22, #2a1608 75%); color: #ffe3a0; font: 700 17px Georgia, serif; text-shadow: 1px 1px 2px #000; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.7); user-select: none; }
+.ko-mail-l.yeni::after { content: ''; position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; background: #e0301e; border: 1px solid #fff; }
