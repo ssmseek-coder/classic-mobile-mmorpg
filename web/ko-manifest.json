@@ -1,5 +1,5 @@
 {
-  "v": "mxqjd108",
+  "v": "mxqjel6b",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15605,6 +15605,10 @@
       11809,
       "fe4466d50bb4"
     ],
+    "js/gm-hizli-dugme.js": [
+      1223,
+      "72d7c05e833e"
+    ],
     "js/gm-konum.js": [
       8549,
       "dd6a0bbf0d2b"
@@ -15786,8 +15790,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      191419,
-      "37c9cc7fabd6"
+      191547,
+      "d4b8b8d2b483"
     ],
     "js/mineguard.js": [
       6321,
@@ -16078,8 +16082,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      721552,
-      "2580b9ac5db0"
+      722108,
+      "8c92b7a1ec8d"
     ]
   }
 }

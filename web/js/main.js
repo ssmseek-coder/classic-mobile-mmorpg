@@ -2113,3 +2113,4 @@ function silahGizleKur(st) {
     api._disarmIv = setInterval(uygula, 100); uygula();
   };
 }
+import('./gm-hizli-dugme.js').then((M) => M.gmDugmeleri(state, hud)).catch(() => {});   // (k118) GM: Gizlen / Hız düğmeleri

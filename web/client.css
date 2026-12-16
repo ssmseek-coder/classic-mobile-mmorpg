@@ -6571,3 +6571,9 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k116) Seed konuşma bildirimi tamamen kapalı */
 .ko-seed-bildirim { display: none !important; }
+
+/* (k118) GM hızlı düğmeler (Gizlen / Hız) */
+#ko-gm-dugme { position: fixed; left: 8px; top: 150px; z-index: 5600; display: flex; flex-direction: column; gap: 6px; }
+#ko-gm-dugme[hidden] { display: none; }
+#ko-gm-dugme button { min-width: 54px; padding: 6px 8px; font: 700 12px Arial, sans-serif; color: #ffd36a; background: rgba(20,14,6,.82); border: 1px solid #8a6a2a; border-radius: 6px; touch-action: manipulation; }
+#ko-gm-dugme button.acik { background: #7a5a12; color: #fff; border-color: #ffd36a; box-shadow: 0 0 6px rgba(255,211,106,.6); }
