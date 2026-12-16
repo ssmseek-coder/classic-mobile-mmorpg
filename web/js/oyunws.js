@@ -20,6 +20,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
+      else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
     };
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, 1000 * 2 ** deneme); } };

@@ -13,6 +13,8 @@ export class Izgara {
     this.yer.set(id, k); return true;
   }
   sil(id) { const k = this.yer.get(id); if (k) { this.h.get(k)?.delete(id); this.yer.delete(id); } }
+  // hücre anahtarının 3×3 komşu anahtarları
+  komsu(k) { const [cx, cz] = k.split(',').map(Number), out = []; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) out.push((cx + i) + ',' + (cz + j)); return out; }
   // (x,z) çevresindeki 3×3 hücredeki kimlikler
   yakin(x, z) {
     const cx = Math.floor(x / HUCRE), cz = Math.floor(z / HUCRE), out = [];

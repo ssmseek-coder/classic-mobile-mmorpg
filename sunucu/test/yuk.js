@@ -4,7 +4,7 @@ import WebSocket from 'ws';
 import http from 'node:http';
 const N = Number(process.argv[2] || 100), SURE = Number(process.argv[3] || 20), ALAN = Number(process.argv[4] || 400);
 const URL = process.env.YUK_URL || 'ws://127.0.0.1:8090/oyun', SAGLIK = process.env.YUK_SAGLIK || 'http://127.0.0.1:8090/saglik';
-const bots = []; let gelen = 0, giden = 0, baglandi = 0; const gec = [];
+const bots = []; let gelenPaket = 0, gelen = 0, giden = 0, baglandi = 0; const gec = [];
 const rnd = (a) => Math.random() * a;
 for (let i = 0; i < N; i++) {
   const b = { id: 9000000 + i, x: rnd(ALAN), z: rnd(ALAN), a: rnd(6.28), s: Date.now() };
@@ -14,7 +14,7 @@ for (let i = 0; i < N; i++) {
     gelen++;
     const m = JSON.parse(d);
     if (m.t === 'hazir') { baglandi++; b.hazir = true; }
-    else if (m.t === 'pos' && m.p?.t0) { if (gec.length < 200000) gec.push(Date.now() - m.p.t0); }
+    else if (m.t === 'pb') { gelenPaket += m.l.length; const now = Date.now(); for (const p of m.l) if (p.t0 && gec.length < 300000) gec.push(now - p.t0); }
   });
   b.ws.on('error', () => {}); bots.push(b);
 }
@@ -32,7 +32,7 @@ setTimeout(async () => {
   clearInterval(donguId);
   const sg = await saglik();
   gec.sort((a, b) => a - b); const p = (q) => gec.length ? gec[Math.min(gec.length - 1, Math.floor(gec.length * q))] : null;
-  console.log(JSON.stringify({ oyuncu: N, sure_sn: SURE, alan: ALAN, baglandi, giden_sn: Math.round(giden / SURE), gelen_sn: Math.round(gelen / SURE),
+  console.log(JSON.stringify({ oyuncu: N, sure_sn: SURE, alan: ALAN, baglandi, giden_sn: Math.round(giden / SURE), gelen_mesaj_sn: Math.round(gelen / SURE), gelen_paket_sn: Math.round(gelenPaket / SURE),
     gecikme_ms: { p50: p(0.5), p95: p(0.95), p99: p(0.99), max: gec[gec.length - 1] ?? null }, sunucu: sg ? { olcum: sg.olcum, iletilen: sg.iletilen, reddedilen: sg.reddedilen } : null }));
   for (const b of bots) try { b.ws.close(); } catch {}
   setTimeout(() => process.exit(0), 300);

@@ -21,11 +21,11 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0 };
+const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
-  if (!h) haritalar.set(a, (h = { izgara: new Izgara(), oyuncular: new Map() }));
+  if (!h) haritalar.set(a, (h = { izgara: new Izgara(), oyuncular: new Map(), bekle: new Map() }));
   return h;
 }
 
@@ -84,12 +84,7 @@ wss.on('connection', (ws) => {
     if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; son.push({ char: o.id, mesafe: +d.toFixed(1), sn: +dt.toFixed(2), hiz: +(d / dt).toFixed(1) }); if (son.length > 12) son.shift(); }
     o.x = x; o.z = z; o.t = Date.now();
     const h = harita(o.anahtar); h.izgara.koy(o.id, x, z);
-    const paket = JSON.stringify({ t: 'pos', p });
-    for (const id of h.izgara.yakin(x, z)) {
-      if (id === o.id) continue;
-      const d2 = h.oyuncular.get(id);
-      if (d2 && d2.ws.readyState === 1 && d2.ws.bufferedAmount < 65536) { d2.ws.send(paket); ist.iletilen++; }
-    }
+    h.bekle.set(o.id, JSON.stringify(p));              // aynı tick içinde son paket kazanır; yayın tick'te toplu yapılır
   });
   ws.on('close', () => {
     clearTimeout(sure);
@@ -101,6 +96,26 @@ wss.on('connection', (ws) => {
 // canlı olmayan bağlantıları temizle
 setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
 wss.on('connection', (ws) => { ws.canli = true; ws.on('pong', () => { ws.canli = true; }); });
+
+// Toplu yayın (10 Hz): her alıcıya tek mesajda yakınındaki herkesin son konumu. Mesaj sayısı oyuncu×komşu yerine oyuncu×10/sn.
+setInterval(() => {
+  for (const h of haritalar.values()) {
+    if (!h.bekle.size) continue;
+    const hucre = new Map();                            // hücre anahtarı → { s: 'p1,p2', n }
+    for (const [id, str] of h.bekle) {
+      const k = h.izgara.yer.get(id); if (!k) continue;
+      const c = hucre.get(k); if (c) { c.s += ',' + str; c.n++; } else hucre.set(k, { s: str, n: 1 });
+    }
+    h.bekle.clear();
+    for (const [id, d] of h.oyuncular) {
+      if (d.ws.readyState !== 1 || d.ws.bufferedAmount > 262144) continue;
+      const k = h.izgara.yer.get(id); if (!k) continue;
+      let parca = '', n = 0;
+      for (const kk of h.izgara.komsu(k)) { const c = hucre.get(kk); if (c) { parca += (n ? ',' : '') + c.s; n += c.n; } }
+      if (n) { d.ws.send('{"t":"pb","l":[' + parca + ']}'); ist.toplu++; ist.iletilen += n; }
+    }
+  }
+}, 100);
 
 sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });
