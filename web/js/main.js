@@ -872,7 +872,7 @@ function tickIc() {
   const simdi = performance.now();
   _frus.setFromProjectionMatrix(_frusM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const r of remotes.values()) {
-    const buf = r.buf; if (!buf?.length) continue;
+    const buf = r.buf; if (!buf?.length) continue; r._lp = simdi;
     const rNow = simdi - (r._gec || 120);
     const o = r.obj.position;
     let i = buf.length - 1; while (i > 0 && buf[i - 1].t > rNow) i--;
