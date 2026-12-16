@@ -144,7 +144,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
 
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
-  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__ko) window.__ko.wsDurum = d; window.__ko?.hud?.info?.('Oyun sunucusu (deneme): ' + d, 'beceri'); } catch {} } }) : null;
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   try { if (window.__ko) window.__ko.wsSayac = oyunWs?.sayac || null; } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
@@ -166,8 +166,8 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const pl = { id: me, s: ++seq, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3) };
     if (Math.abs(vx) >= 0.01) pl.vx = +vx.toFixed(2); if (Math.abs(vz) >= 0.01) pl.vz = +vz.toFixed(2);
     if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv;
-    ch.send({ type: 'broadcast', event: 'pos', payload: pl });
-    if (oyunWs) oyunWs.gonder(pl);   // deneme: aynı paket oyun sunucusuna da gider
+    if (oyunWs?.hazir) oyunWs.gonder(pl);                                   // oyun sunucusu bağlıysa yalnız oradan
+    else ch.send({ type: 'broadcast', event: 'pos', payload: pl });         // yedek: Supabase Realtime
   }
   const sendTimer = setInterval(() => sendPos(false), 50);
 

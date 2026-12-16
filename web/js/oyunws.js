@@ -1,10 +1,11 @@
 // Oyun sunucusu bağlantısı (aşama 2a, DENEME). Konum paketlerini Türkiye'deki oyun sunucusuna da gönderir ve
 // oradan gelen yakın-oyuncu konumlarını verir. Supabase Realtime yolu aynen çalışmaya devam eder (çift gönderim).
-// Açmak: localStorage 'ko-ws' = '1'  (kapatmak: kaldır). Varsayılan KAPALI.
+// Varsayılan AÇIK. Sunucuya bağlıyken konum yalnız buradan gider; bağlı değilse Supabase Realtime yedek yol olarak kullanılır.
 export const WS_URL = 'wss://ws.euroko.pro/oyun';
 
 export function wsAcikMi() {
-  try { return localStorage.getItem('ko-ws') === '1' || /[?&]ws=1\b/.test(location.search); } catch { return false; }
+  try { if (/[?&]ws=0\b/.test(location.search) || localStorage.getItem('ko-ws') === '0') return false; } catch {}
+  return true;   // varsayılan AÇIK; kapatmak: ?ws=0 veya localStorage 'ko-ws'='0'
 }
 
 export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
