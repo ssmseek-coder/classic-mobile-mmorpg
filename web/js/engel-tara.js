@@ -67,16 +67,15 @@ export function engelTara(state) {
     const col = state.col;
     if (col) {
       const y0 = (state.heightAt(x, z) || 0) + 0.5, vur = [];
-      for (const t of col.trisNear(x - ADIM, z - ADIM, x + ADIM, z + ADIM)) {
-        const f = col.f, o = t * 9;
-        const h1 = col.ray(t, x - ADIM / 2, y0, z, 1, 0, 0), h2 = col.ray(t, x, y0, z - ADIM / 2, 0, 0, 1);
-        if ((h1 >= 0 && h1 <= ADIM) || (h2 >= 0 && h2 <= ADIM)) {
-          const xs = [f[o], f[o + 3], f[o + 6]], ys = [f[o + 1], f[o + 4], f[o + 7]], zs = [f[o + 2], f[o + 5], f[o + 8]];
-          const e1 = [f[o + 3] - f[o], f[o + 4] - f[o + 1], f[o + 5] - f[o + 2]], e2 = [f[o + 6] - f[o], f[o + 7] - f[o + 1], f[o + 8] - f[o + 2]];
-          let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; const l = Math.hypot(nx, ny, nz) || 1;
-          vur.push(`#${t} boyut x${Math.round(Math.max(...xs) - Math.min(...xs))} z${Math.round(Math.max(...zs) - Math.min(...zs))} y ${Math.min(...ys).toFixed(0)}..${Math.max(...ys).toFixed(0)} n=(${(nx / l).toFixed(2)},${(ny / l).toFixed(2)},${(nz / l).toFixed(2)})`);
-        }
-        if (vur.length >= 3) break;
+      const f = col.f;
+      for (let t = 0; t < f.length / 9 && vur.length < 3; t++) {
+        const o = t * 9;
+        const xs = [f[o], f[o + 3], f[o + 6]], ys = [f[o + 1], f[o + 4], f[o + 7]], zs = [f[o + 2], f[o + 5], f[o + 8]];
+        if (Math.max(...xs) < x - ADIM || Math.min(...xs) > x + ADIM || Math.max(...zs) < z - ADIM || Math.min(...zs) > z + ADIM) continue;
+        const e1 = [xs[1] - xs[0], ys[1] - ys[0], zs[1] - zs[0]], e2 = [xs[2] - xs[0], ys[2] - ys[0], zs[2] - zs[0]];
+        const nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0], l = Math.hypot(nx, ny, nz) || 1;
+        if (Math.abs(ny / l) > 0.9) continue;
+        vur.push(`#${t} boyut x${Math.round(Math.max(...xs) - Math.min(...xs))} z${Math.round(Math.max(...zs) - Math.min(...zs))} y ${Math.min(...ys).toFixed(0)}..${Math.max(...ys).toFixed(0)}`);
       }
       if (vur.length) det = '\n' + vur.join('\n');
     }
