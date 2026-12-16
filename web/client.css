@@ -6565,3 +6565,6 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k112) ekran ortasındaki beceri simgesi ve ganimet / EXP yazısı kapalı */
 .ko-beceri-izle, .ko-ganimet-yazi { display: none !important; }
+
+/* (k114) mobların üzerinde uçan hasar / ıska yazıları kapalı (alınan hasar ve iyileşme yazıları kalır) */
+.hasar.o, .hasar.iska { display: none !important; }
