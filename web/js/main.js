@@ -2101,7 +2101,7 @@ async function startMultiplayer({ sb, character }) {
   };
 }
 // KO: seviye atlayınca sağ altta Seed bildirimi (re_quest_seed) — combat.js / görev ödülü 'ko-seviye' olayı
-addEventListener('ko-seviye', () => { import('./ko-bildirim.js').then((M) => M.seviyeSeed()).catch(() => {}); });
+// (k115) Seed seviye atlama penceresi kaldırıldı
 
 // (8.11) Disarm: sağ el (yuva6) silahı süre boyunca gizlenir; donanım yenilense de süre bitene dek gizli kalır, sonra yeniden görünür (envanter değişmez)
 function silahGizleKur(st) {
