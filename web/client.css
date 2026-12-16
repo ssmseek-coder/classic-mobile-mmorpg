@@ -6559,3 +6559,6 @@ html.ko-ios-sa:not(.asgard-klavye-acik) #kohud { top: calc(var(--ko-sa-top) * va
 /* (k110) hedef can çubuğu: dokunmatikte küçük, ekranın üst ortasında */
 html.ko-dokunmatik .ko-target { left: 50% !important; right: auto !important; margin-left: -167px !important; transform: scale(.68); transform-origin: 167px 0; top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1) + 44px) !important; }
 html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; transform-origin: 112px 0; }
+
+/* (k111) envanter: üst üste eşya sayısı her zaman okunur (sol altta, koyu zeminli, ikonun önünde) */
+.inv-esya > .inv-adet { z-index: 7; left: 1px !important; bottom: 0 !important; right: auto !important; pointer-events: none; padding: 0 2px; min-width: 8px; line-height: 12px; font: 800 12px/12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,.72); border-radius: 2px; text-shadow: 0 0 2px #000, 1px 1px 0 #000; white-space: nowrap; }
