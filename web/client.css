@@ -6548,3 +6548,10 @@ html.ko-ios-sa:not(.asgard-klavye-acik) #kohud { top: calc(var(--ko-sa-top) * va
 .isim.parti-uye > .ad::before { content: '\2726 '; color: #7dff3a; }
 .isim.parti-lider > .ad::before { content: '\265B '; color: #ffd23a; }
 .isim.parti-uye.parti-lider > .ad::before { content: '\265B '; }
+
+/* (k108) üstteki etki (scroll) şeridi küçük; skill çubuğu pencerelerin önünde */
+@media (pointer: coarse), (max-width: 900px) { #ko-etkiler { transform: scale(.62); transform-origin: 0 0; } }
+#kohud .ko-hotkey, #kohud .ko-hotkey-ek, .ko-hotkey, .ko-hotkey-ek { z-index: 5600 !important; }
+#ko-kilit { position: fixed; z-index: 2147482200; transform: translateX(-50%); padding: 7px 14px; border-radius: 18px; background: rgba(20,14,6,.88); border: 1px solid #e0b24a; color: #ffd36a; font: 700 13px Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+#ko-kilit[hidden] { display: none; }
+#ko-joy.kilit > i { box-shadow: 0 0 0 3px #e0b24a; }

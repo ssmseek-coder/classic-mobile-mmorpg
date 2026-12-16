@@ -264,7 +264,7 @@ function jestKur(state) {
   };
   const dbl = (e) => { if (e.isTrusted && performance.now() - sonDokunus < 800) e.stopImmediatePropagation(); };
   const disKaldir = (e) => { if (J?.id === e.pointerId || P.has(e.pointerId)) kaldir(e); };
-  const temizle = () => { uzunIptal(); J = null; P.clear(); onceki = null; mod = null; joyApi?.birak(); };
+  const temizle = () => { uzunIptal(); J = null; P.clear(); onceki = null; mod = null; joyApi?.birak(true); };
   const gorunurluk = () => { if (document.hidden) temizle(); };
   const ac = [['pointerdown', indir], ['pointermove', oynat], ['pointerup', kaldir], ['pointercancel', kaldir], ['lostpointercapture', kaldir], ['dblclick', dbl]];
   for (const [t, f] of ac) cv.addEventListener(t, f, true);
@@ -323,14 +323,31 @@ function kumandaKur(state) {
   const R = () => (joy.offsetWidth || 150) * 0.38;
   // iOS Safari bazen pointercancel/lostpointercapture göndermez; 2 sn hareketsiz kalırsa joystick kendi kendine bırakılır
   let _joyGuvenT = null;
-  const joyGuvenReset = () => { clearTimeout(_joyGuvenT); _joyGuvenT = setTimeout(() => { if (state.joy) { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); } }, 2000); };
-  const birak = () => { clearTimeout(_joyGuvenT); _joyGuvenT = null; state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
+  const joyGuvenReset = () => { clearTimeout(_joyGuvenT); _joyGuvenT = setTimeout(() => { if (state.joy && !state.joy.kilit) { state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); } }, 2000); };
+  // ileri kilidi: çubuk tam ileri itilip bırakılırsa karakter yürümeye devam eder; 🔒 düğmesine dokununca / çubuğa tekrar basınca iptal
+  let kilitAday = false, kilitli = false;
+  const chip = document.createElement('div'); chip.id = 'ko-kilit'; chip.textContent = '\u{1F512} ' + 'STOP'; chip.hidden = true; document.body.appendChild(chip);
+  const kilitKapat = () => { kilitli = false; kilitAday = false; chip.hidden = true; joy.classList.remove('kilit'); if (state.joy && state.joy.kilit) state.joy = null; top.style.transform = ''; joy.classList.remove('aktif'); };
+  chip.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); kilitKapat(); navigator.vibrate?.(10); });
+  setInterval(() => { if (kilitli && (state.otur || state.frozen || state.dead || state.hp === 0)) kilitKapat(); }, 400);
+  const birak = (zorla) => {
+    clearTimeout(_joyGuvenT); _joyGuvenT = null;
+    if (zorla === true) return kilitKapat();
+    if (kilitAday && !kilitli) {
+      kilitli = true; state.joy = { x: 0, y: 1, kilit: true }; navigator.vibrate?.(25);
+      const r = joy.getBoundingClientRect(); chip.style.left = (r.left + r.width / 2) + 'px'; chip.style.top = Math.max(60, r.top - 54) + 'px'; chip.hidden = false;
+      top.style.transform = `translate(0px, ${-R()}px)`; joy.classList.add('kilit'); return;
+    }
+    if (kilitli) return;
+    state.joy = null; top.style.transform = ''; joy.classList.remove('aktif');
+  };
   joyApi = {
-    bas(x, y) { state.joyBasT = performance.now(); mx = x; my = y; joy.style.left = x + 'px'; joy.style.top = y + 'px'; top.style.transform = ''; joy.classList.add('aktif'); },
+    bas(x, y) { if (kilitli) kilitKapat(); kilitAday = false; state.joyBasT = performance.now(); mx = x; my = y; joy.style.left = x + 'px'; joy.style.top = y + 'px'; top.style.transform = ''; joy.classList.add('aktif'); },
     it(x, y) {
       const dx = x - mx, dy = y - my, r = R(), L = Math.hypot(dx, dy), k = L > r ? r / L : 1;
       top.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
       state.joy = L < r * 0.18 ? null : { x: dx * k / r, y: -dy * k / r };
+      kilitAday = !!state.joy && state.joy.y > .9 && Math.abs(state.joy.x) < .4 && L > r * 1.05;   // yeterince ileri itildi
       joyGuvenReset();   // iOS: parmak hareketi varken sayacı yenile; hareket dursa 2 sn sonra otomatik bırak
     },
     birak,
@@ -546,3 +563,25 @@ function hoverKur() {
   addEventListener('pointerdown', indir, true); addEventListener('pointerup', kaldir, true);
   hover = () => { removeEventListener('pointerdown', indir, true); removeEventListener('pointerup', kaldir, true); };
 }
+
+// Joystik parmağı basılıyken (≥2 dokunuş) HUD düğmeleri bazen tıklama üretmiyor: dokunuş aynı öğede başlayıp biterse tıklamayı biz üretiriz
+(() => {
+  try {
+    if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+    const SEL = '.kui-tik, .kui-btn, #ko-atak [data-k], #ko-tablet-serit button, #kohud button, #kohud [onclick]';
+    const aktif = new Map(); let sonTik = 0;
+    addEventListener('click', () => { sonTik = performance.now(); }, true);
+    addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      aktif.set(e.pointerId, { x: e.clientX, y: e.clientY, el: e.target?.closest?.(SEL) || null, coklu: aktif.size >= 1 });
+    }, true);
+    const bit = (e) => {
+      const p = aktif.get(e.pointerId); aktif.delete(e.pointerId);
+      if (!p || e.type !== 'pointerup' || !p.el || !p.coklu && aktif.size === 0) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return;
+      const hedef = p.el, t0 = performance.now();
+      setTimeout(() => { if (sonTik < t0 && hedef.isConnected) { try { hedef.click(); } catch {} } }, 70);
+    };
+    addEventListener('pointerup', bit, true); addEventListener('pointercancel', bit, true);
+  } catch {}
+})();

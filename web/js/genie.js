@@ -343,9 +343,14 @@ export function initGenie({ sb, character, state, hud, world = null }) {
   }
   // Genie penceresi her zaman ekranın içinde (açılışta ve pencere boyutu değişince)
   function sigdir() {
-    if (!L || L.el.hidden) return; const r = L.el.getBoundingClientRect(), z = r.width / (L.el.offsetWidth || r.width) || 1;
-    const x = Math.max(0, Math.min(innerWidth - r.width, r.left)), y = Math.max(0, Math.min(innerHeight - r.height, r.top));
-    if (x !== r.left || y !== r.top) { L.el.style.left = x / z + 'px'; L.el.style.top = y / z + 'px'; }
+    if (!L || L.el.hidden) return; const el = L.el;
+    el.style.transform = ''; const r0 = el.getBoundingClientRect(), w = el.offsetWidth || r0.width, h = el.offsetHeight || r0.height;
+    const z = r0.width / w || 1, vw = (window.visualViewport?.width || innerWidth), vh = (window.visualViewport?.height || innerHeight);
+    const k = Math.max(.3, Math.min(1, (vw - 12) / (w * z), (vh - 110) / (h * z)));
+    el.style.transformOrigin = 'top left'; el.style.transform = k < 1 ? `scale(${k})` : '';
+    const gw = w * z * k, gh = h * z * k, r = el.getBoundingClientRect();
+    const x = Math.max(4, Math.min(vw - gw - 4, r.left)), y = Math.max(50, Math.min(vh - gh - 60, r.top));
+    if (Math.abs(x - r.left) > .5 || Math.abs(y - r.top) > .5) { el.style.left = (parseFloat(el.style.left) || 0) + (x - r.left) / z + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + (y - r.top) / z + 'px'; }
   }
   addEventListener('resize', () => sigdir());
   const kapat = () => { if (L) L.el.hidden = true; };
