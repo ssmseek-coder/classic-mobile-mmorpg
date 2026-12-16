@@ -6511,3 +6511,9 @@ html.ko-standalone, html.ko-standalone body { min-height: 100%; height: 100dvh; 
 #ko-mesaj { display: flex !important; flex-direction: column; max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important; top: max(6px, env(safe-area-inset-top, 0px)) !important; bottom: auto !important; box-sizing: border-box; }
 #ko-mesaj .km-govde { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 #ko-mesaj .nd-dugmeler { flex: 0 0 auto; }
+
+/* iPhone ana ekran dikey (JS: oyun.html): gerçek ekran yüksekliği + üst güvenli alan payı */
+html.ko-ios-sa:not(.asgard-klavye-acik) { --asgard-vh: var(--ko-sa-h) !important; --asgard-sh: var(--ko-sa-h) !important; }
+html.ko-ios-sa:not(.asgard-klavye-acik), html.ko-ios-sa:not(.asgard-klavye-acik) body { height: var(--ko-sa-h) !important; min-height: var(--ko-sa-h) !important; }
+html.ko-ios-sa:not(.asgard-klavye-acik) #sahne { position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: var(--ko-sa-h) !important; inset: 0 auto auto 0 !important; }
+html.ko-ios-sa:not(.asgard-klavye-acik) #kohud { top: calc(var(--ko-sa-top) * var(--ko-hud-zoom-inverse, 1)) !important; bottom: auto !important; height: calc((var(--ko-sa-h) - var(--ko-sa-top)) * var(--ko-hud-zoom-inverse, 1)) !important; }

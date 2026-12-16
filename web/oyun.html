@@ -64,8 +64,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z' fill='%23e8b84a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://vjduauwcxpnlxztvjdin.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://vjduauwcxpnlxztvjdin.supabase.co">
-<link rel="stylesheet" href="client.css?v=ko981215k85">
-<link rel="stylesheet" href="myko.css?v=ko981215k85">
+<link rel="stylesheet" href="client.css?v=ko981215k86">
+<link rel="stylesheet" href="myko.css?v=ko981215k86">
 <script>
 // KO: oyun yükleme ekranındayken F5 → girişe dön (yükleme bitince main.js işareti siler; kodun yaptığı bölge geçişleri "reload" değildir)
 (function () { try {
@@ -78,7 +78,7 @@
 <script>
 // Derleme sürümü (build.mjs yazar). assets/ istekleri her açılışta sunucuya doğrulatılır (değişmediyse 304),
 // görsellere ?v=<sürüm> eklenir: yeni yayında eski önbellek asla kullanılmaz.
-window.KO_SURUM = 'mxpz8al9';
+window.KO_SURUM = 'mxpzgo0n';
 window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('__') < 0 ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.KO_SURUM : u; };
 (function () {
   var of = window.fetch;
@@ -116,14 +116,34 @@ window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('
 <div id="yukleniyor"><div class="kutu"><div class="baslik">ASGARD</div><div class="cubuk"><i></i></div><div id="yukleniyor-yazi">Starting…</div></div></div>
 <script>document.getElementById('yukleniyor').classList.add('ko-yukle');   // "Knight Online yükleniyor" kutusu yok: siyah ekran → KO giriş penceresi</script>
 
-<script type="module" src="js/boot.js?v=ko981215k85"></script>
-<script type="module" src="js/main.js?v=ko981215k85"></script>
+<script type="module" src="js/boot.js?v=ko981215k86"></script>
+<script type="module" src="js/main.js?v=ko981215k86"></script>
 <script>
 /* ana ekran (standalone) iPhone: ekran ölçüleri sohbet bilgi satırına yazılır (HUD / alt şerit sorunu için) */
 (function () {
   var sa = navigator.standalone || (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches));
   if (!sa) return;
   document.documentElement.classList.add('ko-standalone');
+  /* iPhone ana ekran, dikey: innerHeight/100dvh alttaki ~60 pt'yi eksik bildirebiliyor (siyah şerit) ve safe-area üstte 0 dönebiliyor.
+     Ekranın gerçek yüksekliğini screen'den al, üst boşluğu ölçüp yoksa Dynamic Island payı ver. */
+  if (navigator.standalone === true) {
+    var kok = document.documentElement, soSon = '';
+    var olc = function () {
+      var dikey = window.innerHeight > window.innerWidth;
+      var sonuc = '';
+      if (dikey && !kok.classList.contains('asgard-klavye-acik')) {
+        var p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;top:0;width:0;padding-top:env(safe-area-inset-top)'; document.body.appendChild(p);
+        var ust = parseFloat(getComputedStyle(p).paddingTop) || 0; p.remove();
+        if (ust < 20) ust = 54;
+        var h = Math.max(window.innerHeight, kok.clientHeight, Math.max(screen.width, screen.height));
+        kok.style.setProperty('--ko-sa-h', h + 'px'); kok.style.setProperty('--ko-sa-top', ust + 'px');
+        kok.classList.add('ko-ios-sa'); sonuc = h + ',' + ust;
+      } else if (!dikey) { kok.classList.remove('ko-ios-sa'); sonuc = 'y'; }
+      if (sonuc && sonuc !== soSon) { soSon = sonuc; window.dispatchEvent(new Event('resize')); }
+    };
+    ['load', 'resize', 'orientationchange', 'pageshow'].forEach(function (e) { window.addEventListener(e, function () { setTimeout(olc, 150); setTimeout(olc, 700); }); });
+    setTimeout(olc, 50);
+  }
   setTimeout(function () {
     var p = document.createElement('div'); p.style.cssText = 'position:fixed;left:0;top:0;width:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)'; document.body.appendChild(p);
     var st = p.style, cs = getComputedStyle(p), vv = window.visualViewport;
