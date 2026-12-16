@@ -24,7 +24,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
     };
-    const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, 1000 * 2 ** deneme); } };
+    const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };
     ws.onclose = (e) => { durum('kopuk kod=' + (e?.code ?? '?')); kopt(); }; ws.onerror = () => { try { ws?.close(); } catch {} };
   }
   ac();
