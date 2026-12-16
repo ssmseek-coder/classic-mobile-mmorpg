@@ -147,6 +147,50 @@ export function initParti({ sb, character, hud, state, say }) {
     addEventListener('resize', () => konum());
     return W;
   }
+  // ---------- kompakt parti paneli (UI_US penceresinin yerine): başlıkta Çık, lider tacı, haritada yakın üye göstergesi
+  let PK = null;
+  function kucukPanel() {
+    if (PK) return PK;
+    PK = document.createElement('div'); PK.className = 'pk'; PK.hidden = true;
+    (document.getElementById('kohud') || document.body).append(PK);
+    PK.addEventListener('pointerdown', (e) => e.stopPropagation());
+    PK.addEventListener('contextmenu', (e) => e.preventDefault());
+    PK.addEventListener('click', (e) => {
+      if (e.target.closest('.pk-cik')) return hud.soru?.('Party', 'Do you want to leave the party?', () => ayril(), null, ['Confirm', 'Cancel']);
+      const r = e.target.closest('.pk-satir'); if (!r) return;
+      const u = P?.uyeler?.[Number(r.dataset.i)]; if (!u) return; secili = u; kucukCiz(); hedefSec(u);
+    });
+    PK.addEventListener('contextmenu', (e) => {   // liderde diğer üye satırı: partiden at
+      const r = e.target.closest('.pk-satir'); const u = r && P?.uyeler?.[Number(r.dataset.i)];
+      if (!u || Number(P.lider) !== me || Number(u.id) === me) return;
+      hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
+    });
+    return PK;
+  }
+  const el_ = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  function kucukCiz() {
+    const el = kucukPanel();
+    if (!P) { el.hidden = true; return; }
+    const U = P.uyeler || [];
+    el.hidden = false; el.replaceChildren();
+    const bas = el_('div', 'pk-bas'); bas.append(el_('span', 'pk-baslik', `Party ${U.length}/8`));
+    const cik = el_('button', 'pk-cik', 'Leave'); cik.type = 'button'; cik.title = 'Leave the party'; bas.append(cik); el.append(bas);
+    U.forEach((u, i) => {
+      const lider = Number(u.id) === Number(P.lider), ben = Number(u.id) === me;
+      const yakin = ben || !!(state.remotes?.get?.(String(u.id)) || state.remotes?.get?.(Number(u.id)));
+      const r = el_('div', 'pk-satir' + (secili && Number(secili.id) === Number(u.id) ? ' pk-secili' : '') + (u.olu || u.cevrim === false ? ' pk-olu' : '') + (ben ? ' pk-ben' : '')); r.dataset.i = String(i);
+      const ust = el_('div', 'pk-ust');
+      ust.append(el_('span', 'pk-tac' + (lider ? '' : ' pk-bos'), lider ? '\u265B' : ''));
+      const ad = el_('span', 'pk-ad', u.ad); ust.append(ad);
+      ust.append(el_('span', 'pk-sv', u.sv != null ? `Lv${u.sv}` : ''));
+      const nk = el_('span', 'pk-nokta' + (yakin ? ' pk-yakin' : ''), '\u25CF'); nk.title = yakin ? (ben ? 'You' : 'Nearby') : 'Far away'; ust.append(nk);
+      r.append(ust);
+      const hp = el_('div', 'pk-hp'), hpi = el_('i'); const o = u.max_hp ? Math.max(0, Math.min(1, u.hp / u.max_hp)) : 0; hpi.style.width = Math.round(o * 100) + '%'; if (o < 0.3) hpi.className = 'dusuk'; hp.append(hpi); r.append(hp);
+      const mp = el_('div', 'pk-mp'), mpi = el_('i'); mpi.style.width = Math.round((u.max_mp ? Math.max(0, Math.min(1, u.mp / u.max_mp)) : 0) * 100) + '%'; mp.append(mpi); r.append(mp);
+      r.title = (SINIF[Number(u.sinif) % 100] || '') + (lider ? ' · Leader' : '');
+      el.append(r);
+    });
+  }
   function ciz_us() {
     const U = P.uyeler || [];
     for (let i = 0; i < 8; i++) {
@@ -317,16 +361,17 @@ export function initParti({ sb, character, hud, state, say }) {
   let sariIds = new Set();
   function isimRenk() {
     const yeni = new Set((P?.uyeler || []).map((u) => String(u.id)).filter((id) => Number(id) !== me));
-    for (const id of new Set([...sariIds, ...yeni])) { const el = state.isimEl?.(id); if (el) el.classList.toggle('parti-uye', yeni.has(id)); }
+    const lid = P?.lider != null ? String(P.lider) : null;
+    for (const id of new Set([...sariIds, ...yeni, String(me)])) { const el = state.isimEl?.(id); if (el) { el.classList.toggle('parti-uye', yeni.has(id)); el.classList.toggle('parti-lider', !!P && lid === id); } }
     sariIds = yeni;
   }
   setInterval(isimRenk, 1000);   // yeni görünen / yeniden kurulan oyuncu etiketleri için
   async function ciz() {
     isimRenk();
-    if (!P) { if (W) W.el.hidden = true; meterCiz(); return; }
+    if (!P) { if (W) W.el.hidden = true; if (PK) PK.hidden = true; meterCiz(); return; }
     if (!W) { await (kurSoz ||= pencereKur()); if (!W || !P) { if (W) W.el.hidden = true; return; } }
     W.el.hidden = false; if (!US) mobilPencereSigdir(W.el);   // UI_US penceresi küçük: sağ kenara kendi konumlandırır
-    if (US) { ciz_us(); konum(); meterCiz(); return; }
+    if (US) { ciz_us(); kucukCiz(); konum(); meterCiz(); return; }
     const U = P.uyeler || [];
     for (let i = 0; i < 8; i++) {
       const u = U[i], id = 'Base_Party' + i; W.show(id, !!u); if (!u) continue;

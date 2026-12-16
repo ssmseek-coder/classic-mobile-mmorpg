@@ -6517,3 +6517,34 @@ html.ko-ios-sa:not(.asgard-klavye-acik) { --asgard-vh: var(--ko-sa-h) !important
 html.ko-ios-sa:not(.asgard-klavye-acik), html.ko-ios-sa:not(.asgard-klavye-acik) body { height: var(--ko-sa-h) !important; min-height: var(--ko-sa-h) !important; }
 html.ko-ios-sa:not(.asgard-klavye-acik) #sahne { position: fixed !important; left: 0 !important; top: 0 !important; width: 100vw !important; height: var(--ko-sa-h) !important; inset: 0 auto auto 0 !important; }
 html.ko-ios-sa:not(.asgard-klavye-acik) #kohud { top: calc(var(--ko-sa-top) * var(--ko-hud-zoom-inverse, 1)) !important; bottom: auto !important; height: calc((var(--ko-sa-h) - var(--ko-sa-top)) * var(--ko-hud-zoom-inverse, 1)) !important; }
+
+/* ---- kompakt parti paneli (js/parti.js kucukCiz): küçük, başlıkta Leave, lider tacı, yakın üye noktası ---- */
+.ko-parti-us { display: none !important; }
+.pk { position: fixed; right: 4px; top: 28%; width: 128px; z-index: 30; box-sizing: border-box; padding: 3px 4px 4px; background: rgba(14,12,9,.78); border: 1px solid #6b5226; border-radius: 4px; font: 11px/1.25 Tahoma, Verdana, Arial, sans-serif; color: #eee; user-select: none; -webkit-user-select: none; pointer-events: auto; }
+.pk[hidden] { display: none; }
+.pk-bas { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; padding-bottom: 2px; border-bottom: 1px solid rgba(107,82,38,.6); }
+.pk-baslik { color: #e8c95a; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+.pk-cik { font: inherit; font-size: 10px; line-height: 1; padding: 2px 5px; color: #ffd0c8; background: rgba(120,30,20,.55); border: 1px solid #8a3a2e; border-radius: 3px; cursor: pointer; }
+.pk-cik:active { background: rgba(170,40,28,.8); }
+.pk-satir { padding: 2px 2px 3px; border-radius: 3px; cursor: pointer; }
+.pk-satir + .pk-satir { margin-top: 1px; }
+.pk-secili { background: rgba(200,255,58,.14); outline: 1px solid rgba(200,255,58,.6); }
+.pk-ust { display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.pk-tac { width: 11px; flex: none; text-align: center; color: #ffd23a; text-shadow: 0 0 3px #a06800; font-size: 12px; }
+.pk-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000; }
+.pk-ben .pk-ad { color: #9fe0ff; }
+.pk-sv { flex: none; color: #bbb; font-size: 10px; }
+.pk-nokta { flex: none; font-size: 8px; color: #666; }
+.pk-nokta.pk-yakin { color: #46e05a; text-shadow: 0 0 3px #1a8a2a; }
+.pk-hp, .pk-mp { background: #0c0c0c; box-shadow: inset 0 0 0 1px #000; overflow: hidden; }
+.pk-hp { height: 6px; margin: 2px 0 1px 14px; }
+.pk-mp { height: 3px; margin: 0 0 0 14px; }
+.pk-hp > i, .pk-mp > i { display: block; height: 100%; }
+.pk-hp > i { background: linear-gradient(#ff5a5a, #c00 60%, #800); }
+.pk-hp > i.dusuk { background: linear-gradient(#ffb04a, #e04a00 60%, #a02a00); }
+.pk-mp > i { background: linear-gradient(#6ab4ff, #1450e0); }
+.pk-olu .pk-ad { color: #8a8a8a; text-decoration: line-through; }
+/* dünyada: aynı partideki oyuncular (sarı ad + yıldız), lider tacı */
+.isim.parti-uye > .ad::before { content: '\2726 '; color: #7dff3a; }
+.isim.parti-lider > .ad::before { content: '\265B '; color: #ffd23a; }
+.isim.parti-uye.parti-lider > .ad::before { content: '\265B '; }
