@@ -273,7 +273,7 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   if (v('Class') >= 1 && v('Class') <= 15) b += line(` -${SINIF_EN[v('Class')]}`, giyemez ? 'ti-yetmez' : '');   // KO: sınıf satırı (" -Priest")
   if (v('Weight')) b += line(deg('Weight', (v('Weight') / 10).toFixed(2)));
   const sv = Number(OYUNCU?.seviye) || 0;
-  if (v('ReqLevel') > 1) { const az = sv && sv < v('ReqLevel'); b += line(deg('Required Level', `${v('ReqLevel')}${v('ReqLevelMax') && v('ReqLevelMax') < 83 ? '–' + v('ReqLevelMax') : ''}${az ? ` (${sv})` : ''}`), az ? 'ti-yetmez' : ''); }
+  // (k122) seviye şartı kaldırıldı: yalnız stat şartları gösterilir
   // KO: yetmeyen stat gereksinimi kırmızı, parantez içinde oyuncunun o anki değeri — "Required Intelligence : 66 (50)"
   for (const [k, n, o] of [['ReqStr', 'Strength', 'str'], ['ReqSta', 'Health', 'sta'], ['ReqDex', 'Dexterity', 'dex'], ['ReqIntel', 'Intelligence', 'intel'], ['ReqCha', 'Magic Power', 'cha']]) if (v(k) > 45) {
     const m = OYUNCU?.[o] != null ? Number(OYUNCU[o]) : null, az = m != null && m < v(k);
