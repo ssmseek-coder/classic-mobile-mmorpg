@@ -1280,7 +1280,7 @@ $('mini-dot').addEventListener('click', (e) => {
         // KO dinlenme (oturma): görev çubuğu otur/kalk düğmesi, otururken EXP
         import('./dinlen.js').then(({ initDinlen }) => { state.dinlen = initDinlen({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('dinlenme', e));
         import('./secenek-etki.js').catch(() => {});   // can / mana HUD (Sub HP Bar) her durumda kurulur
-        import('./seed-mesaj.js').then(({ seedMesajKur }) => seedMesajKur({ state: { ...state, hud, me: BOOT.character }, zone: ZONE, level: () => state.combat?.stats?.level ?? BOOT.character.level })).catch((e) => console.warn('seed', e));   // KO Seed yardımcısı mesajları (sağ alt)
+        // Seed yardımcısı konuşma kutusu (ipucu / selamlaşma mesajları) kaldırıldı — js/seed-mesaj.js artık yüklenmez.
         import('./maden.js').then(({ initMaden }) => { state.madenMod = initMaden({ sb: BOOT.sb, character: BOOT.character, hud, state, player, zone: ZONE }); }).catch((e) => console.warn('madencilik', e));
         // KO görevleri: NPC görev menüsü + mini haritanın altında görev takip penceresi
         import('./gorev.js').then(({ initGorev }) => initGorev({ sb: BOOT.sb, character: BOOT.character, hud, seviye: () => state.combat?.stats?.level ?? BOOT.character.level,
