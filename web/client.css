@@ -6555,3 +6555,7 @@ html.ko-ios-sa:not(.asgard-klavye-acik) #kohud { top: calc(var(--ko-sa-top) * va
 #ko-kilit { position: fixed; z-index: 2147482200; transform: translateX(-50%); padding: 7px 14px; border-radius: 18px; background: rgba(20,14,6,.88); border: 1px solid #e0b24a; color: #ffd36a; font: 700 13px Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
 #ko-kilit[hidden] { display: none; }
 #ko-joy.kilit > i { box-shadow: 0 0 0 3px #e0b24a; }
+
+/* (k110) hedef can çubuğu: dokunmatikte küçük, ekranın üst ortasında */
+html.ko-dokunmatik .ko-target { left: 50% !important; right: auto !important; margin-left: -167px !important; transform: scale(.68); transform-origin: 167px 0; top: calc(env(safe-area-inset-top, 0px) * var(--ko-hud-zoom-inverse, 1) + 44px) !important; }
+html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; transform-origin: 112px 0; }
