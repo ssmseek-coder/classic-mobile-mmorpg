@@ -97,7 +97,7 @@ wss.on('connection', (ws) => {
 setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
 wss.on('connection', (ws) => { ws.canli = true; ws.on('pong', () => { ws.canli = true; }); });
 
-// Toplu yayın (10 Hz): her alıcıya tek mesajda yakınındaki herkesin son konumu. Mesaj sayısı oyuncu×komşu yerine oyuncu×10/sn.
+// Toplu yayın (20 Hz tick): her alıcıya tek mesajda yakınındaki herkesin son konumu. Mesaj sayısı oyuncu×komşu yerine oyuncu×10/sn.
 setInterval(() => {
   for (const h of haritalar.values()) {
     if (!h.bekle.size) continue;
@@ -115,7 +115,7 @@ setInterval(() => {
       if (n) { d.ws.send('{"t":"pb","l":[' + parca + ']}'); ist.toplu++; ist.iletilen += n; }
     }
   }
-}, 100);
+}, 50);
 
 sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });
