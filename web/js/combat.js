@@ -754,7 +754,7 @@ export async function startCombat(ctx) {
 
   // ---- can/mana yenilenmesi (sunucu süreyi ölçer)
   setInterval(async () => {
-    if (S.dead || (S.hp >= S.max_hp && S.mp >= S.max_mp)) return;
+    if (S.dead || document.hidden || (S.hp >= S.max_hp && S.mp >= S.max_mp)) return;   // sekme arka plandayken sunucuya sorma
     const { data } = await sb.rpc('regen', { p_char: me.id });
     if (data?.ok && minorBekleyen.size) return;   // (9.11) Minor yanıtı yolda: bu dilimi atla (çift düşüm / geri sıçrama olmasın)
     if (data?.ok) {
