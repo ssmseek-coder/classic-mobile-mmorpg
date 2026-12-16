@@ -6,6 +6,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
+import { mobVur, savasHazir } from './savas.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -23,7 +24,7 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0 };
+const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -76,6 +77,14 @@ wss.on('connection', (ws) => {
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
       ws.send(JSON.stringify({ t: 'hazir' }));
+      return;
+    }
+    if (o && m.t === 'vur') {                          // { t:'vur', n, mob, mx, mz } → sv_mob_attack (yalnız bayraklı istemci gönderir)
+      ist.vur++;
+      if (!savasHazir()) { ws.send(JSON.stringify({ t: 'vur', n: m.n, hata: 'savas kapali' })); return; }
+      const r = await mobVur(SUPABASE_URL, o, m);
+      if (r?.hata) ist.vur_hata++;
+      try { ws.send(JSON.stringify({ t: 'vur', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
       return;
     }
     if (!o || m.t !== 'pos' || !m.p) return;           // { t:'pos', p:{ id, s, x, y, z, yaw, vx, vz, c, r, mv } }

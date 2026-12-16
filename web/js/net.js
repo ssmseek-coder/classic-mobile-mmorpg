@@ -5,7 +5,7 @@
 //  - Konum veritabanına 15 sn'de bir ve sayfadan çıkarken yazılır
 // Not: v1'de konum istemci bildirimidir (hile koruması sonraki aşamada sunucu tarafında).
 
-import { baglan as wsBaglan, wsAcikMi } from './oyunws.js';
+import { baglan as wsBaglan, wsAcikMi, svAcikMi } from './oyunws.js';
 
 export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
@@ -146,7 +146,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
-  try { if (window.__ko) window.__ko.wsSayac = oyunWs?.sayac || null; } catch {}
+  try { if (window.__ko) { window.__ko.wsSayac = oyunWs?.sayac || null; window.__ko.wsVur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null; } } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
   function sendPos(force) {
     if (!yuklendi()) return;

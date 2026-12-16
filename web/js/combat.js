@@ -563,7 +563,10 @@ export async function startCombat(ctx) {
     else setTimeout(() => { if (!struck) { struck = true; show(); } }, 450);
     n.aggro = true; n.aggroAt = performance.now(); n.petHedef = false;   // oyuncu vurunca mob oyuncuya döner
     n.okBekle = performance.now() + (yay ? 2500 : 1500);   // sunucu ölümü / canı yanıt ya da vuruş karesi gelmeden realtime'dan düşebilir — (4.11) yakın vuruşta da: can çubuğu hasar yazısıyla birlikte azalır, ölüm hasar görünmeden olmaz
-    const res = await sb.rpc('mob_attack', { p_char: me.id, p_mob: n.id, p_x: player.position.x, p_z: player.position.z, p_mx: n.pos.x, p_mz: n.pos.z });
+    // oyun sunucusu yolu (yalnız ?sv=1): vuruş Türkiye'deki sunucudan geçer; yanıt yoksa eski yola (Supabase RPC) dönülür
+    let res = null;
+    if (window.__ko?.wsVur) { const sr = await window.__ko.wsVur(n.id, n.pos.x, n.pos.z); if (sr) res = { data: sr }; }
+    if (!res) res = await sb.rpc('mob_attack', { p_char: me.id, p_mob: n.id, p_x: player.position.x, p_z: player.position.z, p_mx: n.pos.x, p_mz: n.pos.z });
     busy = false;
     if (res.error || !res.data?.ok) { rGorsel = 0; okVardiMob(n); }
     if (res.error) { hud.notice(res.error.message, 'hata'); attacking = false; setSlotActive(false); return; }
