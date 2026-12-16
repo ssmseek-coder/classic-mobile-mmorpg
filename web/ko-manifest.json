@@ -1,5 +1,5 @@
 {
-  "v": "mxqjb5pl",
+  "v": "mxqjd108",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15529,6 +15529,10 @@
       12118,
       "a6c333d3b941"
     ],
+    "js/ekran-koru.js": [
+      2099,
+      "5ca2557d220b"
+    ],
     "js/emoticon.js": [
       4507,
       "5a395d0194eb"
@@ -15782,8 +15786,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      191337,
-      "7ef20cd47d65"
+      191419,
+      "37c9cc7fabd6"
     ],
     "js/mineguard.js": [
       6321,

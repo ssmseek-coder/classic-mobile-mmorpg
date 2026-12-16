@@ -5,6 +5,7 @@ import { emoYaz } from './emoticon.js';
 import { kurOyunSaati, gmSaat, oyunSaatiDegisti, koSaat } from './oyun-saati.js';
 import './arkaplan.js';   // gizli sekmede oyun sürer (worker zamanlayıcı) — ilk yüklenmeli
 import './tarayici-kilidi.js';
+import './ekran-koru.js';   // (k117) iOS ekran kayması / yakınlaşma koruması
 import * as THREE from '../vendor/three.module.min.js';
 import { loadZone, buildTerrain, makeHeightFn, makeNormalFn, yuzeyYukle } from './terrain.js';
 import { Collision, moveStep } from './collision.js';
