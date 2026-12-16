@@ -113,19 +113,19 @@ export class Collision {
 export function moveStep(col, terrainH, terrainN, p, dx, dz, dist, worldSize, ghost = false) {
   // ghost (GM): duvarlar ve dik yokuşlar engellemez; köprü/zemin yüzeyleri yine takip edilir
   const nx = p.x + dx * dist, nz = p.z + dz * dist;
-  if (nx < 1 || nz < 1 || nx > worldSize - 1 || nz > worldSize - 1) return null;
-  if (col && !ghost && col.segment(p.x, p.y + 0.5, p.z, dx, 0, dz, dist) >= 0) return null;
-  if (col?.engeller?.size && !ghost && engelKeser(col.engeller, p.x, p.z, nx, nz)) return null;   // kapalı kapılar (Monster Stone Gate)
+  if (nx < 1 || nz < 1 || nx > worldSize - 1 || nz > worldSize - 1) { moveStep.neden = 'harita siniri'; return null; }
+  if (col && !ghost && col.segment(p.x, p.y + 0.5, p.z, dx, 0, dz, dist) >= 0) { moveStep.neden = 'duvar / nesne carpismasi'; return null; }
+  if (col?.engeller?.size && !ghost && engelKeser(col.engeller, p.x, p.z, nx, nz)) { moveStep.neden = 'kapali kapi / engel cizgisi'; return null; }   // kapalı kapılar (Monster Stone Gate)
   const yT = terrainH(nx, nz);
   const nrm = { x: 0, y: 1, z: 0 };
   const yC = col ? col.heightBelow(nx, p.y + 0.5, nz, nrm) : -Infinity;   // merdiven/rampa: adım içindeki en yüksek yüzey
   if (yC > yT && yC < p.y + 0.5) {
     const hx = nrm.x, hz = nrm.z;
-    if (!ghost && Math.hypot(hx, hz) > MAX_INCLINE_CLIMB && hx * dx + hz * dz <= 0) return null;
+    if (!ghost && Math.hypot(hx, hz) > MAX_INCLINE_CLIMB && hx * dx + hz * dz <= 0) { moveStep.neden = 'dik rampa / nesne yuzeyi'; return null; }
     return { x: nx, y: yC, z: nz };
   }
   const tn = terrainN(nx, nz);
-  if (!ghost && Math.hypot(tn.x, tn.z) > MAX_INCLINE_CLIMB && tn.x * dx + tn.z * dz <= 0) return null;
+  if (!ghost && Math.hypot(tn.x, tn.z) > MAX_INCLINE_CLIMB && tn.x * dx + tn.z * dz <= 0) { moveStep.neden = 'dik arazi egimi (' + Math.round(Math.atan(Math.hypot(tn.x, tn.z) / Math.max(1e-6, tn.y)) * 57.3) + ' derece)'; return null; }
   return { x: nx, y: yT, z: nz };
 }
 

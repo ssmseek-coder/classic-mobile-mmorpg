@@ -761,13 +761,17 @@ function tickIc() {
   if (state.donus > 0) { const a = Math.min(state.donus, dt * Math.PI / 0.4); state.camYaw += a; state.donus -= a; if (state.donus <= 1e-4) state.donus = 0; }   // (3.11) yalnız kamera döner; karakter yönü değişmez
   const p = player.position;
   const before = p.clone();
+  const ENGEL_TANI = (() => { try { return new URLSearchParams(location.search).get('engel') === '1'; } catch { return false; } })();   // ?engel=1: yürüme neden durdu
   // orijinal hareket: adım adım (en fazla 0.5 m), engelle karşılaşınca durur
   const walk = (dx, dz, dist) => {
     let moved = false;
     while (dist > 1e-4) {
       const d = Math.min(dist, 0.5); dist -= d;
       const n = moveStep(state.col, state.heightAt, state.normalAt, p, dx, dz, d, state.world, state.ghost);
-      if (!n) return moved ? 'kısmi' : false;
+      if (!n) {
+        if (ENGEL_TANI && performance.now() - (walk._tn || 0) > 1500) { walk._tn = performance.now(); hud.notice?.(`Engel: ${moveStep.neden} @ ${p.x.toFixed(0)},${p.z.toFixed(0)}`); }
+        return moved ? 'kısmi' : false;
+      }
       p.set(n.x, n.y, n.z); moved = true;
     }
     return true;
