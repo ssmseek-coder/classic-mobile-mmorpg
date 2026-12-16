@@ -14,6 +14,7 @@ const IZIN_MESAFE = 60;               // sunucuya bildirilen konumdan bu kadar s
 const baslangic = Date.now();
 
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
+const son = [];                       // son şüpheli sıçramalar (inceleme için)
 const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0 };
 
 function harita(a) {
@@ -38,7 +39,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist }));
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, son_supheli: son }));
   }
   s.writeHead(404); s.end();
 });
@@ -71,7 +72,8 @@ wss.on('connection', (ws) => {
     if (!Number.isFinite(x) || !Number.isFinite(z) || String(p.id) !== o.id) return;
     ist.pos++;
     const dt = Math.max(0.05, (Date.now() - o.t) / 1000), d = Math.hypot(x - o.x, z - o.z);
-    if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; ws.send(JSON.stringify({ t: 'duzelt', x: o.x, z: o.z })); return; }
+    // aşama 2a: yalnız KAYIT (engelleme yok) — ışınlanma gibi meşru sıçramalar paketin iletilmesini bozmasın
+    if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; son.push({ char: o.id, mesafe: +d.toFixed(1), sn: +dt.toFixed(2), hiz: +(d / dt).toFixed(1) }); if (son.length > 12) son.shift(); }
     o.x = x; o.z = z; o.t = Date.now();
     const h = harita(o.anahtar); h.izgara.koy(o.id, x, z);
     const paket = JSON.stringify({ t: 'pos', p });
