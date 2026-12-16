@@ -24,7 +24,7 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0 };
+const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -49,7 +49,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -82,7 +82,8 @@ wss.on('connection', (ws) => {
     if (o && m.t === 'vur') {                          // { t:'vur', n, mob, mx, mz } → sv_mob_attack (yalnız bayraklı istemci gönderir)
       ist.vur++;
       if (!savasHazir()) { ws.send(JSON.stringify({ t: 'vur', n: m.n, hata: 'savas kapali' })); return; }
-      const r = await mobVur(SUPABASE_URL, o, m);
+      const t0 = Date.now(), r = await mobVur(SUPABASE_URL, o, m); const ms = Date.now() - t0;
+      if (r && r.reason !== 'bekle') { ist.vur_ms_toplam += ms; ist.vur_ms_adet++; ist.vur_ms_max = Math.max(ist.vur_ms_max, ms); }
       if (r?.hata) ist.vur_hata++;
       try { ws.send(JSON.stringify({ t: 'vur', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
       return;
