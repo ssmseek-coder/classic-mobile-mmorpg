@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -57,6 +57,7 @@ jobs:
             kopya-rapor) $S "cat /opt/asgard/kopya-rapor.txt" ;;
             kopya-hata) $S "echo toplam_hata=\$(grep -ciE 'error|fatal' /opt/asgard/kopya-hata.log); grep -iE 'error|fatal' /opt/asgard/kopya-hata.log | sed -E 's/[0-9]+/N/g' | cut -c1-200 | sort | uniq -c | sort -rn | head -20" ;;
             kopya-rapor2) $S "cat /opt/asgard/kopya-rapor2.txt" ;;
+            yedek-durum) $S "cat /var/backups/asgard/gunluk.txt 2>&1 | tail -10; ls -la /var/backups/asgard | tail -15; df -h / | tail -1" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             yuk)
               case "$OYUNCU$SURE$ALAN" in *[!0-9]*) echo "yalnız sayı"; exit 1 ;; esac
