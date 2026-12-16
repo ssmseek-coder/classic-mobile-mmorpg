@@ -26,12 +26,12 @@ echo "  eski=$SK  yeni=$HK"
 echo "[2/7] Yeni tarafta eski ko98/private temizleniyor"
 HEDEF -c 'drop schema if exists ko98 cascade; drop schema if exists private cascade;' 2>>"$HATA"
 
-echo "[3/7] Oyun şeması (ko98 + private) kopyalanıyor"
-DUMP --no-owner --schema=ko98 --schema=private 2>>"$HATA" | HEDEF 2>>"$HATA" >/dev/null
-
-echo "[4/7] Hesaplar (auth.users, auth.identities) kopyalanıyor"
-HEDEF -c 'truncate auth.identities, auth.users cascade;' 2>>"$HATA"
+echo "[3/7] Hesaplar (auth.users, auth.identities) kopyalanıyor"
+HEDEF -c 'truncate auth.identities, auth.users cascade;' 2>>"$HATA"   # ko98 bu noktada yok: hesaplar önce yüklenir (yabancı anahtarlar için)
 DUMP --data-only --column-inserts --rows-per-insert=100 --disable-triggers -t auth.users -t auth.identities 2>>"$HATA" | HEDEF 2>>"$HATA" >/dev/null
+
+echo "[4/7] Oyun şeması (ko98 + private) kopyalanıyor"
+DUMP --no-owner --schema=ko98 --schema=private 2>>"$HATA" | HEDEF 2>>"$HATA" >/dev/null
 
 echo "[5/7] Tetikleyiciler, Realtime yayını, PostgREST şeması"
 HEDEF 2>>"$HATA" <<'SQL'
