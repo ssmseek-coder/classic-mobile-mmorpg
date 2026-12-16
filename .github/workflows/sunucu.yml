@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum]
         default: durum
 
 concurrency: sunucu
@@ -42,4 +42,5 @@ jobs:
             yeniden-baslat) $S "sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard" ;;
             gunluk) $S "sudo /usr/bin/journalctl -u asgard -n 200 --no-pager" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
+            olcum) $S "lscpu | grep -E 'Model name|^CPU\\(s\\)|MHz|Hypervisor|L3'; nproc; node -e \"const t=process.hrtime.bigint();let x=0;for(let i=0;i<3e8;i++){x=(x+i*7)%1000003}console.log('tek_cekirdek_dongu_3e8_ms',Number((process.hrtime.bigint()-t)/1000000n))\"; node -e \"const c=require('crypto');const t=Date.now();let n=0;while(Date.now()-t<2000){c.createHash('sha256').update('x'+n).digest();n++}console.log('sha256_adet_2sn',n)\"; cat /proc/pressure/cpu 2>/dev/null; grep -E 'steal' /proc/stat | head -1; top -bn1 | head -4 | tail -2" ;;
           esac
