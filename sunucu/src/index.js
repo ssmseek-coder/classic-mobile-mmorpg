@@ -6,6 +6,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
+import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
 const PORT = Number(process.env.PORT || 8080);
@@ -44,6 +45,8 @@ async function dogrula(jeton, char, m = {}) {
     const a = await r.json(); return a?.[0] || null;
   } catch { return null; }
 }
+
+if (savasHazir() && !YUK_TESTI) sicakTut(SUPABASE_URL, process.env.SUPABASE_SECRET);
 
 const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
