@@ -114,7 +114,7 @@ const MS_YUVA = /^ms([1-3])_(\d+)_/.exec(ZONE);
 const ARENA = ZONE.startsWith('klanq_') ? KLAN_ARENA[ZONE.split('_')[1]] || null : MS_YUVA ? ['in_dungeon0' + MS_YUVA[1], 'Monster Stone'] : null;
 // 1299 dünyasında Moradon eski (512x512) Moradon haritasıdır (KO 1299 K_NPCPOS / START_POSITION koordinatları bu haritaya göre); bölge kimliği "moradon" kalır
 // 1299 dünyası: Moradon → eski Moradon; Ronark Land (freezone_b) → 1298 istemcisinin Colony Zone haritası (depoda freezone_new: 1298 FreeZone_b.gtd ile aynı arazi)
-const HARITA = ARENA ? ARENA[0] : DUNYA_98 && ZONE === 'moradon' ? '14th_oldmoradon' : DUNYA_98 && ZONE === 'freezone_b' ? 'freezone_new' : ZONE;
+const HARITA = ARENA ? ARENA[0] : DUNYA_98 && ZONE === 'moradon' ? '14th_oldmoradon' : DUNYA_98 && ZONE === 'freezone_b' ? 'freezone_new' : DUNYA_98 && ZONE === 'elmo2004' && params.get('eskielmo') !== '0' ? 'old_elmo' : ZONE;
 if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE, ZONE);
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
 const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|eslant|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);
