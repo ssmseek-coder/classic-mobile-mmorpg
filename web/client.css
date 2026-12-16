@@ -6568,3 +6568,6 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k114) mobların üzerinde uçan hasar / ıska yazıları kapalı (alınan hasar ve iyileşme yazıları kalır) */
 .hasar.o, .hasar.iska { display: none !important; }
+
+/* (k116) Seed konuşma bildirimi tamamen kapalı */
+.ko-seed-bildirim { display: none !important; }

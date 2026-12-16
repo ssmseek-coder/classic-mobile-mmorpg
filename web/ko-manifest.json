@@ -1,5 +1,5 @@
 {
-  "v": "mxqj9w9t",
+  "v": "mxqjb5pl",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15730,8 +15730,8 @@
       "aa5837dd86d1"
     ],
     "js/ko-bildirim.js": [
-      4257,
-      "69c63600ff3c"
+      4306,
+      "9455f439bd94"
     ],
     "js/ko-komut.js": [
       9902,
@@ -16074,8 +16074,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      721450,
-      "2db2fe979731"
+      721552,
+      "2580b9ac5db0"
     ]
   }
 }

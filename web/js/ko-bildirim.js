@@ -11,6 +11,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
 let SEED = null, seedZaman = 0;
 export async function seviyeSeed() {
+  return;   // (k116) Seed bildirimi kapatıldı
   if (window.koSecenek?.seed) return;
   if (!(await hazir())) return;
   if (!SEED) {
