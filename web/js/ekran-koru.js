@@ -26,3 +26,20 @@ addEventListener('pageshow', () => setTimeout(duzelt, 100));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(duzelt, 200); });
 addEventListener('focusout', () => setTimeout(duzelt, 300));
 setInterval(duzelt, 2500);
+
+// Ana ekran uygulaması / tam ekran: HUD durum çubuğu ve Dynamic Island'ın altında kalsın.
+// env(safe-area-inset-top) bazı durumlarda 0 dönüyor → gerçek değer ölçülür; ana ekran uygulamasında 0 ise iPhone için makul varsayılan (47 px) kullanılır.
+const calisanStandalone = () => { try { return !!navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches; } catch { return false; } };
+function ustAyar() {
+  try {
+    const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
+    document.body.append(p); const env = parseFloat(getComputedStyle(p).paddingTop) || 0; p.remove();
+    const st = calisanStandalone();
+    const ust = Math.round(env > 0 ? env : (st && innerHeight > innerWidth ? 47 : 0));
+    document.documentElement.style.setProperty('--asgard-ust', ust + 'px');
+    document.documentElement.classList.toggle('ko-ust', ust > 0 && st);
+  } catch {}
+}
+const ustBaslat = () => { ustAyar(); setTimeout(ustAyar, 600); };
+if (document.body) ustBaslat(); else addEventListener('DOMContentLoaded', ustBaslat);
+addEventListener('resize', () => setTimeout(ustAyar, 120)); addEventListener('orientationchange', () => setTimeout(ustAyar, 400));
