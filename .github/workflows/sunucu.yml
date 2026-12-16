@@ -1,0 +1,45 @@
+name: Sunucu
+
+# Oyun sunucusunu (Türkiye VDS) yönetir. Elle tetiklenir (Actions > Sunucu > Run workflow).
+# Gerekli depo gizli ayarları: SUNUCU_HOST (IP), SUNUCU_SSH_KEY (deploy kullanıcısının GİZLİ anahtarı).
+on:
+  workflow_dispatch:
+    inputs:
+      islem:
+        description: "İşlem"
+        type: choice
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik]
+        default: durum
+
+concurrency: sunucu
+
+jobs:
+  calis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH hazırla
+        env:
+          ANAHTAR: ${{ secrets.SUNUCU_SSH_KEY }}
+          HOST: ${{ secrets.SUNUCU_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$ANAHTAR" > ~/.ssh/id
+          chmod 600 ~/.ssh/id
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Çalıştır
+        env:
+          HOST: ${{ secrets.SUNUCU_HOST }}
+          ISLEM: ${{ inputs.islem }}
+        run: |
+          S="ssh -i ~/.ssh/id -o BatchMode=yes deploy@$HOST"
+          case "$ISLEM" in
+            deploy)
+              rsync -az --delete -e "ssh -i ~/.ssh/id -o BatchMode=yes" --exclude node_modules sunucu/ "deploy@$HOST:/opt/asgard/uygulama/"
+              $S "cd /opt/asgard/uygulama && npm install --omit=dev --no-audit --no-fund && sudo /usr/bin/chown -R deploy:oyun /opt/asgard/uygulama && sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard"
+              ;;
+            durum) $S "sudo /usr/bin/systemctl status asgard --no-pager | head -20; uptime; df -h / | tail -1; free -m | head -2" ;;
+            yeniden-baslat) $S "sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard" ;;
+            gunluk) $S "sudo /usr/bin/journalctl -u asgard -n 200 --no-pager" ;;
+            saglik) $S "curl -s localhost:8080/saglik" ;;
+          esac
