@@ -1,5 +1,5 @@
 {
-  "v": "mxq00g3l",
+  "v": "mxq6ur8r",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15834,8 +15834,8 @@
       "1e8272dcde69"
     ],
     "js/net.js": [
-      23136,
-      "29aa2d9564bf"
+      23998,
+      "f8c62e82158e"
     ],
     "js/notice.js": [
       8167,
@@ -15888,6 +15888,10 @@
     "js/oyun-saati.js": [
       2467,
       "2cd04b7733b1"
+    ],
+    "js/oyunws.js": [
+      1915,
+      "f2cf64193612"
     ],
     "js/pano.js": [
       5274,

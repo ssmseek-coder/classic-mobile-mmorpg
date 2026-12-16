@@ -1,33 +1,36 @@
-// ASGARD oyun sunucusu — İSKELET (aşama 2'ye hazırlık). Henüz canlı oyuna bağlı değil.
-// Görevleri: sağlık ucu, WebSocket bağlantısı + kimlik doğrulama (Supabase JWT), harita döngüsü, alan filtresi,
-// konum doğrulaması (hız tavanı). Savaş/mob aşama 3'te.
+// ASGARD oyun sunucusu — aşama 2a: konum aktarımı (çift gönderim modu).
+// İstemci konum paketini hem Supabase Realtime'a hem buraya gönderir; bu sunucu paketi doğrular (hız tavanı) ve yalnız
+// yakındaki oyunculara (alan filtresi) aynen iletir. Savaş/mob aşama 3'te. Canlı oyun bu sunucuya BAĞIMLI DEĞİLDİR.
 import http from 'node:http';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 
 const PORT = Number(process.env.PORT || 8080);
-const SUPABASE_URL = process.env.SUPABASE_URL || '';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || '';
-const TICK_MS = 100;                 // 10 Hz yayın
-const MAX_HIZ = 5.25 * 3.2 + 2;      // birim/sn: GM hızı (%300) + pay
+const IZINLI_KOKEN = (process.env.IZINLI_KOKEN || 'https://euroko.pro,https://www.euroko.pro').split(',');
+const MAX_HIZ = 5.25 * 3.2 + 3;       // birim/sn: GM hızı (%300) + pay
+const IZIN_MESAFE = 60;               // sunucuya bildirilen konumdan bu kadar sapma varsa kabul edilmez
 const baslangic = Date.now();
 
-const haritalar = new Map();          // zone → { izgara, oyuncular: Map(id → o) }
-const istatistik = { baglanti: 0, mesaj: 0, reddedilen: 0 };
+const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
+const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0 };
 
-function harita(zone) {
-  let h = haritalar.get(zone);
-  if (!h) haritalar.set(zone, (h = { izgara: new Izgara(), oyuncular: new Map() }));
+function harita(a) {
+  let h = haritalar.get(a);
+  if (!h) haritalar.set(a, (h = { izgara: new Izgara(), oyuncular: new Map() }));
   return h;
 }
 
-// Kimlik: istemci Supabase erişim jetonunu gönderir; Supabase /auth/v1/user ile doğrulanır (imza kontrolü Supabase'te).
-async function dogrula(jeton) {
-  if (!SUPABASE_URL || !jeton) return null;
+// Kimlik + sahiplik: istemcinin Supabase jetonuyla karakter satırı okunur (RLS yalnız kendi karakterini verir).
+async function dogrula(jeton, char) {
+  if (!SUPABASE_URL || !jeton || !/^\d+$/.test(String(char))) return null;
   try {
-    const r = await fetch(SUPABASE_URL + '/auth/v1/user', { headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + jeton } });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z&limit=1`, {
+      headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + jeton, 'Accept-Profile': 'ko98' },
+    });
     if (!r.ok) return null;
-    const u = await r.json(); return u?.id || null;
+    const a = await r.json(); return a?.[0] || null;
   } catch { return null; }
 }
 
@@ -35,56 +38,59 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...istatistik }));
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist }));
   }
   s.writeHead(404); s.end();
 });
 
-const wss = new WebSocketServer({ server: sunucu, path: '/oyun', maxPayload: 4096 });
+const wss = new WebSocketServer({
+  server: sunucu, path: '/oyun', maxPayload: 2048,
+  verifyClient: ({ origin }) => !origin || IZINLI_KOKEN.includes(origin),
+});
 
 wss.on('connection', (ws) => {
-  istatistik.baglanti++;
+  ist.baglanti++;
   let o = null;
-  const kimlik = setTimeout(() => { if (!o) ws.close(4001, 'kimlik'); }, 5000);
+  const sure = setTimeout(() => { if (!o) ws.close(4001, 'kimlik'); }, 6000);
   ws.on('message', async (ham) => {
-    istatistik.mesaj++;
     let m; try { m = JSON.parse(ham); } catch { return; }
-    if (!o) {                                         // ilk mesaj: { t:'giris', jeton, char, zone, x, z }
-      if (m.t !== 'giris') return;
-      const uid = await dogrula(m.jeton);
-      if (!uid) { ws.close(4003, 'yetkisiz'); return; }
-      // Aşama 2: karakterin bu hesaba ait olduğu Supabase'ten doğrulanacak (char sahibi == uid) ve konum sunucudan alınacak.
-      o = { id: String(m.char), uid, zone: String(m.zone || 'moradon'), x: Number(m.x) || 0, z: Number(m.z) || 0, yaw: 0, ws, t: Date.now() };
-      clearTimeout(kimlik);
-      const h = harita(o.zone); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
+    if (!o) {                                          // ilk mesaj: { t:'giris', jeton, char, kanal }
+      if (m.t !== 'giris' || o === false) return;
+      o = false;                                       // doğrulama sürerken ikinci giriş denemesini engelle
+      const k = await dogrula(m.jeton, m.char);
+      if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
+      const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
+      o = { id: String(k.id), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
+      clearTimeout(sure); ist.giris++;
+      const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
+      ws.send(JSON.stringify({ t: 'hazir' }));
       return;
     }
-    if (m.t === 'pos') {                              // { t:'pos', x, z, yaw }
-      const dt = Math.max(0.05, (Date.now() - o.t) / 1000), x = Number(m.x), z = Number(m.z);
-      if (!Number.isFinite(x) || !Number.isFinite(z)) return;
-      const hiz = Math.hypot(x - o.x, z - o.z) / dt;
-      if (hiz > MAX_HIZ) { istatistik.reddedilen++; ws.send(JSON.stringify({ t: 'duzelt', x: o.x, z: o.z })); return; }   // sunucu konumuna geri çek
-      o.x = x; o.z = z; o.yaw = Number(m.yaw) || 0; o.t = Date.now();
-      harita(o.zone).izgara.koy(o.id, x, z);
+    if (!o || m.t !== 'pos' || !m.p) return;           // { t:'pos', p:{ id, s, x, y, z, yaw, vx, vz, c, r, mv } }
+    const p = m.p, x = Number(p.x), z = Number(p.z);
+    if (!Number.isFinite(x) || !Number.isFinite(z) || String(p.id) !== o.id) return;
+    ist.pos++;
+    const dt = Math.max(0.05, (Date.now() - o.t) / 1000), d = Math.hypot(x - o.x, z - o.z);
+    if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; ws.send(JSON.stringify({ t: 'duzelt', x: o.x, z: o.z })); return; }
+    o.x = x; o.z = z; o.t = Date.now();
+    const h = harita(o.anahtar); h.izgara.koy(o.id, x, z);
+    const paket = JSON.stringify({ t: 'pos', p });
+    for (const id of h.izgara.yakin(x, z)) {
+      if (id === o.id) continue;
+      const d2 = h.oyuncular.get(id);
+      if (d2 && d2.ws.readyState === 1 && d2.ws.bufferedAmount < 65536) { d2.ws.send(paket); ist.iletilen++; }
     }
   });
   ws.on('close', () => {
-    clearTimeout(kimlik);
-    if (o) { const h = harita(o.zone); h.oyuncular.delete(o.id); h.izgara.sil(o.id); }
+    clearTimeout(sure);
+    if (o) { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); }
   });
+  ws.on('error', () => {});
 });
 
-// Harita döngüsü: her oyuncuya yalnız yakınındakilerin konumunu gönder
-setInterval(() => {
-  for (const h of haritalar.values()) {
-    for (const o of h.oyuncular.values()) {
-      if (o.ws.readyState !== 1) continue;
-      const l = [];
-      for (const id of h.izgara.yakin(o.x, o.z)) { if (id === o.id) continue; const d = h.oyuncular.get(id); if (d) l.push([d.id, +d.x.toFixed(1), +d.z.toFixed(1), +d.yaw.toFixed(2)]); }
-      if (l.length) o.ws.send(JSON.stringify({ t: 'p', l }));
-    }
-  }
-}, TICK_MS);
+// canlı olmayan bağlantıları temizle
+setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
+wss.on('connection', (ws) => { ws.canli = true; ws.on('pong', () => { ws.canli = true; }); });
 
 sunucu.listen(PORT, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });

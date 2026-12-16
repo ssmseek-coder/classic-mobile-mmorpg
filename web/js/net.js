@@ -5,6 +5,8 @@
 //  - Konum veritabanına 15 sn'de bir ve sayfadan çıkarken yazılır
 // Not: v1'de konum istemci bildirimidir (hile koruması sonraki aşamada sunucu tarafında).
 
+import { baglan as wsBaglan, wsAcikMi } from './oyunws.js';
+
 export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
   let gg = 0; if (gmMi || hesapGm) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
@@ -67,13 +69,18 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     if (PVP) { duyuldu.set(id, performance.now() - GIZLE - 1); kopuk.add(id); onKopuk(id, true); }   // PvP: sayfayı kapatan/yenileyen 10 sn sahada kalır
     else cik(id, 'ayrildi');
   });
-  ch.on('broadcast', { event: 'pos' }, ({ payload }) => {
+  let wsVar = false;   // oyun sunucusu deneme bağlantısı açıksa yinelenen paketleri ele
+  const posGel = (payload) => {
     if (!payload || payload.id === me) return; const id = String(payload.id); duy(id);
     if (!known.has(id)) return;
     // (6.11) konum paketindeki meta sürümü (mv) bildiğimizden farklıysa (meta yayını kaçmış) yeni bilgiyi iste — 4 sn'lik tam meta yayını yerine
     if (payload.mv && known.get(id)?.mv && payload.mv !== known.get(id).mv) { const t = metaIst.get(id) || 0; if (performance.now() - t > 1500) { metaIst.set(id, performance.now()); if (subscribed) ch.send({ type: 'broadcast', event: 'kim', payload: { id: me, h: id } }); } }
+    // aynı paket hem Realtime'dan hem oyun sunucusundan gelebilir: eski/yinelenen sıra numaralarını at
+    if (wsVar && payload.s) { const son = posSira.get(id) || 0; if (payload.s <= son) return; posSira.set(id, payload.s); }
     onPos(id, payload);
-  });
+  };
+  const posSira = new Map();
+  ch.on('broadcast', { event: 'pos' }, ({ payload }) => posGel(payload));
   ch.on('broadcast', { event: 'anim' }, ({ payload }) => { if (payload?.id !== me && known.has(payload.id) && typeof payload.n === 'string') { duy(String(payload.id)); onAnim(payload.id, payload); } });
   // anlık can (hedef çubuğu için): her değişimde ve yeni gelen oyuncuya
   ch.on('broadcast', { event: 'hp' }, ({ payload }) => { if (payload && String(payload.id) !== me) onHp(String(payload.id), payload); });
@@ -137,6 +144,9 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
 
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { window.__ko && (window.__ko.wsDurum = d); } catch {} } }) : null;
+  wsVar = !!oyunWs;
+  try { if (window.__ko) window.__ko.wsSayac = oyunWs?.sayac || null; } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
   function sendPos(force) {
     if (!yuklendi()) return;
@@ -157,6 +167,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     if (Math.abs(vx) >= 0.01) pl.vx = +vx.toFixed(2); if (Math.abs(vz) >= 0.01) pl.vz = +vz.toFixed(2);
     if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv;
     ch.send({ type: 'broadcast', event: 'pos', payload: pl });
+    if (oyunWs) oyunWs.gonder(pl);   // deneme: aynı paket oyun sunucusuna da gider
   }
   const sendTimer = setInterval(() => sendPos(false), 50);
 
@@ -202,7 +213,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     kontrol(id) { genel.send({ type: 'broadcast', event: 'kontrol', payload: { id: String(id) } }); },
     dost(p) { genel.send({ type: 'broadcast', event: 'dost', payload: { ...p, id: String(p.id), from: me } }); },
     /** oyundan çıkış / sekme kapanışı: varlık kaydı hemen silinir → diğer oyunculardan anında kalkar */
-    ayril() { try { ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }); } catch {} try { genel.untrack(); } catch {} try { clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); } catch {} },
+    ayril() { try { oyunWs?.kapat(); } catch {} try { ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }); } catch {} try { genel.untrack(); } catch {} try { clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); } catch {} },
     /** bölge kanalı bağlı mı + son durum (bağlantı denetimi için) */
     bagli: () => subscribed, durum: () => sonDurum,
     pvp(p) { ch.send({ type: 'broadcast', event: 'pvp', payload: { ...p, from: me } }); },
