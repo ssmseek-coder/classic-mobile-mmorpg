@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -53,6 +53,7 @@ jobs:
             durum) $S "sudo /usr/bin/systemctl status asgard | head -20; uptime; df -h / | tail -1; free -m | head -2" ;;
             yeniden-baslat) $S "sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard" ;;
             gunluk) $S "sudo /usr/bin/journalctl -u asgard -n 200 --no-pager" ;;
+            supabase-durum) $S "cat /opt/asgard/supabase-bilgi.txt; echo '--- api:'; curl -s -o /dev/null -w 'https_kod=%{http_code}\n' https://api.euroko.pro/auth/v1/health -H 'apikey: x'; curl -s -o /dev/null -w 'yerel8000_kod=%{http_code}\n' localhost:8000/ ; uptime; free -m | sed -n 1,2p; df -h / | tail -1" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             yuk)
               case "$OYUNCU$SURE$ALAN" in *[!0-9]*) echo "yalnız sayı"; exit 1 ;; esac
