@@ -10,6 +10,7 @@ import { YENI_API } from './config.js';
 
 export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
+  try { if (new URLSearchParams(location.search).get('gmgizli') === '0') localStorage.setItem('ko-gm-gizli', '0'); } catch {}   // ?gmgizli=0: GM gizlenmeyi kapat (tarayıcıya bağlı kayıt)
   let gg = 0; if (gmMi || hesapGm) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
   const gmKayit = (id, m) => !!m?.gm || gmIdler().has(Number(id));
   let gear = [], ck = null, subscribed = false, gz = 0, gzSure = 0, klan = null, kl = 0, pel = null, bo = Number(character.boyut) || 100, don = null, pt = null, gn = 0, un = null;
