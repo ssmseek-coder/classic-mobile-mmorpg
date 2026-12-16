@@ -6562,3 +6562,6 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k111) envanter: üst üste eşya sayısı her zaman okunur (sol altta, koyu zeminli, ikonun önünde) */
 .inv-esya > .inv-adet { z-index: 7; left: 1px !important; bottom: 0 !important; right: auto !important; pointer-events: none; padding: 0 2px; min-width: 8px; line-height: 12px; font: 800 12px/12px Arial, sans-serif; color: #fff; background: rgba(0,0,0,.72); border-radius: 2px; text-shadow: 0 0 2px #000, 1px 1px 0 #000; white-space: nowrap; }
+
+/* (k112) ekran ortasındaki beceri simgesi ve ganimet / EXP yazısı kapalı */
+.ko-beceri-izle, .ko-ganimet-yazi { display: none !important; }
