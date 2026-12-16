@@ -4646,7 +4646,7 @@ html body #sohbet-mesajlar .ko-unique span.u-fiil { color: #e5ccff !important; }
 /* Genie → Explanation: "Knight Genie" başlığı (str_explain_title, yerleşimde 11 px yükseklik) kırpılmadan tam okunur */
 .ko-genie [data-id="str_explain_title"] { height: 18px !important; top: 15px !important; left: 36px !important; width: 190px !important; justify-content: flex-start !important; overflow: visible !important; align-items: center !important; font: bold 13px Arial, sans-serif !important; color: #f3e3b0 !important; line-height: 18px; white-space: nowrap; }
 /* eşya bilgi (hover) penceresi %15 daha kompakt: gövdeye eklenen yüzen ipuçları sol üstten ölçeklenir (konumlama aynı kalır) */
-body > .ko-ipucu { transform: scale(.85); transform-origin: 0 0; }
+body > .ko-ipucu { transform: scale(var(--ipucu-olcek, .85)); transform-origin: 0 0; }
 
 /* ekranın ortasındaki can / mana HUD çubuğu her zaman en arkada (tüm pencerelerin, çubukların ve ipuçlarının arkasında) */
 .ko-hud-cubuk { z-index: 0 !important; }

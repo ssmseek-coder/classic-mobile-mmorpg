@@ -1,6 +1,12 @@
 // Eşya verisi ortak yardımcıları: ikon atlası (KO itemicon_*.dxt), tür adları, KO tarzı ipucu (tooltip).
 // Veriler: assets/esya/index.json (alanlar, kategoriler, ikonlar: anahtar→atlas sırası, surum) + aciklama.json (Item_Org açıklamaları).
 export const BASE = './assets/esya';
+// Eşya bilgi kutusu (gövdeye eklenen yüzen ipuçları) ekran boyutuna oranlı küçülür: genişliğin ~yarısı, yüksekliğin ~%60'ı; dikey / yatay / tam ekranda sığar.
+// (CSS: body > .ko-ipucu { transform: scale(var(--ipucu-olcek)) }; referans ipucu ≈ 300×340 px)
+if (typeof document !== 'undefined') {
+  const olcekle = () => { try { const vv = window.visualViewport, w = vv?.width || innerWidth, h = vv?.height || innerHeight; const k = Math.max(0.55, Math.min(0.85, (w * 0.5) / 300, (h * 0.6) / 340)); document.documentElement.style.setProperty('--ipucu-olcek', k.toFixed(3)); } catch {} };
+  olcekle(); addEventListener('resize', olcekle, { passive: true }); window.visualViewport?.addEventListener('resize', olcekle, { passive: true });
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 let META = null, DESC = null;
