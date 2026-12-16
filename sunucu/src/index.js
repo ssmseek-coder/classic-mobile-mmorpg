@@ -48,7 +48,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, moblar: moblar.ozet(), son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
