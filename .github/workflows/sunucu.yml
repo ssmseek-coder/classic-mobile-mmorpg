@@ -38,7 +38,7 @@ jobs:
               rsync -az --delete -e "ssh -i ~/.ssh/id -o BatchMode=yes" --exclude node_modules sunucu/ "deploy@$HOST:/opt/asgard/uygulama/"
               $S "cd /opt/asgard/uygulama && npm install --omit=dev --no-audit --no-fund && sudo /usr/bin/chown -R deploy:oyun /opt/asgard/uygulama && sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard"
               ;;
-            durum) $S "sudo /usr/bin/systemctl status asgard --no-pager | head -20; uptime; df -h / | tail -1; free -m | head -2" ;;
+            durum) $S "sudo /usr/bin/systemctl status asgard | head -20; uptime; df -h / | tail -1; free -m | head -2" ;;
             yeniden-baslat) $S "sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard" ;;
             gunluk) $S "sudo /usr/bin/journalctl -u asgard -n 200 --no-pager" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
