@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -59,6 +59,7 @@ jobs:
             kopya-rapor2) $S "cat /opt/asgard/kopya-rapor2.txt" ;;
             yedek-durum) $S "cat /var/backups/asgard/gunluk.txt 2>&1 | tail -10; ls -la /var/backups/asgard | tail -15; df -h / | tail -1" ;;
             realtime-durum) $S "K=\$(grep '^SUPABASE_PUBLISHABLE_KEY=' /opt/asgard/supabase-bilgi.txt | cut -d= -f2); echo '--- websocket (101 beklenir):'; curl -s --http1.1 -m 8 -i -N -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==' -H 'Origin: https://www.euroko.pro' \"https://api.euroko.pro/realtime/v1/websocket?apikey=\$K&vsn=1.0.0\" | head -8; echo; echo '--- ping:'; curl -s -m 8 -o /dev/null -w 'kod=%{http_code}\n' -H \"apikey: \$K\" https://api.euroko.pro/realtime/v1/api/ping" ;;
+            yeni-rapor) $S "cat /opt/asgard/yeni-sunucu-rapor.txt; echo; curl -s localhost:8091/saglik; echo; sudo /usr/bin/journalctl -u asgard-yeni -n 15 --no-pager 2>&1 | tail -15" ;;
             auth-test) $S 'bash -s' < scripts/sunucu/auth-test.sh ;;
             realtime-log) $S "cat /opt/asgard/realtime-log.txt" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
