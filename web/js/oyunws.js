@@ -8,6 +8,7 @@ export function wsAcikMi() {
   return true;   // varsayılan AÇIK; kapatmak: ?ws=0 veya localStorage 'ko-ws'='0'
 }
 
+export const svYol = { vur: null };   // net.js bağlanınca doldurur (yalnız ?sv=1)
 export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
