@@ -2119,3 +2119,7 @@ function silahGizleKur(st) {
   };
 }
 import('./gm-hizli-dugme.js').then((M) => M.gmDugmeleri(state, hud)).catch(() => {});   // (k118) GM: Gizlen / Hız düğmeleri
+
+state.benKonum = () => ({ x: player.position.x, z: player.position.z });
+state.engelTara = () => import('./engel-tara.js').then((M) => M.engelTara(state)).catch(() => {});
+try { if (new URLSearchParams(location.search).get('engeltara') === '1') { const t = setInterval(() => { if (state.col && state.heightAt && state.world) { clearInterval(t); setTimeout(() => state.engelTara(), 1500); } }, 1000); } } catch {}   // (k126) ?engeltara=1: harita engel taraması
