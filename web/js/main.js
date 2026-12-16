@@ -1882,7 +1882,8 @@ async function startMultiplayer({ sb, character }) {
     onCagir: (state.cagrildi = (p) => {
       const x = Number(p.x), z = Number(p.z); if (!Number.isFinite(x) || !Number.isFinite(z)) return;
       hud.info?.(p.ad && !p.gm ? `${p.ad} has summoned you.` : `GM ${p.gm || ''} has summoned you.`, 'tamam');
-      if (p.zone === character.zone) { player.position.set(x, state.heightAt(x, z), z); state.target = null; if (p.ad && !p.gm) setTimeout(() => { try { state.combat?.benFx?.(401, { eklem: 2, omur: 3000 }); } catch {} }, 60); marker.visible = false; state.net?.kick?.(); return; }
+      if (p.zone == null || String(p.zone) === String(character.zone)) {   // (k119) tip / boş bölge farkı yüzünden yeniden yükleme yoluna düşmesin (sunucu aynı bölgeyi zaten şart koşuyor)
+         player.position.set(x, state.heightAt(x, z), z); state.target = null; if (p.ad && !p.gm) setTimeout(() => { try { state.combat?.benFx?.(401, { eklem: 2, omur: 3000 }); } catch {} }, 60); marker.visible = false; state.net?.kick?.(); return; }
       state.net?.halt?.(); const u = new URL(location.href); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('bolge'); u.searchParams.set('karakter', character.id);
       setTimeout(() => location.replace(u.toString()), 400);
     }),
