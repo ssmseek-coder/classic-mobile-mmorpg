@@ -136,7 +136,7 @@ export function initPartiBoard({ sb, character, hud, state }) {
         await yukle().catch(() => {});
         L.el.style.left = Math.max(8, innerWidth / 2 - 390) + 'px'; L.el.style.top = Math.max(8, (innerHeight - 568) / 2) + 'px'; L.el.style.zIndex = 5200;
         L.el.hidden = false;
-        mobilPencereSigdir(L.el);
+        mobilPencereSigdir(L.el, 64);   // (k113) dikey ekranda tüm ekranı kaplamasın
       } else yukle();
       return true;
     },
