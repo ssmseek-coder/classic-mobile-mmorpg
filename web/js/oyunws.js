@@ -10,10 +10,11 @@ export function wsAcikMi() {
 export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
   let ws = null, hazir = false, kapali = false, deneme = 0, zaman = null, sayac = { gelen: 0, giden: 0 };
   const durum = (d) => { try { onDurum(d); } catch {} };
+  durum('baslatiliyor');
   async function ac() {
     if (kapali) return;
     let jeton = null; try { jeton = (await sb.auth.getSession())?.data?.session?.access_token; } catch {}
-    if (!jeton) { zaman = setTimeout(ac, 5000); return; }
+    if (!jeton) { durum('jeton yok'); zaman = setTimeout(ac, 5000); return; }
     try { ws = new WebSocket(WS_URL); } catch { durum('hata'); return; }
     ws.onopen = () => ws.send(JSON.stringify({ t: 'giris', jeton, char: String(charId), kanal }));
     ws.onmessage = (e) => {
@@ -21,8 +22,8 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
     };
-    const kopt = () => { hazir = false; ws = null; durum('kopuk'); if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, 1000 * 2 ** deneme); } };
-    ws.onclose = kopt; ws.onerror = () => { try { ws?.close(); } catch {} };
+    const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, 1000 * 2 ** deneme); } };
+    ws.onclose = (e) => { durum('kopuk kod=' + (e?.code ?? '?')); kopt(); }; ws.onerror = () => { try { ws?.close(); } catch {} };
   }
   ac();
   return {

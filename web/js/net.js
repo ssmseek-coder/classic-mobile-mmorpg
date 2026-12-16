@@ -144,7 +144,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
 
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
-  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { window.__ko && (window.__ko.wsDurum = d); } catch {} } }) : null;
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__ko) window.__ko.wsDurum = d; window.__ko?.hud?.info?.('Oyun sunucusu (deneme): ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   try { if (window.__ko) window.__ko.wsSayac = oyunWs?.sayac || null; } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
