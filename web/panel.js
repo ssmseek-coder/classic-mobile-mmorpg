@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.
 
 const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));   // 1299 dünyası: ko98 şeması
 // ana sayfa açılınca oyun dosyaları arka planda kontrol edilir / güncellenir (alt ortada küçük bir çubuk; güncel ise hiç görünmez)
-setTimeout(() => import('./js/yama-arka.js').then((m) => m.yamaBaslat(sb)).catch(() => {}), 1200);
+setTimeout(() => import('./js/yama-arka.js').then((m) => m.yamaBaslat(sb)).catch(() => {}), 5000);   // ping ölçümü bitsin diye gecikmeli
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('tr-TR');
@@ -124,7 +124,9 @@ const PAGES = {
       const bk = $('#st-bk', el), be = $('#st-be', el); if (bk && be) { bk.style.width = kp + '%'; be.style.width = (100 - kp) + '%'; }
     };
     sync(); const syncT = setInterval(() => { if (!$('#st-online')) return clearInterval(syncT); sync(); }, 1000);
-    { const t0 = performance.now(); sb.from('servers').select('is_open').eq('id', 1).maybeSingle().then(({ data }) => { const ms = Math.round(performance.now() - t0); const d = $('#st-durum', el), pg = $('#st-ping', el); if (!d) return; d.textContent = data?.is_open ? 'Sunucu açık' : 'Sunucu kapalı'; d.className = data?.is_open ? 'acik' : 'kapali'; if (pg) pg.textContent = 'Ping ' + ms + ' ms'; }, () => {}); }
+    { const t0 = performance.now(); sb.from('servers').select('is_open').eq('id', 1).maybeSingle().then(({ data }) => { const ms = Math.round(performance.now() - t0); const d = $('#st-durum', el), pg = $('#st-ping', el); if (!d) return; d.textContent = data?.is_open ? 'Sunucu açık' : 'Sunucu kapalı'; d.className = data?.is_open ? 'acik' : 'kapali'; if (pg) pg.textContent = 'Ping ' + ms + ' ms';
+      // ilk istek TLS/DNS kurulumunu da içerir: bağlantı hazırken 3 kez ölçüp en düşüğü gösterilir
+      (async () => { let en = ms; for (let i = 0; i < 3; i++) { const t1 = performance.now(); try { await sb.from('servers').select('is_open').eq('id', 1).maybeSingle(); } catch { break; } en = Math.min(en, Math.round(performance.now() - t1)); const p2 = $('#st-ping', el); if (p2) p2.textContent = 'Ping ' + en + ' ms'; } })(); }, () => {}); }
     const sira = async (p) => { const { data, error } = await sb.rpc('web_siralama', { p_ulus: null, p_sinif: null, p_ara: null, ...p }); if (error) throw error; return data || []; };
     const hata = '<p class="soluk">Sıralama yüklenemedi.</p>';
     sira({ p_tur: 'oyuncu', p_olcut: 'np_ay', p_limit: 3 }).then((rows) => {
