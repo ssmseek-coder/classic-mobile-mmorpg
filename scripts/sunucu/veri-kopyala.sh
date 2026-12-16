@@ -18,9 +18,9 @@ SORGU() { docker exec -i -e K="$KAYNAK" supabase-db sh -c 'psql "$K" -tA -c "$1"
 HATA=/opt/asgard/kopya-hata.log; RAPOR=/opt/asgard/kopya-rapor.txt; : > "$HATA"
 
 echo "[1/7] Sürüm kontrolü"
-SK=$(SORGU 'show server_version_num' 2>>"$HATA" | tr -d '[:space:]'); HK=$(HEDEF -tA -c 'show server_version_num' | tr -d '[:space:]')
+SK=$(SORGU 'show server_version_num' 2>>"$HATA" | tr -d '[:space:]' || true); HK=$(HEDEF -tA -c 'show server_version_num' | tr -d '[:space:]' || true)
 echo "  eski=$SK  yeni=$HK"
-[ -n "$SK" ] || { echo "Eski veritabanına bağlanılamadı (dize/şifre/ağ). Ayrıntı: $HATA"; exit 1; }
+[ -n "$SK" ] || { echo "Eski veritabanına bağlanılamadı (dize/şifre/ağ). Hata:"; sed -E 's#://[^@ ]*@#://***@#g' "$HATA" | tail -5 | cut -c1-300; exit 1; }
 [ "$(( ${HK:-0} / 10000 ))" -ge "$(( SK / 10000 ))" ] || { echo "Yeni ana sürüm eskiden düşük; dur. (eski=$SK yeni=$HK)"; exit 1; }   # yalnız ANA sürüm önemli (17.6 ← 17.12 sorunsuz)
 
 echo "[2/7] Yeni tarafta eski ko98/private temizleniyor"
