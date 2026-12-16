@@ -5,6 +5,7 @@ import http from 'node:http';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
+import { MobOnbellek } from './moblar.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -19,6 +20,7 @@ const gecikme = monitorEventLoopDelay({ resolution: 10 }); gecikme.enable();
 let cpuSon = process.cpuUsage(), cpuT = Date.now(), cpuYuzde = 0;
 setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; cpuYuzde = Math.round(((c.user + c.system) / 1000) / t * 100); cpuSon = process.cpuUsage(); cpuT = Date.now(); gecikme.reset(); }, 5000).unref();
 
+const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
 const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0 };
@@ -46,7 +48,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, moblar: moblar.ozet(), son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -72,6 +74,7 @@ wss.on('connection', (ws) => {
       o = { id: String(k.id), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
+      if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
       ws.send(JSON.stringify({ t: 'hazir' }));
       return;
     }
