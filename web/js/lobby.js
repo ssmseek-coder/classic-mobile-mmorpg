@@ -296,6 +296,10 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     Object.assign(ui.style, { inset: 'auto', left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
     for (const f of fit) f();
   };
+  // iOS: klavye kapanınca Safari sayfayı eski kaydırılmış konumda bırakabilir (siyah alan, ekranın yukarıda kalması) → başa al ve yeniden hesapla
+  const klavyeSonrasi = () => { for (const ms of [0, 120, 350, 800]) setTimeout(() => { try { if (!visualViewport || visualViewport.height >= innerHeight - 80) { scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } resize(); } catch {} }, ms); };
+  addEventListener('focusout', klavyeSonrasi, { passive: true });
+  visualViewport?.addEventListener('resize', () => { if (visualViewport.height >= innerHeight - 80) klavyeSonrasi(); }, { passive: true });
   addEventListener('resize', resize, { passive: true });
   visualViewport?.addEventListener('resize', resize, { passive: true });
   visualViewport?.addEventListener('scroll', resize, { passive: true });
