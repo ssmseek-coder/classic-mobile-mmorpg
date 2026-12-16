@@ -58,7 +58,7 @@ jobs:
             kopya-hata) $S "echo toplam_hata=\$(grep -ciE 'error|fatal' /opt/asgard/kopya-hata.log); grep -iE 'error|fatal' /opt/asgard/kopya-hata.log | sed -E 's/[0-9]+/N/g' | cut -c1-200 | sort | uniq -c | sort -rn | head -20" ;;
             kopya-rapor2) $S "cat /opt/asgard/kopya-rapor2.txt" ;;
             yedek-durum) $S "cat /var/backups/asgard/gunluk.txt 2>&1 | tail -10; ls -la /var/backups/asgard | tail -15; df -h / | tail -1" ;;
-            realtime-durum) $S "K=\$(grep '^SUPABASE_PUBLISHABLE_KEY=' /opt/asgard/supabase-bilgi.txt | cut -d= -f2); echo '--- websocket (101 beklenir):'; curl -s -m 8 -i -N -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==' -H 'Origin: https://www.euroko.pro' \"https://api.euroko.pro/realtime/v1/websocket?apikey=\$K&vsn=1.0.0\" | head -8; echo; echo '--- ping:'; curl -s -m 8 -o /dev/null -w 'kod=%{http_code}\n' -H \"apikey: \$K\" https://api.euroko.pro/realtime/v1/api/ping" ;;
+            realtime-durum) $S "K=\$(grep '^SUPABASE_PUBLISHABLE_KEY=' /opt/asgard/supabase-bilgi.txt | cut -d= -f2); echo '--- websocket (101 beklenir):'; curl -s --http1.1 -m 8 -i -N -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: x3JJHMbDL1EzLkh9GBhXDw==' -H 'Origin: https://www.euroko.pro' \"https://api.euroko.pro/realtime/v1/websocket?apikey=\$K&vsn=1.0.0\" | head -8; echo; echo '--- ping:'; curl -s -m 8 -o /dev/null -w 'kod=%{http_code}\n' -H \"apikey: \$K\" https://api.euroko.pro/realtime/v1/api/ping" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             yuk)
               case "$OYUNCU$SURE$ALAN" in *[!0-9]*) echo "yalnız sayı"; exit 1 ;; esac
