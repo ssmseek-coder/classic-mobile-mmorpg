@@ -54,8 +54,22 @@ export function engelTara(state) {
     }
     bilgi.textContent += ` · büyük üçgen (>150m, mavi çizgi): ${say}, en büyük ${Math.round(enB)}m ${liste.join(' ')}`;
   };
+  let mobYuk = false;
+  const mobCiz = async () => {
+    if (mobYuk || !state.sb) return; mobYuk = true;
+    const { data } = await state.sb.from('mob_instances').select('x,z,sid').eq('zone', state.zoneId || '').limit(5000);
+    if (!data?.length) { bilgi.textContent += ' · mob verisi yok'; return; }
+    let kotu = 0; const ornek = [];
+    for (const m of data) {
+      const i = Math.floor(m.x / ADIM), j = Math.floor(m.z / ADIM), v = veri[i * N + j] || 0;
+      g.fillStyle = v ? '#ffffff' : '#39ff14'; g.fillRect(i - 1, j - 1, 3, 3);
+      if (v) { kotu++; if (ornek.length < 5) ornek.push(`${Math.round(m.x)},${Math.round(m.z)}`); }
+    }
+    bilgi.textContent += ` · mob ${data.length}: yamaç/engel üstünde ${kotu} (beyaz), serbest yeşil. Örnek: ${ornek.join(' ')}`;
+  };
   const benCiz = () => {
     try { buyuk(); } catch {}
+    mobCiz().catch(() => {});
     const b = state.benKonum?.();
     if (b) { g.fillStyle = '#fff'; g.fillRect(b.x / ADIM - 2, b.z / ADIM - 2, 5, 5); }
   };
