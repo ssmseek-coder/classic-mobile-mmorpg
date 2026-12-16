@@ -35,7 +35,7 @@ function ustAyar() {
     const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)';
     document.body.append(p); const env = parseFloat(getComputedStyle(p).paddingTop) || 0; p.remove();
     const st = calisanStandalone();
-    const ust = Math.round(env > 0 ? env : (st && innerHeight > innerWidth ? 47 : 0));
+    const ust = Math.round(env > 0 ? env : (st && innerHeight > innerWidth ? 55 : 0));
     document.documentElement.style.setProperty('--asgard-ust', ust + 'px');
     document.documentElement.classList.toggle('ko-ust', ust > 0 && st);
   } catch {}
@@ -43,3 +43,18 @@ function ustAyar() {
 const ustBaslat = () => { ustAyar(); setTimeout(ustAyar, 600); };
 if (document.body) ustBaslat(); else addEventListener('DOMContentLoaded', ustBaslat);
 addEventListener('resize', () => setTimeout(ustAyar, 120)); addEventListener('orientationchange', () => setTimeout(ustAyar, 400));
+
+// Kendi kendini düzelten yerleşim: ana ekran uygulamasında (dikey) can paneli güvenli alanın üstünde kalıyorsa #kohud aşağı kaydırılır.
+let kohudAyar = 0;
+setInterval(() => {
+  try {
+    if (!calisanStandalone() || innerHeight <= innerWidth || yaziAcik()) return;
+    const hp = document.querySelector('.ko-hp'), kh = document.getElementById('kohud'); if (!hp || !kh || hp.hidden || !hp.getClientRects().length) return;
+    const ust = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--asgard-ust')) || 55;
+    const fark = ust - hp.getBoundingClientRect().top;
+    if (Math.abs(fark) < 2 || kohudAyar > 8) return;
+    const z = parseFloat(getComputedStyle(kh).zoom) || 1; kohudAyar++;
+    const simdi = parseFloat(kh.style.top) || 0;
+    kh.style.setProperty('top', (simdi + fark / z) + 'px', 'important');
+  } catch {}
+}, 900);
