@@ -2,6 +2,7 @@
 // İstemci konum paketini hem Supabase Realtime'a hem buraya gönderir; bu sunucu paketi doğrular (hız tavanı) ve yalnız
 // yakındaki oyunculara (alan filtresi) aynen iletir. Savaş/mob aşama 3'te. Canlı oyun bu sunucuya BAĞIMLI DEĞİLDİR.
 import http from 'node:http';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 
@@ -12,6 +13,11 @@ const IZINLI_KOKEN = (process.env.IZINLI_KOKEN || 'https://euroko.pro,https://ww
 const MAX_HIZ = 5.25 * 3.2 + 3;       // birim/sn: GM hızı (%300) + pay
 const IZIN_MESAFE = 60;               // sunucuya bildirilen konumdan bu kadar sapma varsa kabul edilmez
 const baslangic = Date.now();
+const YUK_TESTI = process.env.YUK_TESTI === '1';   // yalnız yük testi örneğinde (127.0.0.1, ayrı port) — canlı serviste KAPALI
+const HOST = process.env.HOST || '0.0.0.0';
+const gecikme = monitorEventLoopDelay({ resolution: 10 }); gecikme.enable();
+let cpuSon = process.cpuUsage(), cpuT = Date.now(), cpuYuzde = 0;
+setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; cpuYuzde = Math.round(((c.user + c.system) / 1000) / t * 100); cpuSon = process.cpuUsage(); cpuT = Date.now(); gecikme.reset(); }, 5000).unref();
 
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
@@ -24,7 +30,8 @@ function harita(a) {
 }
 
 // Kimlik + sahiplik: istemcinin Supabase jetonuyla karakter satırı okunur (RLS yalnız kendi karakterini verir).
-async function dogrula(jeton, char) {
+async function dogrula(jeton, char, m = {}) {
+  if (YUK_TESTI && jeton === 'yuk') return { id: String(char), zone: String(m.zone || 'yuk'), x: Number(m.x) || 0, z: Number(m.z) || 0 };
   if (!SUPABASE_URL || !jeton || !/^\d+$/.test(String(char))) return null;
   try {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z&limit=1`, {
@@ -39,7 +46,8 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, son_supheli: son }));
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, son_supheli: son,
+      olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
 });
@@ -58,7 +66,7 @@ wss.on('connection', (ws) => {
     if (!o) {                                          // ilk mesaj: { t:'giris', jeton, char, kanal }
       if (m.t !== 'giris' || o === false) return;
       o = false;                                       // doğrulama sürerken ikinci giriş denemesini engelle
-      const k = await dogrula(m.jeton, m.char);
+      const k = await dogrula(m.jeton, m.char, m);
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
       o = { id: String(k.id), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
@@ -94,5 +102,5 @@ wss.on('connection', (ws) => {
 setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
 wss.on('connection', (ws) => { ws.canli = true; ws.on('pong', () => { ws.canli = true; }); });
 
-sunucu.listen(PORT, () => console.log('oyun sunucusu dinliyor', PORT));
+sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });
