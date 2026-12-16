@@ -600,6 +600,12 @@ export function initPazar({ sb, character, state, hud }) {
     const inp = L.input('edit_itemname', { maxLength: 30, placeholder: 'Item name', value: arama });
     if (inp) inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { liste.arama = inp.value.trim(); liste.sayfa = 0; ciz(); } if (e.key === 'Escape') listeKapat(); });
     liste = { L, arama, sayfa: 0, sirala: 0 };
+    // listenin altında "Open Merchant": kendi pazarını kurma penceresini açar
+    { const b = document.createElement('button'); b.type = 'button'; b.className = 'ay-dugme pz-pazar-ac'; b.textContent = 'Open Merchant';
+      b.style.cssText = 'position:absolute;left:24px;bottom:14px;min-width:140px;height:28px;z-index:5;cursor:pointer';
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', () => { listeKapat(); secimAc(); });
+      L.el.append(b); }
     const satirlar = () => {
       const r = []; const q = liste.arama.toLocaleLowerCase('tr');
       for (const p of TUM) for (const m of p.items) { const it = IT.get(Number(m.item_num)); if (!it) continue; if (q && !String(it.strName || '').toLocaleLowerCase('tr').includes(q)) continue; r.push({ p, m, it }); }
