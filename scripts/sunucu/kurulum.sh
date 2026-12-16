@@ -23,6 +23,7 @@ id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
 echo "$GENEL_ANAHTAR" > /home/deploy/.ssh/authorized_keys
 chown deploy:deploy /home/deploy/.ssh/authorized_keys; chmod 600 /home/deploy/.ssh/authorized_keys
+chmod 755 /opt/asgard
 install -d -m 755 -o deploy -g oyun /opt/asgard/uygulama
 
 # ortam dosyası (SUPABASE_URL ve SUPABASE_ANON_KEY'i sonra sen / ben doldururuz)
