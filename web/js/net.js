@@ -6,6 +6,7 @@
 // Not: v1'de konum istemci bildirimidir (hile koruması sonraki aşamada sunucu tarafında).
 
 import { baglan as wsBaglan, wsAcikMi, svAcikMi, svYol } from './oyunws.js';
+import { YENI_API } from './config.js';
 
 export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
@@ -98,8 +99,15 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     onChat(payload.name, payload.text.slice(0, 200), payload.nation, payload.id != null ? String(payload.id) : null, payload.b ? 'bagir' : undefined);
   });
 
+  // DENEME (?yeni=1): bölge kanalının durumunu ve alınan olay türlerini 8 sn'de bir sohbet bilgi satırına yazar (teşhis)
+  const dbg = { olay: {}, durum: [], gonder: 0 };
+  if (YENI_API) {
+    try { ch.on('broadcast', { event: '*' }, (m) => { const e = m?.event || '?'; dbg.olay[e] = (dbg.olay[e] || 0) + 1; }); } catch (e) { dbg.durum.push('on_hata:' + (e?.message || e)); }
+    setInterval(() => { try { window.__ko?.hud?.info?.(`dbg k=${kanal} z=${character.zone} d=${sonDurum} abone=${subscribed} bilinen=${known.size} olay=${JSON.stringify(dbg.olay)} dur=${dbg.durum.slice(-3).join(',')}`, 'beceri'); } catch {} }, 8000);
+  }
   let ilkBaglanti = true, sonDurum = '';
   ch.subscribe(async (status) => {
+    dbg.durum.push(status);
     sonDurum = status; onBaglanti(status);
     if (status === 'SUBSCRIBED') {
       subscribed = true; sendMeta(true, true); trackSon = performance.now();
