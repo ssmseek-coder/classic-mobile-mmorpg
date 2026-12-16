@@ -138,7 +138,7 @@ export function mykoUygula(state) {
     cer.classList.add('yeni'); cer.append(Lc.el);
     Lc.click('Btn_power', () => { D.sonSis = false; if (hud.onMagaza) hud.onMagaza(); else hud.notice?.('Power Up Store is not available yet.', 'hata'); });   // P: Power Up Store
     const sol = buildLayout('k99_cmdl_' + k, { className: 'kb-kui' }), sag = buildLayout('k99_cmdr_' + k, { className: 'kb-kui' });
-    for (const [id, a] of [['btn_exit', 'map'], ['btn_camera', 'party'], ['btn_option', 'exit']]) sol.click(id, () => eylem(a));
+    for (const [id, a] of [['btn_exit', 'exit'], ['btn_camera', 'party'], ['btn_option', 'map']]) sol.click(id, () => eylem(a));
     for (const [id, a] of [['btn_trade', 'town'], ['btn_inventory', 'inv'], ['btn_character', 'char'], ['btn_skill', 'skill'], ['btn_control', 'cmd'], ['btn_invite', 'invite'], ['btn_sit', 'sit']]) sag.click(id, () => eylem(a));
     const kap = (L, c) => { const d = document.createElement('div'); d.className = 'kb ' + c; d.append(L.el); return d; };
     alt.replaceChildren(kap(sol, 'kb-l'), kap(sag, 'kb-r')); alt.dataset.u = k;
