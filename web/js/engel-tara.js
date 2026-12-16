@@ -42,7 +42,20 @@ export function engelTara(state) {
     bilgi.textContent = satir < N ? `Taranıyor… ${Math.round(satir / N * 100)}%` : `Bitti · harita ${W}×${W} · dik arazi ${k1} hücre · çarpışma ${k2} hücre (hücre ${ADIM}×${ADIM})`;
     if (satir < N) setTimeout(adim, 0); else benCiz();
   };
+  const buyuk = () => {
+    const col = state.col; if (!col) return;
+    const f = col.f; let say = 0, enB = 0; const liste = [];
+    g.strokeStyle = '#40d0ff'; g.lineWidth = 1;
+    for (let t = 0; t < f.length; t += 9) {
+      const xs = [f[t], f[t + 3], f[t + 6]], zs = [f[t + 2], f[t + 5], f[t + 8]];
+      const bx = Math.max(...xs) - Math.min(...xs), bz = Math.max(...zs) - Math.min(...zs), b = Math.max(bx, bz);
+      if (b > 150) { say++; if (b > enB) enB = b; if (liste.length < 6) liste.push(`(${Math.round(Math.min(...xs))},${Math.round(Math.min(...zs))})+${Math.round(bx)}x${Math.round(bz)}`);
+        g.beginPath(); g.moveTo(xs[0] / ADIM, zs[0] / ADIM); g.lineTo(xs[1] / ADIM, zs[1] / ADIM); g.lineTo(xs[2] / ADIM, zs[2] / ADIM); g.closePath(); g.stroke(); }
+    }
+    bilgi.textContent += ` · büyük üçgen (>150m, mavi çizgi): ${say}, en büyük ${Math.round(enB)}m ${liste.join(' ')}`;
+  };
   const benCiz = () => {
+    try { buyuk(); } catch {}
     const b = state.benKonum?.();
     if (b) { g.fillStyle = '#fff'; g.fillRect(b.x / ADIM - 2, b.z / ADIM - 2, 5, 5); }
   };
@@ -50,7 +63,25 @@ export function engelTara(state) {
     const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / r.width * N), j = Math.floor((e.clientY - r.top) / r.height * N);
     if (i < 0 || j < 0 || i >= N || j >= N) return;
     const v = veri[i * N + j], x = Math.round(i * ADIM + ADIM / 2), z = Math.round(j * ADIM + ADIM / 2);
-    alt.textContent = `x=${x}, z=${z} · ${v === 0 ? 'serbest' : v === 1 ? 'dik arazi' : v === 2 ? 'nesne / duvar çarpışması' : 'dik arazi + çarpışma'} · yükseklik ${state.heightAt(x, z)?.toFixed?.(1)}`;
+    let det = '';
+    const col = state.col;
+    if (col) {
+      const y0 = (state.heightAt(x, z) || 0) + 0.5, vur = [];
+      for (const t of col.trisNear(x - ADIM, z - ADIM, x + ADIM, z + ADIM)) {
+        const f = col.f, o = t * 9;
+        const h1 = col.ray(t, x - ADIM / 2, y0, z, 1, 0, 0), h2 = col.ray(t, x, y0, z - ADIM / 2, 0, 0, 1);
+        if ((h1 >= 0 && h1 <= ADIM) || (h2 >= 0 && h2 <= ADIM)) {
+          const xs = [f[o], f[o + 3], f[o + 6]], ys = [f[o + 1], f[o + 4], f[o + 7]], zs = [f[o + 2], f[o + 5], f[o + 8]];
+          const e1 = [f[o + 3] - f[o], f[o + 4] - f[o + 1], f[o + 5] - f[o + 2]], e2 = [f[o + 6] - f[o], f[o + 7] - f[o + 1], f[o + 8] - f[o + 2]];
+          let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0]; const l = Math.hypot(nx, ny, nz) || 1;
+          vur.push(`#${t} boyut x${Math.round(Math.max(...xs) - Math.min(...xs))} z${Math.round(Math.max(...zs) - Math.min(...zs))} y ${Math.min(...ys).toFixed(0)}..${Math.max(...ys).toFixed(0)} n=(${(nx / l).toFixed(2)},${(ny / l).toFixed(2)},${(nz / l).toFixed(2)})`);
+        }
+        if (vur.length >= 3) break;
+      }
+      if (vur.length) det = '\n' + vur.join('\n');
+    }
+    alt.style.whiteSpace = 'pre-wrap';
+    alt.textContent = `x=${x}, z=${z} · ${v === 0 ? 'serbest' : v === 1 ? 'dik arazi' : v === 2 ? 'nesne / duvar çarpışması' : 'dik arazi + çarpışma'} · yükseklik ${state.heightAt(x, z)?.toFixed?.(1)}${det}`;
   });
   adim();
 }
