@@ -45,6 +45,11 @@ function buildMonster(tpl) {
 export async function startCombat(ctx) {
   const { sb, character: me, world, camera, canvas, state, player, hud, nameSprite } = ctx;
   const zone = me.zone || 'moradon';
+  // yetenek RPC'si: ?sv=1 açıkken oyun sunucusundan; yanıt yoksa / hata varsa eski yol (Supabase RPC)
+  const skillRpc = async (a) => {
+    if (svYol.yet) { const r = await svYol.yet(a.p_skill, a.p_mob ?? null, a.p_mx ?? null, a.p_mz ?? null); if (r) return { data: r, error: null }; }
+    return sb.rpc('skill_use', a);
+  };
   // moblar: GM'in açtığı doğurucuların canlıları (mob_instances + monsters şablonu, spawners = doğma alanı)
   // Supabase REST tek istekte en fazla 1000 satır verir (Ronark Land 1085 mob): sayfa sayfa
   const hepsi = async (yap) => { const out = []; for (let i = 0; ; i += 1000) { const { data } = await yap().range(i, i + 999); out.push(...(data || [])); if (!data || data.length < 1000) return { data: out }; } };
@@ -1483,7 +1488,7 @@ export async function startCombat(ctx) {
         minorYolda++;
         try {
           const hp0 = mho.obj.position;
-          const { data: d, error } = await sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: msec, p_x: player.position.x, p_z: player.position.z, p_mx: hp0.x, p_mz: hp0.z });
+          const { data: d, error } = await skillRpc({ p_char: me.id, p_skill: s.id, p_mob: msec, p_x: player.position.x, p_z: player.position.z, p_mx: hp0.x, p_mz: hp0.z });
           if (error || !d?.ok) { if (error) hud.notice(error.message, 'hata'); else if (d?.hazir == null) hud.notice(d?.reason || 'Casting failed', 'hata'); return d || false; }
           const [mfS, , mfH] = s.fx || [];
           // (5.11) kendine bastığındakiyle aynı: genel döküm efekti (2601) gösterilmez, yalnız iyileşme efekti (601)
@@ -1505,7 +1510,7 @@ export async function startCombat(ctx) {
       const bu = { mp: mpBedel, hp: tahmin }; minorBekleyen.add(bu); showStats();
       if (tahmin) floatText(player.position.clone().add(new THREE.Vector3(0, 2.2, 0)), '+' + tahmin, 'iyi');
       try {
-        const { data: d, error } = await sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: null, p_x: player.position.x, p_z: player.position.z, p_mx: null, p_mz: null });
+        const { data: d, error } = await skillRpc({ p_char: me.id, p_skill: s.id, p_mob: null, p_x: player.position.x, p_z: player.position.z, p_mx: null, p_mz: null });
         minorBekleyen.delete(bu);
         if (error || !d?.ok) {
           showStats();
@@ -1746,7 +1751,7 @@ export async function startCombat(ctx) {
     const dostId = dostSec && dostSec !== Number(me.id) ? dostSec : null;
     const dostPos = dostId ? state.arena?.oyuncu?.(dostId)?.obj?.position : null;
     const _t0 = performance.now();
-    const resP = sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null });
+    const resP = skillRpc({ p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null });
     resP.then(() => {}, () => {});
     if (lead > 0) await new Promise((r) => setTimeout(r, lead));
     dokumFx?.dispose?.();

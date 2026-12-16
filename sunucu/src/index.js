@@ -6,7 +6,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
-import { mobVur, savasHazir } from './savas.js';
+import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -24,7 +24,7 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0 };
+const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -49,7 +49,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -86,6 +86,14 @@ wss.on('connection', (ws) => {
       if (r && r.reason !== 'bekle') { ist.vur_ms_toplam += ms; ist.vur_ms_adet++; ist.vur_ms_max = Math.max(ist.vur_ms_max, ms); }
       if (r?.hata) ist.vur_hata++;
       try { ws.send(JSON.stringify({ t: 'vur', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
+      return;
+    }
+    if (o && m.t === 'yet') {                          // { t:'yet', n, skill, mob, mx, mz } → sv_skill_use
+      ist.yet++;
+      if (!savasHazir()) { ws.send(JSON.stringify({ t: 'yet', n: m.n, hata: 'savas kapali' })); return; }
+      const t0 = Date.now(), r = await yetenekKullan(SUPABASE_URL, o, m); ist.yet_ms_toplam += Date.now() - t0;
+      if (r?.hata) ist.yet_hata++;
+      try { ws.send(JSON.stringify({ t: 'yet', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
       return;
     }
     if (!o || m.t !== 'pos' || !m.p) return;           // { t:'pos', p:{ id, s, x, y, z, yaw, vx, vz, c, r, mv } }

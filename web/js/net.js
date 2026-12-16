@@ -147,6 +147,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   svYol.vur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null;
+  svYol.yet = (svAcikMi() && oyunWs) ? (a, b, c, d) => oyunWs.yet(a, b, c, d) : null;
   try { if (window.__ko) { window.__ko.wsSayac = oyunWs?.sayac || null; window.__ko.wsVur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null; } } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
   function sendPos(force) {

@@ -25,3 +25,23 @@ export async function mobVur(url, o, m) {
   } catch (e) { return { hata: String(e?.message || e).slice(0, 120) }; }
   finally { o.vurVar = false; }
 }
+
+// Yetenek kullanımı: sv_skill_use (sınıf / bekleme / mana / menzil kontrolleri veritabanı fonksiyonunda; konum sunucudan)
+export async function yetenekKullan(url, o, m) {
+  const simdi = Date.now();
+  if (simdi - (o.sonYet || 0) < 80) return { ok: false, reason: 'bekle' };
+  const skill = Number(m.skill); if (!Number.isInteger(skill) || skill <= 0) return { ok: false, reason: 'yok' };
+  const mob = m.mob == null ? null : Number(m.mob); if (mob !== null && !Number.isInteger(mob)) return { ok: false, reason: 'yok' };
+  o.sonYet = simdi;
+  const sayi = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  try {
+    const r = await fetch(`${url}/rest/v1/rpc/sv_skill_use`, {
+      method: 'POST', signal: AbortSignal.timeout(8000),
+      headers: { apikey: SIR, 'Content-Type': 'application/json', 'Content-Profile': 'ko98' },
+      body: JSON.stringify({ p_char: Number(o.id), p_skill: skill, p_mob: mob, p_x: o.x, p_z: o.z, p_mx: sayi(m.mx), p_mz: sayi(m.mz) }),
+    });
+    const j = await r.json().catch(() => null);
+    if (!r.ok) return { hata: String(j?.message || r.status).slice(0, 200) };
+    return j;
+  } catch (e) { return { hata: String(e?.message || e).slice(0, 120) }; }
+}
