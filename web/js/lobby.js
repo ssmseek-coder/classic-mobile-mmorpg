@@ -283,6 +283,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   let show3D = false;
   const fit = [];   // 1024x768 tasarımları ekrana sığdır
   const visualViewport = window.visualViewport;
+  let portreUyum = false;   // karakter seçim (KO 1298): 4:3 arayüz bandı dikey ekranda genişliğe sığar → 3B kamera da aynı yatay görüşe (uzaklaştırma) çekilir
   const resize = () => {
     // iOS Safari'de adres çubuğu / klavye açılıp kapanınca görünür alan layout viewport'tan farklılaşabilir.
     const width = Math.max(1, Math.round(visualViewport?.width || innerWidth));
@@ -291,7 +292,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
     const top = Math.round(visualViewport?.offsetTop || 0);
     canvas.style.left = left + 'px'; canvas.style.top = top + 'px';
     canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
-    renderer.setSize(width, height, false); camera.aspect = width / height; camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false); camera.aspect = width / height; camera.zoom = portreUyum ? Math.min(1, (width / height) / (4 / 3)) : 1; camera.updateProjectionMatrix();
     // iOS klavye açılınca görünür alan kayar: arayüz katmanı da canvas gibi görünür alana oturur (pencere ekran dışına kaymasın)
     Object.assign(ui.style, { inset: 'auto', left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' });
     for (const f of fit) f();
@@ -402,7 +403,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
 
   let onKey = null;
   const L = (name, cls) => { const l = buildLayout(name, { className: cls }); translateLayout(l, TR); return l; };
-  const clear = () => { camera.clearViewOffset(); sabitKam = false; ui.innerHTML = ''; fit.length = 0; onKey = null; if (kamKo) { kamKo = false; camera.fov = 38; camera.updateProjectionMatrix(); } canvas.onclick = canvas.oncontextmenu = canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null; };
+  const clear = () => { portreUyum = false; camera.zoom = 1; camera.clearViewOffset(); sabitKam = false; ui.innerHTML = ''; fit.length = 0; onKey = null; if (kamKo) { kamKo = false; camera.fov = 38; camera.updateProjectionMatrix(); } canvas.onclick = canvas.oncontextmenu = canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null; };
   // 1024x768 tasarımı ortala; ölçek = sığdır (en fazla 1.25)
   const center = (el, w = 1024, h = 768, max = 1.25) => {
     const f = () => { const W = visualViewport?.width || innerWidth, H = visualViewport?.height || innerHeight; const s = Math.min(max, W / w, H / h); el.style.transform = `scale(${s})`; el.style.left = (W - w * s) / 2 + 'px'; el.style.top = (H - h * s) / 2 + 'px'; };
@@ -962,7 +963,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
       const yeni = !K1299 && hasLayout('co_characterselect');
       const g = K1299 ? buildLayout(nation === 1 ? 'k_secim_ka' : 'k_secim_el', { className: 'ko-secim-k1299' }) : L(yeni ? 'co_characterselect' : 're_characterselect', yeni ? 'ko-secim-co' : 'ko-secim');
       ui.append(g.el);
-      if (K1299) center(g.el);   // KO 1298: Delete üstte, ◀ Back / Exit ▶ altta, bilgi yazısı; oyun seçili karaktere tıklanınca başlar
+      if (K1299) { portreUyum = true; resize(); center(g.el); }   // KO 1298: Delete üstte, ◀ Back / Exit ▶ altta, bilgi yazısı; oyun seçili karaktere tıklanınca başlar
       else if (yeni) {
         translateLayout(g, { 'Level :': 'Seviye :', 'I D :': 'Ad :', 'Class :': 'Class :', 'Create Character': 'Create Character', Start: 'Start Game', 'Delete Character': 'Karakter Sil', Back: 'Geri', Exit: 'Exit' });
         const fb = () => { const k = Math.min(1.3, (innerWidth - 16) / 1024); g.el.style.transform = `translateX(-50%) scale(${k})`; }; fit.push(fb); fb();
