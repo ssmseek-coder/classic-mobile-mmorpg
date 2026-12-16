@@ -1,10 +1,11 @@
 // Oyun sunucusu bağlantısı (aşama 2a, DENEME). Konum paketlerini Türkiye'deki oyun sunucusuna da gönderir ve
 // oradan gelen yakın-oyuncu konumlarını verir. Supabase Realtime yolu aynen çalışmaya devam eder (çift gönderim).
 // Varsayılan AÇIK. Sunucuya bağlıyken konum yalnız buradan gider; bağlı değilse Supabase Realtime yedek yol olarak kullanılır.
+import { YENI_API } from './config.js';
 export const WS_URL = 'wss://ws.euroko.pro/oyun';
 
 export function wsAcikMi() {
-  try { if (sessionStorage.getItem('ko-yeni-api') === '1') return false; } catch {}   // yeni API denemesinde jeton başka sistemden: oyun sunucusu şimdilik kapalı
+  if (!YENI_API) return false;   // eski projeye dönüş modunda jeton başka sistemden: oyun sunucusu kapalı
   try { if (/[?&]ws=0\b/.test(location.search) || localStorage.getItem('ko-ws') === '0') return false; } catch {}
   return true;   // varsayılan AÇIK; kapatmak: ?ws=0 veya localStorage 'ko-ws'='0'
 }
