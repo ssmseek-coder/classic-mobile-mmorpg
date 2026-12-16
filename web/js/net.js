@@ -103,7 +103,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const dbg = { olay: {}, durum: [], gonder: 0 };
   if (YENI_API) {
     try { ch.on('broadcast', { event: '*' }, (m) => { const e = m?.event || '?'; dbg.olay[e] = (dbg.olay[e] || 0) + 1; }); } catch (e) { dbg.durum.push('on_hata:' + (e?.message || e)); }
-    setInterval(() => { try { window.__ko?.hud?.info?.(`dbg k=${kanal} z=${character.zone} d=${sonDurum} abone=${subscribed} bilinen=${known.size} olay=${JSON.stringify(dbg.olay)} dur=${dbg.durum.slice(-3).join(',')}`, 'beceri'); } catch {} }, 8000);
+    setInterval(() => { try { window.__ko?.hud?.info?.(`dbg k=${kanal} z=${character.zone} d=${sonDurum} abone=${subscribed} bilinen=${known.size} uzak=${(() => { const k = window.__ko, l = []; for (const [i, r] of (k?.remotes || [])) { const o = r.obj, p = k.player.position; l.push(`${i}:v${+o.visible}/p${o.parent ? 1 : 0}/chr${o.userData?.chr ? 1 : 0}/t${r.target ? 1 : 0}/x${o.position.x | 0},${o.position.z | 0}/d${Math.hypot(o.position.x - p.x, o.position.z - p.z) | 0}`); } return l.join(' ') || '-'; })()}`, 'beceri'); } catch {} }, 8000);
   }
   let ilkBaglanti = true, sonDurum = '';
   ch.subscribe(async (status) => {
