@@ -1143,6 +1143,24 @@ $('mini-dot').addEventListener('click', (e) => {
           }
           if (at) { f = new Float32Array(tut); console.info(`Ağaç çarpışması kaldırıldı: ${at} üçgen / ${gz.length} ağaç`); }
         }
+        {
+          // Görünmez sınır duvarları: çok uzun-ince dikey üçgenler ve x≈1094 / z≈1092 hattındaki eksen hizalı dikey yüzeyler
+          const tut2 = []; let at2 = 0;
+          for (let t = 0; t < f.length; t += 9) {
+            const X = [f[t], f[t + 3], f[t + 6]], Y = [f[t + 1], f[t + 4], f[t + 7]], Z = [f[t + 2], f[t + 5], f[t + 8]];
+            const bx = Math.max(...X) - Math.min(...X), bz = Math.max(...Z) - Math.min(...Z);
+            const e1 = [X[1] - X[0], Y[1] - Y[0], Z[1] - Z[0]], e2 = [X[2] - X[0], Y[2] - Y[0], Z[2] - Z[0]];
+            const ny = e1[2] * e2[0] - e1[0] * e2[2], nl = Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], ny, e1[0] * e2[1] - e1[1] * e2[0]) || 1;
+            const dikey = Math.abs((e1[0] * e2[1] - e1[1] * e2[0]) / nl) < 0.3 || Math.abs((e1[1] * e2[2] - e1[2] * e2[1]) / nl) > 0.7;
+            const dik = Math.abs(ny / nl) < 0.3;
+            const ortX = (X[0] + X[1] + X[2]) / 3, ortZ = (Z[0] + Z[1] + Z[2]) / 3;
+            const uzun = dik && Math.max(bx, bz) > 150 && Math.min(bx, bz) < 40;
+            const hat = dik && ((bx < 1 && Math.abs(ortX - 1094) < 6) || (bz < 1 && Math.abs(ortZ - 1092) < 6));
+            if (uzun || hat) { at2++; continue; }
+            for (let k = 0; k < 9; k++) tut2.push(f[t + k]);
+          }
+          if (at2) { f = new Float32Array(tut2); console.info(`Görünmez duvar kaldırıldı: ${at2} üçgen`); }
+        }
         state.col = new Collision(f, state.world);
       }
     } catch (e) { console.warn('nesneler yüklenemedi', e); }
