@@ -21,7 +21,7 @@ echo "[1/7] Sürüm kontrolü"
 SK=$(SORGU 'show server_version_num' 2>>"$HATA" | tr -d '[:space:]'); HK=$(HEDEF -tA -c 'show server_version_num' | tr -d '[:space:]')
 echo "  eski=$SK  yeni=$HK"
 [ -n "$SK" ] || { echo "Eski veritabanına bağlanılamadı (dize/şifre/ağ). Ayrıntı: $HATA"; exit 1; }
-[ "${HK:-0}" -ge "$SK" ] || { echo "Yeni sürüm eskiden düşük; dur. (eski=$SK yeni=$HK)"; exit 1; }
+[ "$(( ${HK:-0} / 10000 ))" -ge "$(( SK / 10000 ))" ] || { echo "Yeni ana sürüm eskiden düşük; dur. (eski=$SK yeni=$HK)"; exit 1; }   # yalnız ANA sürüm önemli (17.6 ← 17.12 sorunsuz)
 
 echo "[2/7] Yeni tarafta eski ko98/private temizleniyor"
 HEDEF -c 'drop schema if exists ko98 cascade; drop schema if exists private cascade;' 2>>"$HATA"
