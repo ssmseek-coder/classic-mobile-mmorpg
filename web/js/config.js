@@ -4,8 +4,13 @@
 const YEREL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const YEREL_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
 const yerelAyar = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-export const SUPABASE_URL = YEREL ? (yerelAyar('ko-yerel-url') || 'http://127.0.0.1:54321') : 'https://vjduauwcxpnlxztvjdin.supabase.co';
-export const SUPABASE_KEY = YEREL ? (yerelAyar('ko-yerel-key') || YEREL_ANON) : 'sb_publishable_KJe03ql9wFwzRnewEGlIoA_HRvUZDJl';
+// DENEME (VDS'teki yeni Supabase): oyun.html?yeni=1 → api.euroko.pro'ya bağlanır (sekmeye özel); ?yeni=0 → eski yol. Varsayılan: eski Supabase.
+const YENI = (() => { try { const q = new URLSearchParams(location.search).get('yeni'); if (q === '1') sessionStorage.setItem('ko-yeni-api', '1'); else if (q === '0') sessionStorage.removeItem('ko-yeni-api'); return sessionStorage.getItem('ko-yeni-api') === '1'; } catch { return false; } })();
+export const YENI_API = YENI;
+// Harita/ses/tablo dosyaları (Storage 'zones' kovası) şimdilik eski Supabase'te kalır; yeni API denemesinde de oradan okunur
+export const DEPO_URL = 'https://vjduauwcxpnlxztvjdin.supabase.co';
+export const SUPABASE_URL = YEREL ? (yerelAyar('ko-yerel-url') || 'http://127.0.0.1:54321') : YENI ? 'https://api.euroko.pro' : 'https://vjduauwcxpnlxztvjdin.supabase.co';
+export const SUPABASE_KEY = YEREL ? (yerelAyar('ko-yerel-key') || YEREL_ANON) : YENI ? 'sb_publishable_PGEQl8iUWDBiqNTqitvz01_GW24t5tW' : 'sb_publishable_KJe03ql9wFwzRnewEGlIoA_HRvUZDJl';
 export const YEREL_KURULUM = YEREL;
 
 // Dünya seçimi: oyun.html?sunucu=98 → 1299 test dünyası (Supabase "ko98" şeması + ayrı gerçek zamanlı kanallar); ?sunucu=0 → ana dünya.

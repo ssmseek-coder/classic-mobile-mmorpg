@@ -2,11 +2,11 @@
 // muzik paketleri — launcher_dosyalar RPC) tarayıcının kalıcı önbelleğine (Cache Storage, sw.js) indirir, eskiyenleri tazeler,
 // yüklenecek boyutu / hızı / kalan süreyi gösterir. Bitince START GAME → oyun.html. Haritalar oyunda yalnız harita geçişinde yüklenir
 // (ilk ziyaretten sonra o da önbellekten).
-import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, DEPO_URL, dunyaSecenek, dunyaSar } from './config.js';
 import { launcherKur, sunucuIzle } from './launcher-ui.js';
 
 const CACHE = 'ko-dosyalar-v3';
-const DEPO = SUPABASE_URL + '/storage/v1/object/public/zones/';
+const DEPO = DEPO_URL + '/storage/v1/object/public/zones/';
 const AYAR_KEY = 'ko-launcher-ayar';
 let ayar = { modeller: true, muzik: true }; try { Object.assign(ayar, JSON.parse(localStorage.getItem(AYAR_KEY) || '{}')); } catch {}
 const ayarKaydet = () => { try { localStorage.setItem(AYAR_KEY, JSON.stringify(ayar)); } catch {} };

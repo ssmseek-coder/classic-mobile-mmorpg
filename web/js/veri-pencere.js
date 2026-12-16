@@ -3,7 +3,7 @@
 // Veriler sitede assets/esya/<kategori>.tsv (sıfırlar boş), ikonlar assets/esya/ikonlar.webp atlasında.
 // Veritabanı (Supabase items) site yayınlanınca sunucuda otomatik güncellenir (pg_cron → auto_import_items). GM seçtiği eşyayı envanterine alabilir.
 import { koWindow, toFront, mobilPencereSigdir } from './ko-pencere.js';
-import { SUPABASE_URL } from './config.js';
+import { DEPO_URL } from './config.js';
 import { BASE, loadMeta as loadEsyaMeta, loadDesc, iconHtml as esyaIcon, tooltipHtml, fromTsv, fromDb, nameColor, kendiAdli, KIND as KINDS, LABEL as LABELS } from './esya.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ROW = 38;
@@ -154,7 +154,7 @@ export function initVeriWindow({ sb, character, hud, say, onGive, onEdit = null,
     if (id === 'ozel') { const rows = (await ozel()).map(ozelSatir); data.set(id, rows); return rows; }
     // BETA eşyaları: normal eşyalardan ayrı, yeni numaralı kopyalar (items.category = 'beta'); envantere BETA eşyası olarak gelir
     if (id === 'beta') { const { data: bd } = sb ? await sb.from('items').select('*').eq('category', 'beta').order('num') : { data: [] }; const rows = (bd || []).map((row) => { const r = ozelSatir(row); r.cat = 'beta'; r.beta = true; return r; }); data.set(id, rows); return rows; }
-    const tsvUrl = id === 'zirh' ? `${SUPABASE_URL}/storage/v1/object/public/zones/esya/zirh.tsv` : `${BASE}/${id}.tsv`;
+    const tsvUrl = id === 'zirh' ? `${DEPO_URL}/storage/v1/object/public/zones/esya/zirh.tsv` : `${BASE}/${id}.tsv`;
     const t = await (await fetch(tsvUrl)).text();
     const iName = F.indexOf('strName'), iIk = F.indexOf('ikon');
     const rows = t.split('\n').map((l) => l.split('\t').map((v, i) => (i === iName || i === iIk ? v : v === '' ? 0 : Number(v))));

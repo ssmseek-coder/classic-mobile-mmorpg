@@ -4,6 +4,7 @@
 export const WS_URL = 'wss://ws.euroko.pro/oyun';
 
 export function wsAcikMi() {
+  try { if (sessionStorage.getItem('ko-yeni-api') === '1') return false; } catch {}   // yeni API denemesinde jeton başka sistemden: oyun sunucusu şimdilik kapalı
   try { if (/[?&]ws=0\b/.test(location.search) || localStorage.getItem('ko-ws') === '0') return false; } catch {}
   return true;   // varsayılan AÇIK; kapatmak: ?ws=0 veya localStorage 'ko-ws'='0'
 }

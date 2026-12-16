@@ -1,9 +1,9 @@
 // oyun.html giriş ekranında arka planda oyun dosyası yaması (launcher-sayfa.js ile aynı önbellek / mantık, ekransız).
 // Ana sayfadaki "Oyuna giriş" doğrudan oyun.html'e gelir; dosyalar burada giriş ekranının altında küçük bir çubukla güncellenir.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, DEPO_URL } from './config.js';
 
 const CACHE = 'ko-dosyalar-v3';
-const DEPO = SUPABASE_URL + '/storage/v1/object/public/zones/';
+const DEPO = DEPO_URL + '/storage/v1/object/public/zones/';
 const SURUM_KEY = 'ko-yama-surum';
 const AYAR_KEY = 'ko-launcher-ayar';
 let ayar = { modeller: true, muzik: true }; try { Object.assign(ayar, JSON.parse(localStorage.getItem(AYAR_KEY) || '{}')); } catch {}
