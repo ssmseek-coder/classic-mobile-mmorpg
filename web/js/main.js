@@ -446,6 +446,7 @@ function makeAvatar(nation, race, look, gear) {
 // (4.11) uzak oyuncuların eşya yüklemeleri: yükleme ekranı bunlar bitene dek (sınırlı süre) kalır → oyuncular eşyalarıyla birlikte görünür
 const DONANIM_BEKLEYEN = new Set();
 function donanimIzle(p) { if (!p?.then) return p; const q = Promise.resolve(p).catch(() => {}).finally(() => DONANIM_BEKLEYEN.delete(q)); DONANIM_BEKLEYEN.add(q); return p; }
+const _kal = { t: 0, izin: null, sayi: 0 };   // kalabalık sınırı (en yakın N oyuncu)
 const remotes = new Map();   // id -> { obj, target:{x,y,z,yaw} }
 const _frus = new THREE.Frustum(), _frusM = new THREE.Matrix4(), _rwp = new THREE.Vector3(), _rsf = new THREE.Sphere(new THREE.Vector3(), 2.2);   // (6.11) uzak oyuncu animasyon LOD
 const golgeler = createGolgeler({ world, player, remotes });   // hafif karakter gölgeleri (Seçenekler → DirectX)
@@ -891,6 +892,15 @@ function tickIc() {
   // diğer oyuncular: 120 ms gecikmeli ara değerleme (anlık paket dalgalanmasını yutar), paket gelmezse kısa süre hızla ileri kestirim
   const simdi = performance.now();
   _frus.setFromProjectionMatrix(_frusM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  // (17.12) kalabalık: yalnız en yakın N oyuncunun modeli çizilir / canlandırılır (KO "karakter gösterim sınırı" gibi).
+  //   Dokunmatik 20, masaüstü 40; window.__koKalabalik ile değiştirilebilir. Liste yarım saniyede bir yenilenir.
+  if (simdi - (_kal.t || 0) > 500) {
+    _kal.t = simdi; const N = Number(window.__koKalabalik) || (window.__koDok ? 20 : 40), px = player.position.x, pz = player.position.z;
+    const l = []; for (const r of remotes.values()) { const o = r.obj.position; l.push([Math.hypot(o.x - px, o.z - pz), r]); }
+    _kal.izin = l.length > N ? new Set(l.sort((a, b) => a[0] - b[0]).slice(0, N).map((x) => x[1])) : null;
+    _kal.sayi = l.length;
+  }
+  const _uzakSinir = window.__koDok ? 55 : 70, _animSik = _kal.sayi > 12;
   for (const r of remotes.values()) {
     const buf = r.buf; if (!buf?.length) continue;
     const rNow = simdi - (r._gec || 120);
@@ -915,7 +925,7 @@ function tickIc() {
     const mesafe = Math.hypot(o.x - player.position.x, o.z - player.position.z);
     // görünmez (Stealth/Hide) ve Cat's/Lupine Eyes'ım yoksa: hiçbir şeyi çizilmez (uzak gibi)
     // GM gizlenme (gg): oyuncular gizli GM'i hiç görmez (GM'ler görür)
-    const uzak = mesafe > 70 || (r.meta?.gg && !state.ghost) || (r.gz && state.gorunmez ? !state.gorunmez.uzakGuncelle(r) : false);
+    const uzak = mesafe > _uzakSinir || (_kal.izin && !_kal.izin.has(r) && !(String(state.seciliOyuncu?.id ?? state.arena?.secili ?? state.arena?.hedef ?? '') === String(r.id ?? '-'))) || (r.meta?.gg && !state.ghost) || (r.gz && state.gorunmez ? !state.gorunmez.uzakGuncelle(r) : false);
     if (!r.gz && ((r._alfa != null && r._alfa < 1) || (r.korumaBit && performance.now() < r.korumaBit))) state.gorunmez?.uzakGuncelle(r);   // giriş/doğma koruması: yanıp sönme
     r.obj.visible = !uzak;
     if (r.obj.userData.nameTag) r.obj.userData.nameTag.visible = mesafe <= 45;
@@ -935,7 +945,7 @@ function tickIc() {
       r._adt = (r._adt || 0) + dt;
       r.obj.getWorldPosition(_rwp); _rsf.center.copy(_rwp); _rsf.center.y += 1;
       const ekranda = _frus.intersectsSphere(_rsf);
-      const aralik = !ekranda ? 0.25 : mesafe > 50 ? 1 / 15 : mesafe > 30 ? 1 / 30 : 0;
+      const aralik = !ekranda ? 0.25 : mesafe > 50 ? 1 / 15 : mesafe > 30 ? 1 / 30 : (_animSik && mesafe > 12) ? 1 / 30 : 0;   // kalabalıkta 12 m ötesi 30 Hz
       if (r._adt >= aralik || (ekranda && c.onceBilgi?.())) {
         c.update(r._adt, ['run', 'walk', 'walk_back'].includes(want) ? KOSU_ANIM : 1); r._adt = 0;
         if (ekranda) etiketBasIzle(r.obj.userData.nameTag, c);
@@ -1935,7 +1945,7 @@ async function startMultiplayer({ sb, character }) {
       obj.userData.pel = meta.bot ? null : kralPel(id, meta.nation, meta.pel || null); obj.userData.pelHam = meta.bot ? null : (meta.pel || null); if (!meta.bot && obj.userData.chr && obj.userData.pel) pelerinUygula(BOOT.sb, obj.userData.chr, meta.race, obj.userData.pel).catch(() => {});
       obj.userData.bo = meta.bo || 100; obj.userData.don = meta.don || null;
       if (obj.userData.chr) fitName(obj, obj.userData.chr.group, obj.userData.nameTag);
-      obj.visible = false; world.add(obj); remotes.set(id, { obj, target: null, meta });
+      obj.visible = false; world.add(obj); remotes.set(id, { obj, target: null, meta, id });
       if (meta.gz) state.gorunmez?.uzakAyarla(remotes.get(id), true, meta.gzs);
       if (GMS.has(Number(id)) && meta.gmfx !== false) setTimeout(() => gmAura(obj, true), 500);
       if (GMS.has(Number(id)) && (meta.gp || meta.yd)) setTimeout(() => { const r = remotes.get(id); if (r) gmEkUzak(id, r); }, 1500);
