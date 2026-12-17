@@ -6580,3 +6580,10 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k121) ana ekran uygulaması: HUD durum çubuğunun / Dynamic Island'ın altında başlar */
 html.ko-ust #kohud { top: calc(var(--asgard-ust, 0px) * var(--ko-hud-zoom-inverse, 1)) !important; }
+
+/* (17.12) dokunmatik: isim etiketleri ~%15 küçük (kalabalıkta ekranı kaplamasın); sohbet balonları aynı */
+html.ko-dokunmatik .etiket:not(.balon) { font-size: 11px !important; }
+html.ko-dokunmatik .etiket .npc-id,
+html.ko-dokunmatik .etiket.alt-yazi,
+html.ko-dokunmatik .etiket.isim .isim-yazi { font-size: 10px !important; line-height: 13px !important; }
+html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
