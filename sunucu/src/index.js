@@ -25,7 +25,7 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
+const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -69,6 +69,7 @@ wss.on('connection', (ws) => {
   const sure = setTimeout(() => { if (!o) ws.close(4001, 'kimlik'); }, 6000);
   ws.on('message', async (ham) => {
     let m; try { m = JSON.parse(ham); } catch { return; }
+    if (m && m.t === 'ping') { ist.ping++; try { ws.send(JSON.stringify({ t: 'pong', n: m.n })); } catch {} return; }   // (18.12) RTT ölçümü: istemci ?perf=1 iken 2 sn'de bir; hiçbir oyun durumuna dokunmaz
     if (!o) {                                          // ilk mesaj: { t:'giris', jeton, char, kanal }
       if (m.t !== 'giris' || o === false) return;
       o = false;                                       // doğrulama sürerken ikinci giriş denemesini engelle
