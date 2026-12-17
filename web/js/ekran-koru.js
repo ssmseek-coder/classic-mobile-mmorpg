@@ -37,7 +37,7 @@ function ustAyar() {
     const st = calisanStandalone();
     const ust = Math.round(env > 0 ? env : (st && innerHeight > innerWidth ? 55 : 0));
     document.documentElement.style.setProperty('--asgard-ust', ust + 'px');
-    document.documentElement.classList.toggle('ko-ust', ust > 0 && st);
+    document.documentElement.classList.remove('ko-ust');   // (17.12) durum çubuğu 'black': iOS sayfayı zaten adanın altından başlatır
   } catch {}
 }
 const ustBaslat = () => { ustAyar(); setTimeout(ustAyar, 600); };
@@ -48,7 +48,7 @@ addEventListener('resize', () => setTimeout(ustAyar, 120)); addEventListener('or
 let kohudAyar = 0;
 setInterval(() => {
   try {
-    if (!calisanStandalone() || innerHeight <= innerWidth || yaziAcik()) return;
+    return;   // (17.12) kapalı: elle kaydırma ile durum çubuğu ayarı çakışıyordu
     const hp = document.querySelector('.ko-hp'), kh = document.getElementById('kohud'); if (!hp || !kh || hp.hidden || !hp.getClientRects().length) return;
     const ust = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--asgard-ust')) || 55;
     // iOS ana ekran uygulamasında ölçülen konum ile ekranda çizilen konum ~ güvenli alan kadar ayrışıyor (HUD adanın altında kalıyordu):
