@@ -51,7 +51,11 @@ setInterval(() => {
     if (!calisanStandalone() || innerHeight <= innerWidth || yaziAcik()) return;
     const hp = document.querySelector('.ko-hp'), kh = document.getElementById('kohud'); if (!hp || !kh || hp.hidden || !hp.getClientRects().length) return;
     const ust = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--asgard-ust')) || 55;
-    const fark = ust - hp.getBoundingClientRect().top;
+    // iOS ana ekran uygulamasında ölçülen konum ile ekranda çizilen konum ~ güvenli alan kadar ayrışıyor (HUD adanın altında kalıyordu):
+    // ek kaydırma varsayılan = güvenli alan; ?hudust=N ile elle ayarlanır (0 = ek yok), seçim hatırlanır
+    let ek = ust;
+    try { const q = new URLSearchParams(location.search).get('hudust'); if (q != null && q !== '') localStorage.setItem('ko-hudust', q); const k = localStorage.getItem('ko-hudust'); if (k != null && k !== '' && isFinite(Number(k))) ek = Number(k); } catch {}
+    const fark = ust + ek - hp.getBoundingClientRect().top;
     if (Math.abs(fark) < 2 || kohudAyar > 8) return;
     const z = parseFloat(getComputedStyle(kh).zoom) || 1; kohudAyar++;
     const simdi = parseFloat(kh.style.top) || 0;
