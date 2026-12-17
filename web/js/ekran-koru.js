@@ -53,7 +53,7 @@ setInterval(() => {
     const ust = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--asgard-ust')) || 55;
     // iOS ana ekran uygulamasında ölçülen konum ile ekranda çizilen konum ~ güvenli alan kadar ayrışıyor (HUD adanın altında kalıyordu):
     // ek kaydırma varsayılan = güvenli alan; ?hudust=N ile elle ayarlanır (0 = ek yok), seçim hatırlanır
-    let ek = ust;
+    let ek = 0;
     try { const q = new URLSearchParams(location.search).get('hudust'); if (q != null && q !== '') localStorage.setItem('ko-hudust', q); const k = localStorage.getItem('ko-hudust'); if (k != null && k !== '' && isFinite(Number(k))) ek = Number(k); } catch {}
     const fark = ust + ek - hp.getBoundingClientRect().top;
     if (Math.abs(fark) < 2 || kohudAyar > 8) return;
@@ -62,3 +62,12 @@ setInterval(() => {
     kh.style.setProperty('top', (simdi + fark / z) + 'px', 'important');
   } catch {}
 }, 900);
+
+// ?hudtani=1: HUD kutularını renkli çerçeveyle gösterir (HP paneli lime, #kohud macenta, buton şeridi sarı) — konum teşhisi için
+try {
+  if (new URLSearchParams(location.search).get('hudtani') === '1') {
+    const st = document.createElement('style');
+    st.textContent = '#kohud{outline:3px solid #f0f !important;outline-offset:-3px}.ko-hp{outline:3px solid #0f0 !important;opacity:1 !important;visibility:visible !important;z-index:99999 !important}#ust-dugmeler{outline:3px solid #ff0 !important}';
+    document.head.append(st);
+  }
+} catch {}
