@@ -731,7 +731,22 @@ function tick(t = performance.now()) {
   if (k >= 30 && k < 120) { const ar = 1000 / k; if (t - sonKare < ar * 0.9) return; sonKare = Math.max(sonKare + ar, t - ar); }
   else sonKare = t;
   if (_kareIsleri.length) { const l = _kareIsleri.splice(0); for (const f of l) { try { f(t); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare işi', e); } } }
+  const _p0 = PERF ? performance.now() : 0;
   try { tickIc(); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare hatası', e); }
+  if (PERF) perfKare(t, performance.now() - _p0);
+}
+// ?perf=1: takılma teşhisi — 50 ms'den uzun kareleri (aralık = iki kare arası, js = karenin JS süresi) ve tekrar aralığını gösterir
+const PERF = params.get('perf') === '1';
+let perfEl = null, perfSon = 0; const perfL = [];
+function perfKare(t, js) {
+  if (!perfEl) { perfEl = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;bottom:120px;z-index:99999;background:rgba(0,0,0,.75);color:#9f9;font:10px/1.3 monospace;padding:4px 6px;pointer-events:none;white-space:pre;max-width:60vw' }); document.body.append(perfEl); }
+  const ara = perfSon ? t - perfSon : 0; perfSon = t;
+  if (ara > 50 || js > 30) { perfL.push({ t, ara: Math.round(ara), js: Math.round(js) }); if (perfL.length > 8) perfL.shift(); }
+  if (((t | 0) % 500) < 17) {
+    const son = perfL.slice(-6).map((x) => `${((x.t - perfL[0].t) / 1000).toFixed(1)}s ara${x.ara} js${x.js}`).join('\n');
+    const gap = perfL.length > 1 ? ((perfL[perfL.length - 1].t - perfL[0].t) / (perfL.length - 1) / 1000).toFixed(1) : '-';
+    perfEl.textContent = `takilma (${perfL.length}) ort aralik ${gap}s pr ${renderer.getPixelRatio().toFixed(2)}\n${son}`;
+  }
 }
 function tickIc() {
   const dt = Math.min(clock.getDelta(), 0.1);
@@ -1004,7 +1019,7 @@ function uyarlaCozunurluk(f, now) {
   const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
   let yeni = cur;
   if (_prO.ort < dus && cur > taban + 0.01) yeni = Math.max(taban, cur - 0.05);
-  else if (_prO.ort > cik && cur < tavan - 0.01) yeni = Math.min(tavan, cur + 0.05);
+  else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {
