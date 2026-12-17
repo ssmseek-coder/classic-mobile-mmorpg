@@ -1542,7 +1542,7 @@ $('mini-dot').addEventListener('click', (e) => {
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : null; if (!ms) return;
       for (const m of ms) { anisoDoku(m.map); if (m.uniforms) for (const u of Object.values(m.uniforms)) anisoDoku(u?.value); }
     });
-    setInterval(() => anisoUygula(), 8000);
+    setInterval(() => anisoUygula(), window.__koDok ? 30000 : 8000);   // (17.12) dokunmatik: tüm sahne taraması 30 sn'de bir (8 sn'lik periyodik takılma)
     // Seçenekler: ekran sonrası işlem + dünya ayarları
     post = createPost(renderer);
     const fogMatsAll = () => [state.terrain?.userData.material, ...(state.water ? state.water.children.map((m) => m.material) : [])].filter((m) => m?.uniforms?.uFogNear);
