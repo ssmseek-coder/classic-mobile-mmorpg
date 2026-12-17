@@ -760,7 +760,7 @@ function tick(t = performance.now()) {
   const _p0 = PERF ? performance.now() : 0;
   try { tickIc(); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare hatası', e); }
   _fpsSay++;
-  if (PERF) perfKare(t, performance.now() - _p0);
+  if (PERF) { const _pk = performance.now(); perfKare(t, _pk - _p0); _pf.oz += performance.now() - _pk; _pf.ozN++; }
 }
 // ?perf=1: ölçüm paneli (18.12) — yalnız bu adresle açılır; kapalıyken hiçbir ölçüm kodu çalışmaz.
 //   Kare: son 60 sn'nin ortalama FPS'i, %1 low (en kötü %1 karelerin ortalama süresinden), 50 ms üstü kare sayısı + zaman damgaları
@@ -769,7 +769,7 @@ function tick(t = performance.now()) {
 //   (localStorage 'ko-perf-ozet', son 10; panelde "Kopyala").
 const PERF = params.get('perf') === '1';
 let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0;
-const _pf = { kare: [], uzun: [], ozet: null, ozetT: 0, msjOnce: null, msjHiz: { g: 0, c: 0 }, rpc: new Map(), basla: performance.now() };
+const _pf = { oz: 0, ozN: 0, say: null, sayT: 0, kare: [], uzun: [], ozet: null, ozetT: 0, msjOnce: null, msjHiz: { g: 0, c: 0 }, rpc: new Map(), basla: performance.now() };
 const _rpcTur = (ad) => (/^(mob_attack|mob_strike|mob_strike_toplu|mob_pet_strike|mob_dot_tik)$/.test(ad) ? 'saldiri' : /^(skill_use|pvp_skill|pvp_alan)$/.test(ad) ? 'yetenek' : null);
 if (PERF && BOOT?.sb?.rpc) {
   // RPC süre ölçümü: sb.rpc'nin döndürdüğü sorgu nesnesinin then'i sarılır (istek then ile başlar); dönen veri ve hata aynen geçer
@@ -799,7 +799,11 @@ function _perfHesap(t) {
   const ws = window.__koWs?.sayac || window.__ko?.wsSayac || null, rtt = ws?.rtt || [];
   const rpc = {};
   for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.map((x) => x.ms); rpc[tur] = { adet: m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
+  const jsA = _pf.kare.map((k) => k.js), czA = _pf.kare.map((k) => k.r);
+  const ortA = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null);
+  const kare = { jsOrt: ortA(jsA), jsP95: _yuzde(jsA, 0.95) && +_yuzde(jsA, 0.95).toFixed(1), czOrt: ortA(czA), czP95: _yuzde(czA, 0.95) && +_yuzde(czA, 0.95).toFixed(1), araOrt: ortA(ar), olcumMs: _pf.ozN ? +(_pf.oz / _pf.ozN).toFixed(2) : null };
   return {
+    kare, say: _pf.say, post: post?.durum?.() || null,
     sure: Math.round(sure), ortFps: +ort.toFixed(1), low1: +low1.toFixed(1), uzun50: _pf.uzun.length, enUzun: ar.length ? Math.round(Math.max(...ar)) : 0,
     rtt: rtt.length ? { son: rtt.at(-1), ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
     ws: ws ? { durum: window.__koWs?.durum || window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
@@ -814,11 +818,19 @@ function perfKare(t, js) {
     document.body.append(perfEl, b);
   }
   const ara = perfSon ? t - perfSon : 0; perfSon = t;
-  if (ara > 0) _pf.kare.push({ t, ara });
+  if (ara > 0) _pf.kare.push({ t, ara, js, r: _perfR });
   if (ara > 50) { _pf.uzun.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); }
   if (t - (_pf.msjT || 0) >= 1000) {   // saniyelik mesaj hızı
     const ws = window.__koWs?.sayac || window.__ko?.wsSayac; if (ws) { if (_pf.msjOnce) { const dt = (t - _pf.msjT) / 1000; _pf.msjHiz = { g: +((ws.msjGelen - _pf.msjOnce.g) / dt).toFixed(1), c: +((ws.msjGiden - _pf.msjOnce.c) / dt).toFixed(1) }; } _pf.msjOnce = { g: ws.msjGelen, c: ws.msjGiden }; }
     _pf.msjT = t;
+    if (t - _pf.sayT >= 10000) {   // 10 sn'de bir sayım (süresi de ölçülür)
+      _pf.sayT = t; const c0 = performance.now();
+      let obj = 0, mesh = 0, gor = 0, deri = 0; scene.traverse((o) => { obj++; if (o.isMesh) { mesh++; if (o.visible) gor++; if (o.isSkinnedMesh) deri++; } });
+      let mob = 0, mobYakin = 0; const ml = state.combat?.mobs; if (ml) for (const n of ml.values()) { mob++; if (n.obj?.visible) mobYakin++; }
+      const m = renderer.info.memory;
+      _pf.say = { nesne: obj, mesh, gorunurMesh: gor, iskeletli: deri, oyuncu: remotes.size, mob, mobGorunur: mobYakin, etiket: labels.size, dom: document.getElementsByTagName('*').length, geo: m.geometries, doku: m.textures, program: renderer.info.programs?.length ?? null, sayimMs: 0 };
+      _pf.say.sayimMs = +(performance.now() - c0).toFixed(1);
+    }
     const h = _perfHesap(t);
     if (t - _pf.basla >= 60000 && t - _pf.ozetT >= 60000) {   // 60 sn özeti
       _pf.ozetT = t; _pf.ozet = { saat: _saat(t), ...h };
@@ -833,6 +845,9 @@ function perfKare(t, js) {
       + `Ping ${h.rtt ? `${h.rtt.son} ms (ort ${h.rtt.ort} p95 ${h.rtt.p95} max ${h.rtt.max})` : 'yok'}  WS ${h.ws?.durum ?? '-'}\n`
       + `Mesaj gelen ${h.ws?.gelen ?? '-'} giden ${h.ws?.giden ?? '-'}  /sn ${h.ws ? `${h.ws.hizG}↓ ${h.ws.hizC}↑` : '-'}\n`
       + `Saldırı RPC ${f(h.rpc.saldiri)}\nYetenek RPC ${f(h.rpc.yetenek)}\n`
+      + `Kare js ort ${h.kare.jsOrt} p95 ${h.kare.jsP95} | çizim ort ${h.kare.czOrt} p95 ${h.kare.czP95} | ölçüm ${h.kare.olcumMs} ms\n`
+      + `Post ${h.post ? (h.post.tam ? 'TAM (' + h.post.neden + ')' : h.post.css ? 'css' : 'kapalı') : '-'}\n`
+      + (h.say ? `Sayım: oyuncu ${h.say.oyuncu} mob ${h.say.mobGorunur}/${h.say.mob} etiket ${h.say.etiket} mesh ${h.say.gorunurMesh}/${h.say.mesh} iskeletli ${h.say.iskeletli}\n  doku ${h.say.doku} geo ${h.say.geo} program ${h.say.program} dom ${h.say.dom} (sayım ${h.say.sayimMs} ms)\n` : '')
       + (uz ? `Uzun kareler:\n${uz}\n` : '')
       + (o ? `60 sn özeti ${o.saat}: FPS ${o.ortFps} / %1 ${o.low1} / >50ms ${o.uzun50} / ping ${o.rtt?.ort ?? '-'}` : 'İlk 60 sn özeti bekleniyor…');
   }
