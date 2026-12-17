@@ -58,18 +58,3 @@ setInterval(() => {
     kh.style.setProperty('top', (simdi + fark / z) + 'px', 'important');
   } catch {}
 }, 900);
-
-// GEÇİCİ TANI (ana ekran uygulaması): ekranın ortasının altında küçük ölçüm satırı; dokununca kapanır
-if (calisanStandalone()) setTimeout(() => {
-  try {
-    const d = document.createElement('div');
-    d.style.cssText = 'position:fixed;left:6px;right:6px;top:30%;z-index:2147483600;background:rgba(0,0,0,.8);color:#9f9;font:11px/1.35 monospace;padding:6px;border:1px solid #9f9;white-space:pre-wrap;pointer-events:auto';
-    d.addEventListener('click', () => d.remove()); document.body.append(d);
-    const yaz = () => {
-      const kh = document.getElementById('kohud'), hp = document.querySelector('.ko-hp'), vv = window.visualViewport, cs = (e) => (e ? getComputedStyle(e) : null);
-      const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px)'; document.body.append(pr); const env = getComputedStyle(pr).paddingTop; pr.remove();
-      d.textContent = `v=${document.querySelector('script[src*="main.js"]')?.src.split('?')[1] || '?'} cls=${document.documentElement.className.replace(/\s+/g, ',')}\nenv=${env} ust=${getComputedStyle(document.documentElement).getPropertyValue('--asgard-ust')} inner=${innerWidth}x${innerHeight} vv=${vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ' off=' + Math.round(vv.offsetTop) : '-'}\nkohud: top=${kh?.style.top || '-'} css=${cs(kh)?.top} zoom=${cs(kh)?.zoom} rect.top=${kh ? Math.round(kh.getBoundingClientRect().top) : '-'}\nhp: ${hp ? 'rect.top=' + Math.round(hp.getBoundingClientRect().top) + ' left=' + Math.round(hp.getBoundingClientRect().left) + ' h=' + Math.round(hp.getBoundingClientRect().height) + ' hidden=' + hp.hidden : 'yok'}\n(kapatmak için dokun)`;
-    };
-    yaz(); setInterval(yaz, 1500);
-  } catch {}
-}, 5000);
