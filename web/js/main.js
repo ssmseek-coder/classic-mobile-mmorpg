@@ -197,7 +197,7 @@ if (BOOT?.character) (() => {
 // ---------------- sahne
 // (7.11) ısınma: yüksek DPI ekranda (oran ≥ 1,5) MSAA kenar yumuşatma kapalı — pikseller zaten küçük, 4× örnekleme × 4× piksel GPU'yu çok ısıtıyordu;
 //   'high-performance' çift GPU'lu dizüstünde her zaman harici ekran kartını açtırıyordu → tarayıcı seçsin (çoğunlukla tümleşik, serin)
-const renderer = new THREE.WebGLRenderer({ canvas: $('sahne'), antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'default' });
+const renderer = new THREE.WebGLRenderer({ canvas: $('sahne'), antialias: (devicePixelRatio || 1) < 1.5 || /iPhone|iPad|Macintosh/.test(navigator.userAgent), powerPreference: 'default' });
 // (7.11) pil ile çalışırken (şarj olmuyor): en çok 30 FPS ve çizim oranı en çok 1,5
 window.__koPil = false;
 // Dokunmatik telefon / tablet (dizüstü dokunmatik ekranlar hariç: ekran kısa kenarı 1100 CSS pikselin altı): çizim çözünürlüğü ve efekt mesafesi
