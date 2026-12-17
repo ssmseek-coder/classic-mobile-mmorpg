@@ -6580,6 +6580,3 @@ html.ko-dokunmatik .ko-target.ko-target-us { margin-left: -112px !important; tra
 
 /* (k121) ana ekran uygulaması: HUD durum çubuğunun / Dynamic Island'ın altında başlar */
 html.ko-ust #kohud { top: calc(var(--asgard-ust, 0px) * var(--ko-hud-zoom-inverse, 1)) !important; }
-
-/* ana ekran uygulaması: can/mana paneli kökü visibility:hidden kalıyordu (teşhis 17.12) → çocuklar da görünmüyordu */
-#kohud .ko-hp { visibility: visible !important; }
