@@ -229,7 +229,7 @@ if (!renderer.capabilities.isWebGL2) { status('This browser does not support Web
 const tuval = { pr: null, w: 0, h: 0, uygula: () => {} };
 {
   const R = renderer, sp = R.setPixelRatio.bind(R), ss = R.setSize.bind(R), gp = R.getPixelRatio.bind(R);
-  const tavan = (v) => (document.documentElement.classList.contains('ko-tablet') || window.__koPil || window.__koDok ? Math.min(v, 1.5) : v);   // tablet / telefon / pil: GPU belleği sıkışıp bağlam düşmesin, kare hızı yükselsin
+  const tavan = (v) => (window.__koPil ? Math.min(v, 1.5) : document.documentElement.classList.contains('ko-tablet') || window.__koDok ? Math.min(v, 2) : v);   // (17.12) netlik: telefon / tablet 2 (eskiden 1,5)   // tablet / telefon / pil: GPU belleği sıkışıp bağlam düşmesin, kare hızı yükselsin
   R.setPixelRatio = (v) => { tuval.pr = Number(v) || 1; };
   R.getPixelRatio = () => tuval.pr ?? gp();
   // DİKKAT: three'nin setPixelRatio'su içeride this.setSize(eski genişlik, eski yükseklik) çağırır — bu iç çağrı istenen boyutun
@@ -1024,12 +1024,12 @@ function uyarlaCozunurluk(f, now) {
   if (now - _prO.son < 1500) return;
   // modeller bulanıklaşmasın: çözünürlük en çok %20 düşer (eskiden %45 → düşük FPS'te karakter / NPC dokuları belirgin şekilde bulanıklaşıyordu)
   // dokunmatik cihazlar / pil: gerçekte uygulanan üst sınır 1,5'tir (tuval.uygula) — döngü de aynı sınırı bilmeli, yoksa 1,6-2 arası boşa döner
-  const sinir = document.documentElement.classList.contains('ko-tablet') || window.__koPil || window.__koDok ? 1.5 : Infinity;
-  const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(1, tavan * (window.__koDok ? 0.7 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
+  const sinir = window.__koPil ? 1.5 : document.documentElement.classList.contains('ko-tablet') || window.__koDok ? 2 : Infinity;
+  const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(window.__koDok ? Math.min(tavan, 1.5) : 1, tavan * (window.__koDok ? 0.75 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
   const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
   let yeni = cur;
   if (_prO.ort < dus && cur > taban + 0.01) yeni = Math.max(taban, cur - 0.05);
-  else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
+  else if (_prO.ort > cik && cur < tavan - 0.01 && (!window.__koDok || now - _prO.son > 10000)) yeni = Math.min(tavan, cur + 0.05);
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {
