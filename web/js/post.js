@@ -116,7 +116,7 @@ export function createPost(renderer) {
         const css = typeof window !== 'undefined' && window.__koDok && yalnizRenk && !/[?&]post=1/.test(location.search);
         const c = renderer.domElement;
         if (css && active) { c.style.filter = `saturate(${U.uSat.value}) contrast(${U.uCon.value}) brightness(${U.uBright.value})`; active = false; }
-        else if (!css) c.style.filter = '';
+        else c.style.filter = '';   // renk ayarı yok (Normal) ya da tam işlem yolu: süzgeç kalmasın
       }
     },
     sisRengi(c) { if (c) U.uHazeCol.value.set(c.r, c.g, c.b); },
