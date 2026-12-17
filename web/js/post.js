@@ -119,6 +119,8 @@ export function createPost(renderer) {
         else c.style.filter = '';   // renk ayarı yok (Normal) ya da tam işlem yolu: süzgeç kalmasın
       }
     },
+    // (18.12) ölçüm paneli: ekran sonrası işlem açık mı, neden (yalnız okuma)
+    durum() { const n = []; if (U.uTone.value) n.push('ton'); if (U.uBloom.value) n.push('bloom'); if (U.uHaze.value) n.push('pus'); if (U.uBlur.value > 0.01) n.push('bulanik'); if (U.uSharp.value > 0.001) n.push('keskin'); if (U.uClarity.value > 0.001) n.push('netlik'); if (U.uVig.value) n.push('vinyet'); if (U.uGray.value) n.push('gri'); if (U.uVib.value) n.push('canli'); if (U.uRGB.value.x !== 1 || U.uRGB.value.y !== 1 || U.uRGB.value.z !== 1) n.push('rgb'); return { tam: active, css: !!renderer.domElement.style.filter, neden: n.join(',') || '-' }; },
     sisRengi(c) { if (c) U.uHazeCol.value.set(c.r, c.g, c.b); },
     render(scene, camera) {
       if (!active) { renderer.render(scene, camera); return; }

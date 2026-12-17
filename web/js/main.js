@@ -796,13 +796,13 @@ function _perfHesap(t) {
   const ort = sure > 0 ? (_pf.kare.length - 1) / sure : 0;
   const kotu = [...ar].sort((x, y) => y - x).slice(0, Math.max(1, Math.ceil(ar.length / 100)));
   const low1 = kotu.length ? 1000 / (kotu.reduce((x, y) => x + y, 0) / kotu.length) : 0;
-  const ws = window.__ko?.wsSayac || null, rtt = ws?.rtt || [];
+  const ws = window.__koWs?.sayac || window.__ko?.wsSayac || null, rtt = ws?.rtt || [];
   const rpc = {};
   for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.map((x) => x.ms); rpc[tur] = { adet: m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
   return {
     sure: Math.round(sure), ortFps: +ort.toFixed(1), low1: +low1.toFixed(1), uzun50: _pf.uzun.length, enUzun: ar.length ? Math.round(Math.max(...ar)) : 0,
     rtt: rtt.length ? { son: rtt.at(-1), ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
-    ws: ws ? { durum: window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
+    ws: ws ? { durum: window.__koWs?.durum || window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
     rpc, pr: +renderer.getPixelRatio().toFixed(2), dc: _perfC, surum: (document.querySelector('script[src*="main.js"]')?.src.match(/v=([^&]+)/) || [])[1] || '?',
   };
 }
@@ -817,7 +817,7 @@ function perfKare(t, js) {
   if (ara > 0) _pf.kare.push({ t, ara });
   if (ara > 50) { _pf.uzun.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); }
   if (t - (_pf.msjT || 0) >= 1000) {   // saniyelik mesaj hızı
-    const ws = window.__ko?.wsSayac; if (ws) { if (_pf.msjOnce) { const dt = (t - _pf.msjT) / 1000; _pf.msjHiz = { g: +((ws.msjGelen - _pf.msjOnce.g) / dt).toFixed(1), c: +((ws.msjGiden - _pf.msjOnce.c) / dt).toFixed(1) }; } _pf.msjOnce = { g: ws.msjGelen, c: ws.msjGiden }; }
+    const ws = window.__koWs?.sayac || window.__ko?.wsSayac; if (ws) { if (_pf.msjOnce) { const dt = (t - _pf.msjT) / 1000; _pf.msjHiz = { g: +((ws.msjGelen - _pf.msjOnce.g) / dt).toFixed(1), c: +((ws.msjGiden - _pf.msjOnce.c) / dt).toFixed(1) }; } _pf.msjOnce = { g: ws.msjGelen, c: ws.msjGiden }; }
     _pf.msjT = t;
     const h = _perfHesap(t);
     if (t - _pf.basla >= 60000 && t - _pf.ozetT >= 60000) {   // 60 sn özeti
