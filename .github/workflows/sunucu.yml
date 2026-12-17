@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -64,6 +64,7 @@ jobs:
             auth-test) $S 'bash -s' < scripts/sunucu/auth-test.sh ;;
             realtime-log) $S "cat /opt/asgard/realtime-log.txt" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
+            ping-test) $S "cd /opt/asgard/uygulama && node test/ping.js" ;;
             yuk)
               case "$OYUNCU$SURE$ALAN" in *[!0-9]*) echo "yalnız sayı"; exit 1 ;; esac
               $S "ulimit -n 8192; cd /opt/asgard/uygulama && (YUK_TESTI=1 PORT=8090 HOST=127.0.0.1 nohup node src/index.js > /tmp/yuk-sunucu.log 2>&1 & echo \$! > /tmp/yuk.pid); sleep 2; timeout 120 node test/yuk.js $OYUNCU $SURE $ALAN; kill \$(cat /tmp/yuk.pid) 2>/dev/null; true" ;;
