@@ -762,17 +762,79 @@ function tick(t = performance.now()) {
   _fpsSay++;
   if (PERF) perfKare(t, performance.now() - _p0);
 }
-// ?perf=1: takılma teşhisi — 50 ms'den uzun kareleri (aralık = iki kare arası, js = karenin JS süresi) ve tekrar aralığını gösterir
+// ?perf=1: ölçüm paneli (18.12) — yalnız bu adresle açılır; kapalıyken hiçbir ölçüm kodu çalışmaz.
+//   Kare: son 60 sn'nin ortalama FPS'i, %1 low (en kötü %1 karelerin ortalama süresinden), 50 ms üstü kare sayısı + zaman damgaları
+//   (ara = iki kare arası ms, js = karenin JS süresi, cz = çizim çağrısı). Ağ: WebSocket ping RTT, gelen/giden mesaj ve saniyelik hız.
+//   RPC: saldırı (mob_attack, mob_strike…) ve yetenek (skill_use, pvp_skill, pvp_alan) yanıt süreleri ayrı ayrı. 60 sn'de bir özet
+//   (localStorage 'ko-perf-ozet', son 10; panelde "Kopyala").
 const PERF = params.get('perf') === '1';
-let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0; const perfL = [];
+let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0;
+const _pf = { kare: [], uzun: [], ozet: null, ozetT: 0, msjOnce: null, msjHiz: { g: 0, c: 0 }, rpc: new Map(), basla: performance.now() };
+const _rpcTur = (ad) => (/^(mob_attack|mob_strike|mob_strike_toplu|mob_pet_strike|mob_dot_tik)$/.test(ad) ? 'saldiri' : /^(skill_use|pvp_skill|pvp_alan)$/.test(ad) ? 'yetenek' : null);
+if (PERF && BOOT?.sb?.rpc) {
+  // RPC süre ölçümü: sb.rpc'nin döndürdüğü sorgu nesnesinin then'i sarılır (istek then ile başlar); dönen veri ve hata aynen geçer
+  const asil = BOOT.sb.rpc.bind(BOOT.sb);
+  BOOT.sb.rpc = (ad, ...a) => {
+    const q = asil(ad, ...a), tur = _rpcTur(ad);
+    if (!tur || !q || typeof q.then !== 'function') return q;
+    const then0 = q.then.bind(q);
+    q.then = (ok, red) => { const t0 = performance.now(); return then0((v) => { _perfRpc(ad, performance.now() - t0, !!v?.error); return ok ? ok(v) : v; }, (e) => { _perfRpc(ad, performance.now() - t0, true); if (red) return red(e); throw e; }); };
+    return q;
+  };
+}
+function _perfRpc(ad, ms, hata) {
+  const tur = _rpcTur(ad); let r = _pf.rpc.get(tur); if (!r) _pf.rpc.set(tur, (r = { l: [], hata: 0, adlar: {} }));
+  r.l.push({ t: performance.now(), ms }); if (hata) r.hata++; r.adlar[ad] = (r.adlar[ad] || 0) + 1;
+}
+const _yuzde = (a, q) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
+const _saat = (pt) => new Date(Date.now() - (performance.now() - pt)).toTimeString().slice(0, 8);
+function _perfHesap(t) {
+  const P = 60000;
+  while (_pf.kare.length && t - _pf.kare[0].t > P) _pf.kare.shift();
+  while (_pf.uzun.length && t - _pf.uzun[0].t > P) _pf.uzun.shift();
+  const ar = _pf.kare.map((k) => k.ara), sure = _pf.kare.length > 1 ? (_pf.kare.at(-1).t - _pf.kare[0].t) / 1000 : 0;
+  const ort = sure > 0 ? (_pf.kare.length - 1) / sure : 0;
+  const kotu = [...ar].sort((x, y) => y - x).slice(0, Math.max(1, Math.ceil(ar.length / 100)));
+  const low1 = kotu.length ? 1000 / (kotu.reduce((x, y) => x + y, 0) / kotu.length) : 0;
+  const ws = window.__ko?.wsSayac || null, rtt = ws?.rtt || [];
+  const rpc = {};
+  for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.map((x) => x.ms); rpc[tur] = { adet: m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
+  return {
+    sure: Math.round(sure), ortFps: +ort.toFixed(1), low1: +low1.toFixed(1), uzun50: _pf.uzun.length, enUzun: ar.length ? Math.round(Math.max(...ar)) : 0,
+    rtt: rtt.length ? { son: rtt.at(-1), ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
+    ws: ws ? { durum: window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
+    rpc, pr: +renderer.getPixelRatio().toFixed(2), dc: _perfC, surum: (document.querySelector('script[src*="main.js"]')?.src.match(/v=([^&]+)/) || [])[1] || '?',
+  };
+}
 function perfKare(t, js) {
-  if (!perfEl) { perfEl = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;bottom:120px;z-index:99999;background:rgba(0,0,0,.75);color:#9f9;font:10px/1.3 monospace;padding:4px 6px;pointer-events:none;white-space:pre;max-width:60vw' }); document.body.append(perfEl); }
+  if (!perfEl) {
+    perfEl = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;bottom:120px;z-index:99999;background:rgba(0,0,0,.78);color:#9f9;font:10px/1.3 monospace;padding:4px 6px;white-space:pre;max-width:72vw;pointer-events:none' });
+    const b = Object.assign(document.createElement('button'), { textContent: 'Kopyala', style: 'position:fixed;left:4px;bottom:96px;z-index:99999;font:bold 11px Arial;padding:3px 8px;border-radius:6px;border:1px solid #9f9;background:#122;color:#9f9' });
+    b.addEventListener('click', () => { let x = ''; try { x = localStorage.getItem('ko-perf-ozet') || ''; } catch {} const s = JSON.stringify({ simdi: _perfHesap(performance.now()), ozetler: x ? JSON.parse(x) : [] }); navigator.clipboard?.writeText(s).then(() => hud.notice?.('Ölçüm özeti kopyalandı'), () => hud.notice?.('Kopyalanamadı')); });
+    document.body.append(perfEl, b);
+  }
   const ara = perfSon ? t - perfSon : 0; perfSon = t;
-  if (ara > 50 || js > 30) { perfL.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); if (perfL.length > 8) perfL.shift(); }
-  if (((t | 0) % 500) < 17) {
-    const son = perfL.slice(-6).map((x) => `${((x.t - perfL[0].t) / 1000).toFixed(1)}s ara${x.ara} js${x.js} cz${x.r}`).join('\n');
-    const gap = perfL.length > 1 ? ((perfL[perfL.length - 1].t - perfL[0].t) / (perfL.length - 1) / 1000).toFixed(1) : '-';
-    perfEl.textContent = `takilma (${perfL.length}) ort aralik ${gap}s pr ${renderer.getPixelRatio().toFixed(2)} dc ${_perfC}\n${son}`;
+  if (ara > 0) _pf.kare.push({ t, ara });
+  if (ara > 50) { _pf.uzun.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); }
+  if (t - (_pf.msjT || 0) >= 1000) {   // saniyelik mesaj hızı
+    const ws = window.__ko?.wsSayac; if (ws) { if (_pf.msjOnce) { const dt = (t - _pf.msjT) / 1000; _pf.msjHiz = { g: +((ws.msjGelen - _pf.msjOnce.g) / dt).toFixed(1), c: +((ws.msjGiden - _pf.msjOnce.c) / dt).toFixed(1) }; } _pf.msjOnce = { g: ws.msjGelen, c: ws.msjGiden }; }
+    _pf.msjT = t;
+    const h = _perfHesap(t);
+    if (t - _pf.basla >= 60000 && t - _pf.ozetT >= 60000) {   // 60 sn özeti
+      _pf.ozetT = t; _pf.ozet = { saat: _saat(t), ...h };
+      try { const l = JSON.parse(localStorage.getItem('ko-perf-ozet') || '[]'); l.push(_pf.ozet); localStorage.setItem('ko-perf-ozet', JSON.stringify(l.slice(-10))); } catch {}
+      console.info('[perf 60 sn]', JSON.stringify(_pf.ozet));
+    }
+    const f = (r) => (r ? `${r.adet} ist ort ${r.ort ?? '-'} p95 ${r.p95 ?? '-'} max ${r.max ?? '-'} ms${r.hata ? ` hata ${r.hata}` : ''}` : '-');
+    const uz = _pf.uzun.slice(-5).map((x) => `${_saat(x.t)} ara${x.ara} js${x.js} cz${x.r}`).join('\n');
+    const o = _pf.ozet;
+    perfEl.textContent = `${h.surum} pr ${h.pr} dc ${h.dc}  (son ${h.sure} sn)\n`
+      + `FPS ort ${h.ortFps}  %1 low ${h.low1}  >50ms: ${h.uzun50}  en uzun ${h.enUzun} ms\n`
+      + `Ping ${h.rtt ? `${h.rtt.son} ms (ort ${h.rtt.ort} p95 ${h.rtt.p95} max ${h.rtt.max})` : 'yok'}  WS ${h.ws?.durum ?? '-'}\n`
+      + `Mesaj gelen ${h.ws?.gelen ?? '-'} giden ${h.ws?.giden ?? '-'}  /sn ${h.ws ? `${h.ws.hizG}↓ ${h.ws.hizC}↑` : '-'}\n`
+      + `Saldırı RPC ${f(h.rpc.saldiri)}\nYetenek RPC ${f(h.rpc.yetenek)}\n`
+      + (uz ? `Uzun kareler:\n${uz}\n` : '')
+      + (o ? `60 sn özeti ${o.saat}: FPS ${o.ortFps} / %1 ${o.low1} / >50ms ${o.uzun50} / ping ${o.rtt?.ort ?? '-'}` : 'İlk 60 sn özeti bekleniyor…');
   }
 }
 const _ENGEL_TANI = params.get('engel') === '1';
