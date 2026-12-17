@@ -717,6 +717,23 @@ let sonKare = 0;
 // (6.11) ısınma / güç: pencere odakta değilken (başka program önde) ya da 60 sn hiç fare / klavye kullanılmazken (AFK) en çok 30 FPS;
 //   ilk dokunuşta hemen eski hıza döner
 let sonGirdi = performance.now();
+// (18.12) FPS göstergesi: can paneli / P simgesinin sağında, tüm oyunculara (saniyede bir güncellenir)
+let _fpsSay = 0;
+{
+  const el = document.createElement('div'); el.id = 'ko-fps';
+  el.style.cssText = 'position:fixed;z-index:5590;pointer-events:none;font:bold 11px/1 Arial,sans-serif;color:#ffe08a;text-shadow:1px 1px 0 #000,-1px 0 0 #000,0 -1px 0 #000;padding:2px 5px;border-radius:8px;background:rgba(0,0,0,.45);display:none;white-space:nowrap';
+  document.body.append(el);
+  let son = performance.now();
+  setInterval(() => {
+    const n = performance.now(), fps = Math.round(_fpsSay * 1000 / (n - son)); _fpsSay = 0; son = n;
+    const hp = [...document.querySelectorAll('.ko-hp')].find((e) => e.offsetParent && getComputedStyle(e).visibility !== 'hidden');
+    if (!hp || document.hidden) { el.style.display = 'none'; return; }
+    const r = hp.getBoundingClientRect();
+    el.style.left = Math.round(r.right + 34) + 'px'; el.style.top = Math.round(r.top + 6) + 'px';
+    el.style.color = fps >= 50 ? '#9dff7a' : fps >= 30 ? '#ffe08a' : '#ff7a6a';
+    el.textContent = fps + ' FPS'; el.style.display = '';
+  }, 1000);
+}
 // (17.12) oyun kendiliğinden sürüyorsa (joystick kilidiyle koşma, tıkla-yürü, hedefe saldırı, karakter yer değiştiriyor) 'girdi yok' sayılmaz:
 //   eskiden 15 sn ekrana dokunmadan kilitli koşunca oyun 30 FPS'e düşüyordu (hareket takılıyordu)
 const _etkinP = { x: 0, z: 0, t: 0 };
@@ -742,6 +759,7 @@ function tick(t = performance.now()) {
   if (_kareIsleri.length) { const l = _kareIsleri.splice(0); for (const f of l) { try { f(t); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare işi', e); } } }
   const _p0 = PERF ? performance.now() : 0;
   try { tickIc(); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare hatası', e); }
+  _fpsSay++;
   if (PERF) perfKare(t, performance.now() - _p0);
 }
 // ?perf=1: takılma teşhisi — 50 ms'den uzun kareleri (aralık = iki kare arası, js = karenin JS süresi) ve tekrar aralığını gösterir
