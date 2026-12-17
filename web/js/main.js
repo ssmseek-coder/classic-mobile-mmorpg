@@ -2164,6 +2164,21 @@ function silahGizleKur(st) {
 import('./gm-hizli-dugme.js').then((M) => M.gmDugmeleri(state, hud)).catch(() => {});   // (k118) GM: Gizlen / Hız düğmeleri
 
 state.sb = BOOT?.sb; state.zoneId = ZONE;
+// (17.12) ilk görünüş takılması: yeni yüklenen model sahneye eklenmeden ÖNCE dokuları GPU'ya yüklenir ve gölgelendiricileri
+//   arka planda derlenir; modeller sırayla (kare başına bir) hazırlanır — yeni canavar / NPC görüş alanına girerken kare donmaz
+{
+  let sira = Promise.resolve();
+  const kare = () => new Promise((r) => requestAnimationFrame(() => r()));
+  state.isit = (obj) => (sira = sira.then(async () => {
+    try {
+      const dk = new Set();
+      obj.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const v of Object.values(m)) if (v?.isTexture) dk.add(v); });
+      let i = 0; for (const t of dk) { try { renderer.initTexture(t); } catch {} if (++i % 3 === 0) await kare(); }
+      if (renderer.compileAsync) await Promise.race([renderer.compileAsync(obj, camera, scene), new Promise((r) => setTimeout(r, 1500))]);
+    } catch {}
+    await kare();
+  }));
+}
 state.benKonum = () => ({ x: player.position.x, z: player.position.z });
 state.engelTara = () => import('./engel-tara.js').then((M) => M.engelTara(state)).catch(() => {});
 try { if (new URLSearchParams(location.search).get('engeltara') === '1') { const t = setInterval(() => { if (state.col && state.heightAt && state.world) { clearInterval(t); setTimeout(() => state.engelTara(), 1500); } }, 1000); } } catch {}   // (k126) ?engeltara=1: harita engel taraması

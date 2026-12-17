@@ -112,7 +112,7 @@ export async function startCombat(ctx) {
     n.load = () => {
       if (n.loading) return; n.loading = true;
       const make = t.model && hasNpc(t.model) ? createNpc(t.model) : hasMonster(t.model) ? createMonster(t.model) : null;
-      make?.then((mm) => {
+      make?.then(async (mm) => { if (mm && state.isit) await state.isit(mm.group); return mm; }).then((mm) => {
         if (!mm || !npcs.has(r.id)) return;
         obj.children.filter((c) => c.isMesh && c !== obj.userData.hit).forEach((c) => (c.visible = false));
         const k = t.size / 100; mm.group.scale.set(k, k, k);
