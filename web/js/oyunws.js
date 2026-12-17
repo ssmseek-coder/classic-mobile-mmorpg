@@ -16,7 +16,8 @@ export function svAcikMi() {
 }
 
 export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
-  let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, sayac = { gelen: 0, giden: 0 };
+  let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
+  const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
   const durum = (d) => { try { onDurum(d); } catch {} };
   durum('baslatiliyor');
   async function ac() {
@@ -24,9 +25,11 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
     let jeton = null; try { jeton = (await sb.auth.getSession())?.data?.session?.access_token; } catch {}
     if (!jeton) { durum('jeton yok'); zaman = setTimeout(ac, 5000); return; }
     try { ws = new WebSocket(WS_URL); } catch { durum('hata'); return; }
-    ws.onopen = () => ws.send(JSON.stringify({ t: 'giris', jeton, char: String(charId), kanal }));
+    ws.onopen = () => gonderHam(JSON.stringify({ t: 'giris', jeton, char: String(charId), kanal }));
     ws.onmessage = (e) => {
+      sayac.msjGelen++; sayac.baytGelen += (e.data?.length || 0);
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === 'pong') { const t0 = sayac.pingBekle.get(m.n); if (t0 != null) { sayac.pingBekle.delete(m.n); sayac.rtt.push(Math.round(performance.now() - t0)); if (sayac.rtt.length > 60) sayac.rtt.shift(); } return; }
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
       else if (m.t === 'vur' || m.t === 'yet') { const b = bekleyen.get(m.n); if (b) { bekleyen.delete(m.n); clearTimeout(b.z); b.coz(m.hata ? null : m.r); } }
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
@@ -35,17 +38,20 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {} }) {
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };
     ws.onclose = (e) => { durum('kopuk kod=' + (e?.code ?? '?')); kopt(); }; ws.onerror = () => { try { ws?.close(); } catch {} };
   }
+  // (18.12) RTT ölçümü yalnız ?perf=1 iken (oyuncu trafiğine ek yük yok): 2 sn'de bir ping
+  const PERF_WS = /[?&]perf=1\b/.test(location.search);
+  if (PERF_WS) setInterval(() => { if (!(hazir && ws?.readyState === 1)) return; const n = ++sayac.pingNo; sayac.pingBekle.set(n, performance.now()); if (sayac.pingBekle.size > 20) sayac.pingBekle.delete(sayac.pingBekle.keys().next().value); try { gonderHam(JSON.stringify({ t: 'ping', n })); } catch {} }, 2000);
   ac();
   return {
-    gonder(pl) { if (hazir && ws?.readyState === 1) { try { ws.send(JSON.stringify({ t: 'pos', p: pl })); sayac.giden++; } catch {} } },
+    gonder(pl) { if (hazir && ws?.readyState === 1) { try { gonderHam(JSON.stringify({ t: 'pos', p: pl })); sayac.giden++; } catch {} } },
     // sunucuya vuruş isteği: yanıt (sonuç nesnesi) ya da null (hata / bağlı değil / zaman aşımı → çağıran eski yola döner)
     vur(mob, mx, mz) {
       if (!(hazir && ws?.readyState === 1)) return Promise.resolve(null);
-      return new Promise((coz) => { const n = ++no; const z = setTimeout(() => { bekleyen.delete(n); coz(null); }, 9000); bekleyen.set(n, { coz, z }); try { ws.send(JSON.stringify({ t: 'vur', n, mob, mx, mz })); } catch { bekleyen.delete(n); clearTimeout(z); coz(null); } });
+      return new Promise((coz) => { const n = ++no; const z = setTimeout(() => { bekleyen.delete(n); coz(null); }, 9000); bekleyen.set(n, { coz, z }); try { gonderHam(JSON.stringify({ t: 'vur', n, mob, mx, mz })); } catch { bekleyen.delete(n); clearTimeout(z); coz(null); } });
     },
     yet(skill, mob, mx, mz) {
       if (!(hazir && ws?.readyState === 1)) return Promise.resolve(null);
-      return new Promise((coz) => { const n = ++no; const z = setTimeout(() => { bekleyen.delete(n); coz(null); }, 9000); bekleyen.set(n, { coz, z }); try { ws.send(JSON.stringify({ t: 'yet', n, skill, mob, mx, mz })); } catch { bekleyen.delete(n); clearTimeout(z); coz(null); } });
+      return new Promise((coz) => { const n = ++no; const z = setTimeout(() => { bekleyen.delete(n); coz(null); }, 9000); bekleyen.set(n, { coz, z }); try { gonderHam(JSON.stringify({ t: 'yet', n, skill, mob, mx, mz })); } catch { bekleyen.delete(n); clearTimeout(z); coz(null); } });
     },
     kapat() { kapali = true; clearTimeout(zaman); try { ws?.close(); } catch {} },
     sayac, get hazir() { return hazir; },
