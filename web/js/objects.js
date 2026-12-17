@@ -133,11 +133,17 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
   // Görüş mesafesi dışındaki örnekleri çizme (orijinal: CN3ShapeMgr görünür hücre listesi).
   // Kamera 16 m'den fazla yer değiştirince yeniden hesaplanır.
   const last = new THREE.Vector3(1e9, 0, 0);
+  // (17.12) kırpma tek karede değil, kümelere bölünüp birkaç kareye yayılır (yürürken her 16 m'de bir tüm örnek dizilerinin
+  //   aynı karede yeniden yazılıp GPU'ya gönderilmesi kısa takılma yapıyordu)
+  let sira = 0, cDist = 0, cFar = 0; const cPos = new THREE.Vector3();
   const cull = (camLocal, dist, far = dist) => {
-    if (last.distanceToSquared(camLocal) < 256) return;
-    last.copy(camLocal);
+    if (last.distanceToSquared(camLocal) >= 256) { last.copy(camLocal); cPos.copy(camLocal); cDist = dist; cFar = far; sira = batches.length; }
+    if (sira <= 0) return;
+    const adim = Math.max(8, Math.ceil(batches.length / 6));
+    const bas = batches.length - sira, son = Math.min(batches.length, bas + adim); sira -= son - bas;
+    camLocal = cPos; dist = cDist; far = cFar;
     let vis = 0;
-    for (const b of batches) {
+    for (let bi = bas; bi < son; bi++) { const b = batches[bi];
       const arr = b.mesh.instanceMatrix.array; let n = 0;
       for (let j = 0; j < b.count; j++) {
         const r = b.cr[j * 4 + 3], dx = b.cr[j * 4] - camLocal.x, dz = b.cr[j * 4 + 2] - camLocal.z;
@@ -155,8 +161,9 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
         b.mesh.count = n; b.mesh.visible = n > 0;
         if (n) { b.mesh.instanceMatrix.needsUpdate = true; b.mesh.computeBoundingSphere(); }
       }
-      vis += n;
+      b.vis = n;
     }
+    for (const b of batches) vis += b.vis || 0;
     group.userData.stats.visible = vis;
   };
 
