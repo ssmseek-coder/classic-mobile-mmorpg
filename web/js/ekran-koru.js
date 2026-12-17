@@ -83,6 +83,14 @@ try {
       let st = document.getElementById('hud-tani-css');
       if (st) st.remove();
       else { st = document.createElement('style'); st.id = 'hud-tani-css'; st.textContent = '#kohud{outline:3px solid #f0f !important;outline-offset:-3px}.ko-hp{outline:3px solid #0f0 !important}#ust-dugmeler{outline:3px solid #ff0 !important}'; document.head.append(st); }
+      try {
+        const hp = document.querySelector('.ko-hp'); let d = document.getElementById('hud-tani-kutu');
+        if (!d) { d = document.createElement('div'); d.id = 'hud-tani-kutu'; d.style.cssText = 'position:fixed;left:6px;right:6px;top:55%;z-index:2147483600;background:rgba(0,0,0,.85);color:#9f9;font:11px/1.3 monospace;padding:6px;white-space:pre-wrap;pointer-events:auto'; d.addEventListener('click', () => d.remove()); document.body.append(d); }
+        const r = hp?.getBoundingClientRect(), c = hp ? getComputedStyle(hp) : null, kh = document.getElementById('kohud');
+        const zinc = []; for (let e = hp; e && zinc.length < 6; e = e.parentElement) { const q = getComputedStyle(e); zinc.push(`${e.id || e.className.toString().slice(0, 14) || e.tagName} pos=${q.position} z=${q.zIndex} op=${q.opacity} vis=${q.visibility} ov=${q.overflow} tr=${q.transform === 'none' ? '-' : 'T'} top=${q.top}`); }
+        const nokta = document.elementsFromPoint(100, (r?.top || 80) + 20).slice(0, 4).map((e) => e.id || e.className.toString().slice(0, 18) || e.tagName).join(' > ');
+        d.textContent = `HP rect=${r ? [r.left, r.top, r.width, r.height].map(Math.round) : 'yok'} disp=${c?.display} op=${c?.opacity} vis=${c?.visibility} z=${c?.zIndex}\nkohud top=${kh && Math.round(kh.getBoundingClientRect().top)} h=${kh && Math.round(kh.getBoundingClientRect().height)}\nHP noktasinda: ${nokta}\n${zinc.join('\n')}\n(kapatmak icin dokun)`;
+      } catch {}
     }
   }, { capture: true, passive: true });
 } catch {}
