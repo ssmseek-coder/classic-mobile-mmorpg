@@ -71,3 +71,18 @@ try {
     document.head.append(st);
   }
 } catch {}
+
+// Ana ekran uygulamasında adres çubuğu olmadığı için teşhis kısayolu: sol üst köşeye (60×60) 2 sn içinde 5 kez dokun → HUD çerçeveleri açılır / kapanır
+try {
+  let tk = [];
+  addEventListener('pointerdown', (e) => {
+    if (e.clientX > 60 || e.clientY > 60) return;
+    const n = performance.now(); tk = tk.filter((x) => n - x < 2000); tk.push(n);
+    if (tk.length >= 5) {
+      tk = [];
+      let st = document.getElementById('hud-tani-css');
+      if (st) st.remove();
+      else { st = document.createElement('style'); st.id = 'hud-tani-css'; st.textContent = '#kohud{outline:3px solid #f0f !important;outline-offset:-3px}.ko-hp{outline:3px solid #0f0 !important}#ust-dugmeler{outline:3px solid #ff0 !important}'; document.head.append(st); }
+    }
+  }, { capture: true, passive: true });
+} catch {}
