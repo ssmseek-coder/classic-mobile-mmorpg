@@ -109,6 +109,15 @@ export function createPost(renderer) {
       U.uGrade.value = 0;   // 'Deadsoft renk tonları' kaldırıldı
       U.uHaze.value = fx11 ? (o.dxHaze ?? 40) / 100 : 0;   // (7.11) DX-9 / Klasik: pus yok (görüntü puslu / bulanık görünmesin)   // klasik modda da hafif pus (oyun biraz puslu)
       active = U.uTone.value > 0 || U.uBloom.value > 0 || U.uGrade.value > 0 || U.uHaze.value > 0 || U.uBlur.value > 0.01 || U.uSharp.value > 0.001 || U.uClarity.value > 0.001 || Math.abs(U.uBright.value - 1) > 0.001 || U.uRGB.value.x !== 1 || U.uRGB.value.y !== 1 || U.uRGB.value.z !== 1 || o.mode && o.mode !== 'normal';
+      // (17.12) dokunmatik: yalnız renk ayarı (doygunluk / kontrast / parlaklık) varsa ekran kopyası + tam ekran geçişi yerine
+      //   tuvale CSS süzgeci (iOS'ta kare başına ekran kopyası GPU'yu bekletiyordu: çizim süresinin büyük kısmı). ?post=1 ile eski yol.
+      {
+        const yalnizRenk = U.uTone.value === 0 && U.uBloom.value === 0 && U.uHaze.value === 0 && U.uBlur.value <= 0.01 && U.uSharp.value <= 0.001 && U.uClarity.value <= 0.001 && U.uVig.value === 0 && U.uGray.value === 0 && U.uVib.value === 0 && U.uRGB.value.x === 1 && U.uRGB.value.y === 1 && U.uRGB.value.z === 1;
+        const css = typeof window !== 'undefined' && window.__koDok && yalnizRenk && !/[?&]post=1/.test(location.search);
+        const c = renderer.domElement;
+        if (css && active) { c.style.filter = `saturate(${U.uSat.value}) contrast(${U.uCon.value}) brightness(${U.uBright.value})`; active = false; }
+        else if (!css) c.style.filter = '';
+      }
     },
     sisRengi(c) { if (c) U.uHazeCol.value.set(c.r, c.g, c.b); },
     render(scene, camera) {
