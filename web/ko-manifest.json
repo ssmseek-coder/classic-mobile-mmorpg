@@ -1,5 +1,5 @@
 {
-  "v": "mxs0waib",
+  "v": "mxs191ca",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15486,8 +15486,8 @@
       "89c97239bb45"
     ],
     "js/combat.js": [
-      186900,
-      "614f995593fc"
+      187796,
+      "72075f1f2ba2"
     ],
     "js/config.js": [
       4215,
@@ -15794,8 +15794,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      197619,
-      "1c3fe4d9e798"
+      197932,
+      "5d825864e5ad"
     ],
     "js/mineguard.js": [
       6321,

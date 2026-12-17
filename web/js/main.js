@@ -738,15 +738,15 @@ function tick(t = performance.now()) {
 }
 // ?perf=1: takılma teşhisi — 50 ms'den uzun kareleri (aralık = iki kare arası, js = karenin JS süresi) ve tekrar aralığını gösterir
 const PERF = params.get('perf') === '1';
-let perfEl = null, perfSon = 0; const perfL = [];
+let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0; const perfL = [];
 function perfKare(t, js) {
   if (!perfEl) { perfEl = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;bottom:120px;z-index:99999;background:rgba(0,0,0,.75);color:#9f9;font:10px/1.3 monospace;padding:4px 6px;pointer-events:none;white-space:pre;max-width:60vw' }); document.body.append(perfEl); }
   const ara = perfSon ? t - perfSon : 0; perfSon = t;
-  if (ara > 50 || js > 30) { perfL.push({ t, ara: Math.round(ara), js: Math.round(js) }); if (perfL.length > 8) perfL.shift(); }
+  if (ara > 50 || js > 30) { perfL.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); if (perfL.length > 8) perfL.shift(); }
   if (((t | 0) % 500) < 17) {
-    const son = perfL.slice(-6).map((x) => `${((x.t - perfL[0].t) / 1000).toFixed(1)}s ara${x.ara} js${x.js}`).join('\n');
+    const son = perfL.slice(-6).map((x) => `${((x.t - perfL[0].t) / 1000).toFixed(1)}s ara${x.ara} js${x.js} cz${x.r}`).join('\n');
     const gap = perfL.length > 1 ? ((perfL[perfL.length - 1].t - perfL[0].t) / (perfL.length - 1) / 1000).toFixed(1) : '-';
-    perfEl.textContent = `takilma (${perfL.length}) ort aralik ${gap}s pr ${renderer.getPixelRatio().toFixed(2)}\n${son}`;
+    perfEl.textContent = `takilma (${perfL.length}) ort aralik ${gap}s pr ${renderer.getPixelRatio().toFixed(2)} dc ${_perfC}\n${son}`;
   }
 }
 function tickIc() {
@@ -960,7 +960,9 @@ function tickIc() {
     state.yardimci?.update(dt);   // GM yardımcıları (sahiplerini izler)
     tuval.uygula();   // (7.11) bekleyen tuval boyutu / oranı yalnız burada (çizimden hemen önce) — siyah kare yok
     if (state.izleyici?.aktif) state.izleyici.kare(dt, clock.elapsedTime);   // GM izleyici görüntüsü (panel tuvaline), ana çizimden önce
+    const _r0 = PERF ? performance.now() : 0;
     if (post) post.render(scene, camera); else renderer.render(scene, camera);
+    if (PERF) { _perfR = performance.now() - _r0; _perfC = renderer.info.render.calls; }
     invPreview(dt); if (bubbles.size) tickBubbles(clock.elapsedTime);
     updateLabels();
   }
@@ -1028,8 +1030,8 @@ function uyarlaCozunurluk(f, now) {
   const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(window.__koDok ? Math.min(tavan, 1.5) : 1, tavan * (window.__koDok ? 0.75 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
   const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
   let yeni = cur;
-  if (_prO.ort < dus && cur > taban + 0.01) yeni = Math.max(taban, cur - 0.05);
-  else if (_prO.ort > cik && cur < tavan - 0.01 && (!window.__koDok || now - _prO.son > 10000)) yeni = Math.min(tavan, cur + 0.05);
+  if (_prO.ort < dus && cur > taban + 0.01) yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05);   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
+  else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {

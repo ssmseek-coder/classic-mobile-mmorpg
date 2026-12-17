@@ -1025,8 +1025,19 @@ export async function startCombat(ctx) {
   }
   const MOB_TETIK = 5, MOB_TETIK_SURE = 3000;   // saldırgan mob: 5 m tetikleme, 3 sn bekleme
   const MOB_GORUS = 70;   // moblar her bölgede 70 m'den görünür
+  // (17.12) mob animasyon ayrıntı düzeyi (kemik pozu JS'te hesaplanıyor — kalabalık bölgede kare başına en pahalı iş):
+  //   ekran dışı 4 Hz, 40 m ötesi 15 Hz, 20 m ötesi 30 Hz, yakın / hedef / saldıran her kare. Olaylar birikmiş süreyle yine zamanında tetiklenir.
+  const _mf = new THREE.Frustum(), _mm = new THREE.Matrix4(), _ms = new THREE.Sphere();
+  function mobAnim(n, dt, dp) {
+    n._adt = (n._adt || 0) + dt;
+    _ms.center.copy(n.obj.position); _ms.center.y += 1; _ms.radius = 2 * ((n.t?.size || 100) / 100);
+    const ekr = _mf.intersectsSphere(_ms);
+    const ara = n === target || n.atkUntil > performance.now() ? 0 : !ekr ? 0.25 : dp > 40 ? 1 / 15 : dp > 20 ? 1 / 30 : 0;
+    if (n._adt >= ara) { n.model.update(n._adt); n._adt = 0; }
+  }
   function update(dt, t) {
     mobSahip = [];
+    _mf.setFromProjectionMatrix(_mm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     // saldırı modunda silah duruşu; son vuruştan 5 sn sonra normal duruş
     state.savasDurus = (attacking && target) || performance.now() - (state.savasSon || -1e9) < 5000 ? savasDurusu() : null;
     for (const n of npcs.values()) {
@@ -1049,7 +1060,7 @@ export async function startCombat(ctx) {
       if (dp > MOB_GORUS && !n.aggro) { n.obj.visible = false; continue; }
       n.tag.visible = dp <= 15 && FXN();
       if (!n.model) n.load();
-      if (isDead(n)) { n.model?.update(dt); olumKare(n, dt); continue; }   // ceset: yerinde, ölüm pozunda
+      if (isDead(n)) { if (n.model) mobAnim(n, dt, dp); olumKare(n, dt); continue; }   // ceset: yerinde, ölüm pozunda
       const now = performance.now();
       // ---- çok oyunculu: herkes aynı mobu aynı yerde görsün.
       //  * boşta dolaşma / korkuluk: mob kimliği + ortak saatten belirlenen yol (her istemcide aynı, ağ trafiği yok)
@@ -1123,7 +1134,7 @@ export async function startCombat(ctx) {
       n.obj.position.copy(n.pos); n.obj.rotation.y = n.yaw;
       // korkulukların iskelet animasyonu yok (KO'da da): darbe alınca kısa sallanma
       if (n.t.korkuluk && n.model?.group) { const k = Math.max(0, (n.sars || 0) - now) / 350; n.model.group.rotation.x = k > 0 ? Math.sin(k * 18) * 0.12 * k : 0; }
-      if (n.model) { if (!(n.atkUntil > now)) n.model.setClip(n.moving ? (engaged || n.returning || n.uzKos ? 'run' : 'walk') : 'breath'); n.model.update(dt); }
+      if (n.model) { if (!(n.atkUntil > now)) n.model.setClip(n.moving ? (engaged || n.returning || n.uzKos ? 'run' : 'walk') : 'breath'); mobAnim(n, dt, dp); }
       // basit canlandırma
       // yalnız işaretli parçalar (yer tutucu modelin bacak/kanat/gövde halkaları) — her karede tüm model ağacı gezilmez
       if (!n._animP || n._animP.k !== n.obj.children.length) { const L = []; n.obj.traverse((m) => { if (m.userData.leg || m.userData.wing || m.userData.seg != null) L.push(m); }); n._animP = { k: n.obj.children.length, L }; }
