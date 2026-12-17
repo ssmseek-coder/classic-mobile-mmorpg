@@ -717,6 +717,14 @@ let sonKare = 0;
 // (6.11) ısınma / güç: pencere odakta değilken (başka program önde) ya da 60 sn hiç fare / klavye kullanılmazken (AFK) en çok 30 FPS;
 //   ilk dokunuşta hemen eski hıza döner
 let sonGirdi = performance.now();
+// (17.12) oyun kendiliğinden sürüyorsa (joystick kilidiyle koşma, tıkla-yürü, hedefe saldırı, karakter yer değiştiriyor) 'girdi yok' sayılmaz:
+//   eskiden 15 sn ekrana dokunmadan kilitli koşunca oyun 30 FPS'e düşüyordu (hareket takılıyordu)
+const _etkinP = { x: 0, z: 0, t: 0 };
+function oyunEtkin() {
+  const p = player.position, n = performance.now();
+  if (Math.abs(p.x - _etkinP.x) + Math.abs(p.z - _etkinP.z) > 0.05) { _etkinP.x = p.x; _etkinP.z = p.z; _etkinP.t = n; }
+  return n - _etkinP.t < 3000 || !!state.joy?.kilit || !!state.target || !!state.combat?.target;
+}
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => { sonGirdi = performance.now(); }, { passive: true, capture: true });
 // (6.11) diğer sürekli döngüler (dünya nesneleri, hava, yapraklar) kendi rAF'ları yerine ana karede çalışır → FPS sınırına uyar
 //   (önceden 144 Hz ekranda FPS 60'a sınırlıyken bile bu döngüler saniyede 144 kez dönüyordu)
@@ -728,7 +736,7 @@ function tick(t = performance.now()) {
   // sınır karenin %90'ı ile denetlenir ve hedef zamana göre ilerler: ekran tazeleme hızı sınıra eşitken (60 Hz / 60 FPS) rAF zamanlamasındaki
   // küçük sapmalar kare atlatıp anlık 30 FPS'e düşürmesin
   let k = Number(window.koSecenek?.kare) || 0;
-  if (!document.hidden && (!document.hasFocus() || t - sonGirdi > 15000 || window.__koPil)) k = k >= 30 && k < 120 ? Math.min(k, 30) : 30;   // (7.11) odak yok / 15 sn girdi yok / pil: 30 FPS
+  if (!document.hidden && ((!window.__koDok && !document.hasFocus()) || (t - sonGirdi > 15000 && !oyunEtkin()) || window.__koPil)) k = k >= 30 && k < 120 ? Math.min(k, 30) : 30;   // (7.11) odak yok / 15 sn girdi yok / pil: 30 FPS
   if (k >= 30 && k < 120) { const ar = 1000 / k; if (t - sonKare < ar * 0.9) return; sonKare = Math.max(sonKare + ar, t - ar); }
   else sonKare = t;
   if (_kareIsleri.length) { const l = _kareIsleri.splice(0); for (const f of l) { try { f(t); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare işi', e); } } }
@@ -749,6 +757,7 @@ function perfKare(t, js) {
     perfEl.textContent = `takilma (${perfL.length}) ort aralik ${gap}s pr ${renderer.getPixelRatio().toFixed(2)} dc ${_perfC}\n${son}`;
   }
 }
+const _ENGEL_TANI = params.get('engel') === '1';
 function tickIc() {
   const dt = Math.min(clock.getDelta(), 0.1);
   const k = state.keys;
@@ -777,7 +786,7 @@ function tickIc() {
   if (state.donus > 0) { const a = Math.min(state.donus, dt * Math.PI / 0.4); state.camYaw += a; state.donus -= a; if (state.donus <= 1e-4) state.donus = 0; }   // (3.11) yalnız kamera döner; karakter yönü değişmez
   const p = player.position;
   const before = p.clone();
-  const ENGEL_TANI = (() => { try { return new URLSearchParams(location.search).get('engel') === '1'; } catch { return false; } })();   // ?engel=1: yürüme neden durdu
+  const ENGEL_TANI = _ENGEL_TANI;   // ?engel=1: yürüme neden durdu (her karede adres çözümlemesi yerine bir kez)
   // orijinal hareket: adım adım (en fazla 0.5 m), engelle karşılaşınca durur
   const walk = (dx, dz, dist) => {
     let moved = false;
@@ -853,19 +862,27 @@ function tickIc() {
 
   kenarKaydir(dt);
   // üçüncü şahıs kamera (araziye girmez)
+  // (17.12) akıcı kamera: bakış yüksekliği basamak / nesne yüzeyi geçişlerinde yumuşak izler (anlık y sıçraması kamerayı sarsıyordu);
+  //   engel nedeniyle kısalan kamera uzaklığı hemen kısalır (duvarın içini göstermez) ama yavaşça geri açılır (ağaç / direk yanından geçerken
+  //   kameranın ileri-geri zıplaması yok). Işınlanma / büyük farkta anında oturur.
+  const _gy = p.y + 1.6;
+  if (state._kamY == null || Math.abs(_gy - state._kamY) > 3) state._kamY = _gy; else state._kamY += (_gy - state._kamY) * Math.min(1, dt * 14);
   let cx = p.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
   let cz = p.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-  let cy = p.y + 1.6 + Math.sin(state.camPitch) * state.camDist;
+  let cy = state._kamY + Math.sin(state.camPitch) * state.camDist;
   cy = Math.max(cy, state.heightAt(cx, cz) + 0.8);
-  if (state.col) {
-    const hx = p.x, hy = p.y + 1.6, hz = p.z;
-    let vx = cx - hx, vy = cy - hy, vz = cz - hz; const L = Math.hypot(vx, vy, vz); vx /= L; vy /= L; vz /= L;
-    const hit = state.col.segment(hx, hy, hz, vx, vy, vz, L);
-    if (hit >= 0 && hit > 0.6) { const k = hit - 0.3; cx = hx + vx * k; cy = hy + vy * k; cz = hz + vz * k; }
+  {
+    const hx = p.x, hy = state._kamY, hz = p.z;
+    let vx = cx - hx, vy = cy - hy, vz = cz - hz; const L = Math.hypot(vx, vy, vz) || 1; vx /= L; vy /= L; vz /= L;
+    let istek = L;
+    if (state.col) { const hit = state.col.segment(hx, hy, hz, vx, vy, vz, L); if (hit >= 0 && hit > 0.6) istek = hit - 0.3; }
+    const cur = state._kamL == null || Math.abs((state._kamL || 0) - istek) > 25 ? istek : state._kamL;
+    state._kamL = istek < cur ? istek : cur + (istek - cur) * Math.min(1, dt * 4);
+    const k = Math.min(L, state._kamL); cx = hx + vx * k; cy = hy + vy * k; cz = hz + vz * k;
   }
   camera.position.copy(toThree(cx, cy, cz));
   if (state.nameSp) state.nameSp.visible = FX.names;   // kamera yakınken de isim görünür
-  camera.lookAt(toThree(p.x, p.y + 1.6, p.z));
+  camera.lookAt(toThree(p.x, state._kamY, p.z));
   // izleyici modu açıkken görüş kırpması izleyici kamerasına göre (GM haritada uzaklara bakarken nesneler kaybolmasın)
   const izK = state.izleyici?.aktif ? state.izleyici.konum : null, kx = izK ? izK.x : cx, ky = izK ? izK.y : cy, kz = izK ? izK.z : cz;
   const izUzak = izK ? 1400 : WORLD_DIST;   // izleyicide sis yok: uzaklar da çizilir
@@ -900,7 +917,7 @@ function tickIc() {
     _kal.izin = l.length > N ? new Set(l.sort((a, b) => a[0] - b[0]).slice(0, N).map((x) => x[1])) : null;
     _kal.sayi = l.length;
   }
-  const _uzakSinir = window.__koDok ? 55 : 70, _animSik = _kal.sayi > 12;
+  const _uzakSinir = 70, _animSik = _kal.sayi > 12;
   for (const r of remotes.values()) {
     const buf = r.buf; if (!buf?.length) continue;
     const rNow = simdi - (r._gec || 120);
