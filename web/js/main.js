@@ -755,6 +755,20 @@ let _fpsSay = 0;
 // (17.12) oyun kendiliğinden sürüyorsa (joystick kilidiyle koşma, tıkla-yürü, hedefe saldırı, karakter yer değiştiriyor) 'girdi yok' sayılmaz:
 //   eskiden 15 sn ekrana dokunmadan kilitli koşunca oyun 30 FPS'e düşüyordu (hareket takılıyordu)
 const _etkinP = { x: 0, z: 0, t: 0 };
+// (18.12, 4b) pil kısıtı yalnız 60 sn dokunmadan + hareketsizken ve tehlike yokken: PvP bölgesi, 70 m içinde düşman oyuncu, sana saldıran mob
+const _PVP = new Set(['freezone_a', 'freezone_b', 'freezone_c', 'ronark_land', 'ronark', 'battle', 'arena', 'bifrost', 'krowaz', 'juraid', 'border_defence', 'chaos']);
+let _tehT = 0, _teh = false;
+function tehlikeVar() {
+  const n = performance.now(); if (n - _tehT < 1000) return _teh; _tehT = n;
+  try {
+    const z = String(state.zone || ZONE || '').toLowerCase();
+    if (_PVP.has(z) || state.arena?.icinde?.()) return (_teh = true);
+    const p = player.position, ulus = Number(BOOT?.character?.nation);
+    for (const r of remotes.values()) { if (Number(r.meta?.nation) !== ulus && Math.hypot(r.obj.position.x - p.x, r.obj.position.z - p.z) < 70) return (_teh = true); }
+    const ml = state.combat?.mobs; if (ml) for (const m of ml.values()) if (m.aggro && !m.petHedef && m.obj?.visible) return (_teh = true);
+  } catch {}
+  return (_teh = false);
+}
 function oyunEtkin() {
   const p = player.position, n = performance.now();
   if (Math.abs(p.x - _etkinP.x) + Math.abs(p.z - _etkinP.z) > 0.05) { _etkinP.x = p.x; _etkinP.z = p.z; _etkinP.t = n; }
@@ -772,7 +786,7 @@ function tick(t = performance.now()) {
   // küçük sapmalar kare atlatıp anlık 30 FPS'e düşürmesin
   let k = Number(window.koSecenek?.kare) || 0;
   if (PERF) _pf.raf++;
-  if (!document.hidden && ((!window.__koDok && !document.hasFocus()) || (t - sonGirdi > 15000 && !oyunEtkin()) || window.__koPil)) { k = k >= 30 && k < 120 ? Math.min(k, 30) : 30; if (PERF) _pf.kisitli++; }   // (7.11) odak yok / 15 sn girdi yok / pil: 30 FPS
+  if (!document.hidden && ((!window.__koDok && !document.hasFocus()) || (t - sonGirdi > 60000 && !oyunEtkin() && !tehlikeVar()) || window.__koPil)) { k = k >= 30 && k < 120 ? Math.min(k, 30) : 30; if (PERF) _pf.kisitli++; }   // (7.11) odak yok / 15 sn girdi yok / pil: 30 FPS
   if (k >= 30 && k < 120) { const ar = 1000 / k; if (t - sonKare < ar * 0.9) { if (PERF) _pf.atla++; return; } sonKare = Math.max(sonKare + ar, t - ar); }
   else sonKare = t;
   if (_kareIsleri.length) { const l = _kareIsleri.splice(0); for (const f of l) { try { f(t); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare işi', e); } } }
