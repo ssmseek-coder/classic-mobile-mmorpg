@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test, ronark-mob]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test, ronark-mob, ronark-duzen-test, ronark-duzen-uygula]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -63,6 +63,8 @@ jobs:
             yeni-test) $S "cat /opt/asgard/yeni-test-rapor.txt" ;;
             auth-test) $S 'bash -s' < scripts/sunucu/auth-test.sh ;;
             ronark-mob) $S 'bash -s' < scripts/sunucu/ronark-mob.sh ;;
+            ronark-duzen-test) $S "cat > /tmp/ronark-duzen.sql" < supabase/migrations/20261218180000_ronark_land_layout_and_closed_zones.sql && $S 'RD_SQL=/tmp/ronark-duzen.sql bash -s -- test' < scripts/sunucu/ronark-duzen.sh ;;
+            ronark-duzen-uygula) $S "cat > /tmp/ronark-duzen.sql" < supabase/migrations/20261218180000_ronark_land_layout_and_closed_zones.sql && $S 'RD_SQL=/tmp/ronark-duzen.sql bash -s -- uygula' < scripts/sunucu/ronark-duzen.sh ;;
             realtime-log) $S "cat /opt/asgard/realtime-log.txt" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             ping-test) $S "cd /opt/asgard/uygulama && node test/ping.js" ;;
