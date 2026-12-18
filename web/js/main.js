@@ -119,6 +119,24 @@ if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE,
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
 const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|eslant|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);
 const ZONE_INFO = BOOT?.sb ? BOOT.sb.from('zones').select('name,start_x,start_z').eq('id', ZONE).maybeSingle().then(({ data }) => { if (data?.name && ZONE !== 'moradon' && !ARENA) hud.zone(data.name, ZONE); return data; }, () => null) : Promise.resolve(null);
+
+ // Ronark Land (freezone_b): kullanıcı haritasındaki iki kırmızı yan bölge 2048×2048 oyun koordinatına çevrildi.
+const RONARK_LAND_CLOSED = ZONE === 'freezone_b' ? [
+  [[2,2046],[998,2046],[998,1234],[864,1192],[754,1184],[683,1108],[579,1137],[463,1140],[369,1194],[180,1293],[2,1293]],
+  [[998,728],[1132,768],[1240,810],[1375,888],[1457,892],[1522,857],[1606,891],[1732,833],[2046,772],[2046,0],[998,0]],
+] : null;
+function ronarkLandKapali(x, z) {
+  if (!RONARK_LAND_CLOSED || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+  for (const poly of RONARK_LAND_CLOSED) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
 // Eslant: meydanın batısındaki taş kapıya (portal 441 / 556) 5 m yaklaşan oyuncu kendi kalesine ışınlanır (Karus → Luferson, El Morad → El Morad Castle)
 let eslantKapiMesgul = false, eslantKapiSon = 0;
 function eslantKapi() {
@@ -897,6 +915,7 @@ function tickIc() {
     while (dist > 1e-4) {
       const d = Math.min(dist, 0.5); dist -= d;
       const n = moveStep(state.col, state.heightAt, state.normalAt, p, dx, dz, d, state.world, state.ghost);
+      if (n && ronarkLandKapali(n.x, n.z)) { moveStep.neden = 'Ronark Land kapalı bölge'; return moved ? 'kısmi' : false; }
       if (!n) {
         if (ENGEL_TANI && performance.now() - (walk._tn || 0) > 1500) { walk._tn = performance.now(); hud.notice?.(`Engel: ${moveStep.neden} @ ${p.x.toFixed(0)},${p.z.toFixed(0)}`); }
         return moved ? 'kısmi' : false;
@@ -1378,6 +1397,12 @@ $('mini-dot').addEventListener('click', (e) => {
       if (false && BOOT?.sb) import('./bilezik.js').then(({ initBilezik }) => { state.bilezik = initBilezik({ sb: BOOT.sb, state, benId: c.id, remotes }); }).catch((e) => console.warn('bilezik', e));   // KO ilk 3 klan bileziği
       if (BOOT?.sb) import('./rutbe.js').then(({ initRutbe }) => { state.rutbe = initRutbe({ sb: BOOT.sb, hud }); state.rutbe.isaretle(state.nameSp.userData.el, c.id); for (const [rid, r] of remotes) state.rutbe.isaretle(r.obj.userData.nameTag?.userData.el, rid); }).catch((e) => console.warn('rütbe', e));
       if (state.avatar) fitName(player, state.avatar.group, state.nameSp);
+    }
+    // Eski kayıtta kapalı alanda kalan karakter güvenli biçimde kendi kampına alınır.
+    if (ronarkLandKapali(sx, sz)) {
+      const karus = Number(BOOT?.character?.nation) === 1;
+      sx = karus ? 1380 : 620; sz = karus ? 1085 : 910;
+      hud.notice?.('Closed side area. You have been moved to your nation camp.', 'hata');
     }
     let sy = state.heightAt(sx, sz);
     if (state.col) {   // platform/köprü üstündeyse onun yüzeyine koy
@@ -2035,7 +2060,7 @@ async function runCommand(line) {
   const { handleCommand } = await import('./gm.js');
   await handleCommand(line, { sb: BOOT.sb, character: BOOT.character, say: (t, cls) => addLine(null, t, 0, cls), net: state.net, npcUi: state.npcUi, gmWin: state.gmWin, isGm: !!state.ghost, hud,
     konum: () => ({ x: +player.position.x.toFixed(1), z: +player.position.z.toFixed(1) }),
-    isinla: (x, z) => { player.position.set(x, state.heightAt(x, z), z); state.target = null; marker.visible = false; state.net?.kick?.(); } });
+    isinla: (x, z) => { if (ronarkLandKapali(x, z)) { hud.notice?.('Ronark Land kapalı bölgeye ışınlanamazsın.', 'hata'); return; } player.position.set(x, state.heightAt(x, z), z); state.target = null; marker.visible = false; state.net?.kick?.(); } });
 }
 async function startMultiplayer({ sb, character }) {
   if (!document.getElementById('yukleniyor')?.classList.contains('bitti')) window.__koYuklendi = false;
@@ -2052,7 +2077,8 @@ async function startMultiplayer({ sb, character }) {
     onCagir: (state.cagrildi = (p) => {
       const x = Number(p.x), z = Number(p.z); if (!Number.isFinite(x) || !Number.isFinite(z)) return;
       hud.info?.(p.ad && !p.gm ? `${p.ad} has summoned you.` : `GM ${p.gm || ''} has summoned you.`, 'tamam');
-      if (p.zone == null || String(p.zone) === String(character.zone)) {   // (k119) tip / boş bölge farkı yüzünden yeniden yükleme yoluna düşmesin (sunucu aynı bölgeyi zaten şart koşuyor)
+      if (p.zone == null || String(p.zone) === String(character.zone)) {
+          if (ronarkLandKapali(x, z)) { hud.notice?.('Ronark Land kapalı bölgeye ışınlanma engellendi.', 'hata'); return; }   // (k119) tip / boş bölge farkı yüzünden yeniden yükleme yoluna düşmesin (sunucu aynı bölgeyi zaten şart koşuyor)
          player.position.set(x, state.heightAt(x, z), z); state.target = null; if (p.ad && !p.gm) setTimeout(() => { try { state.combat?.benFx?.(401, { eklem: 2, omur: 3000 }); } catch {} }, 60); marker.visible = false; state.net?.kick?.(); return; }
       state.net?.halt?.(); const u = new URL(location.href); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('bolge'); u.searchParams.set('karakter', character.id);
       setTimeout(() => location.replace(u.toString()), 400);
