@@ -171,7 +171,7 @@ if (BOOT?.character) (() => {
 // (7.11) ısınma: yüksek DPI ekranda (oran ≥ 1,5) MSAA kenar yumuşatma kapalı — pikseller zaten küçük, 4× örnekleme × 4× piksel GPU'yu çok ısıtıyordu;
 //   'high-performance' çift GPU'lu dizüstünde her zaman harici ekran kartını açtırıyordu → tarayıcı seçsin (çoğunlukla tümleşik, serin)
 const renderer = new THREE.WebGLRenderer({ canvas: $('sahne'), antialias: (devicePixelRatio || 1) < 1.5, powerPreference: 'default' });
-// (7.11) pil ile çalışırken (şarj olmuyor): en çok 30 FPS ve çizim oranı en çok 1,5
+// Pil ile çalışırken FPS sınırı uygulanmaz; yalnızca çizim oranı güç tasarrufu için en çok 1,5 olur.
 window.__koPil = false;
 try { navigator.getBattery?.().then((b) => { const f = () => { window.__koPil = !b.charging; }; f(); b.addEventListener('chargingchange', f); }).catch(() => {}); } catch {}
 if (!renderer.capabilities.isWebGL2) { status('This browser does not support WebGL2.'); throw new Error('WebGL2 yok'); }
@@ -199,7 +199,7 @@ if (!renderer.capabilities.isWebGL2) { status('This browser does not support Web
 const tuval = { pr: null, w: 0, h: 0, uygula: () => {} };
 {
   const R = renderer, sp = R.setPixelRatio.bind(R), ss = R.setSize.bind(R), gp = R.getPixelRatio.bind(R);
-  const tavan = (v) => (document.documentElement.classList.contains('ko-tablet') || window.__koPil ? Math.min(v, 1.5) : v);   // tablet: GPU belleği sıkışıp bağlam düşmesin
+  const tavan = (v) => (document.documentElement.classList.contains('ko-tablet') || window.__koPil ? Math.min(v, 1.5) : v);   // tablet/pil: GPU belleği ve ısınma koruması
   R.setPixelRatio = (v) => { tuval.pr = Number(v) || 1; };
   R.getPixelRatio = () => tuval.pr ?? gp();
   // DİKKAT: three'nin setPixelRatio'su içeride this.setSize(eski genişlik, eski yükseklik) çağırır — bu iç çağrı istenen boyutun
@@ -664,10 +664,7 @@ const KOSU_ANIM = 1;   // koşu/yürüme klibi normal hızda (yalnız hareket h�
 // ana döngü: bir karede hata olsa bile döngü durmaz (önceden tek bir hata oyunu tamamen donduruyordu)
 let tickHata = 0;
 let sonKare = 0;
-// (6.11) ısınma / güç: pencere odakta değilken (başka program önde) ya da 60 sn hiç fare / klavye kullanılmazken (AFK) en çok 30 FPS;
-//   ilk dokunuşta hemen eski hıza döner
-let sonGirdi = performance.now();
-for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => { sonGirdi = performance.now(); }, { passive: true, capture: true });
+// AFK kalmak veya pencere odağını kaybetmek seçili FPS değerini değiştirmez.
 // (6.11) diğer sürekli döngüler (dünya nesneleri, hava, yapraklar) kendi rAF'ları yerine ana karede çalışır → FPS sınırına uyar
 //   (önceden 144 Hz ekranda FPS 60'a sınırlıyken bile bu döngüler saniyede 144 kez dönüyordu)
 const _kareIsleri = [];
@@ -678,7 +675,7 @@ function tick(t = performance.now()) {
   // sınır karenin %90'ı ile denetlenir ve hedef zamana göre ilerler: ekran tazeleme hızı sınıra eşitken (60 Hz / 60 FPS) rAF zamanlamasındaki
   // küçük sapmalar kare atlatıp anlık 30 FPS'e düşürmesin
   let k = Number(window.koSecenek?.kare) || 0;
-  if (!document.hidden && (!document.hasFocus() || t - sonGirdi > 15000 || window.__koPil)) k = k >= 30 && k < 120 ? Math.min(k, 30) : 30;   // (7.11) odak yok / 15 sn girdi yok / pil: 30 FPS
+
   if (k >= 30 && k < 120) { const ar = 1000 / k; if (t - sonKare < ar * 0.9) return; sonKare = Math.max(sonKare + ar, t - ar); }
   else sonKare = t;
   if (_kareIsleri.length) { const l = _kareIsleri.splice(0); for (const f of l) { try { f(t); } catch (e) { if (tickHata++ < 5) console.error('[KO] kare işi', e); } } }
