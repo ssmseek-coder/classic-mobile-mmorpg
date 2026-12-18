@@ -1,5 +1,5 @@
 // Kuleler (towers tablosu): GM'ler kurar/düzenler; düşman ulustan oyuncular kulenin hasar alanına (çap) girince
-// kule 1.5 sn'de bir ateş eder. Hasar ve menzil denetimi sunucuda (tower_strike RPC). Kule kimliklerini yalnızca GM'ler görür.
+// kule 0.5 sn'de bir ateş eder. Hasar ve menzil denetimi sunucuda (tower_strike RPC). Kule kimliklerini yalnızca GM'ler görür.
 import * as THREE from '../vendor/three.module.min.js';
 import { loadNpcMeta, hasNpc, createNpc } from './character.js';
 
@@ -138,7 +138,7 @@ export async function startTowers({ zone, world, state, player, sb, character, n
     for (const e of byId.values()) {
       if (e.t.kind === 'anit' || e.t.nation === character.nation || !e.t.nation) continue;
       if (Math.hypot(p.x - e.t.x, p.z - e.t.z) > e.t.range / 2) continue;
-      if (now - (lastShot.get(e.t.id) || 0) < 1500) continue;
+      if (now - (lastShot.get(e.t.id) || 0) < 500) continue;
       lastShot.set(e.t.id, now); hedef.push(e);
     }
     if (!hedef.length) return;
@@ -245,7 +245,7 @@ export async function startTowers({ zone, world, state, player, sb, character, n
           s.onHit?.();
         }
       }
-      checkT += dt; if (checkT > 0.3) { checkT = 0; check(); }
+      checkT += dt; if (checkT > 0.1) { checkT = 0; check(); }
       anitGuncelle();
     },
   };
