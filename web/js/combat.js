@@ -1014,71 +1014,13 @@ export async function startCombat(ctx) {
     mobBitti.clear();
     if (l.length) state.net?.mob?.(l);
   }
-  /** Mob konumları için istemci tarafı zaman damgalı tampon.
-   *  Yayın aralığı aynı kalır; alıcı, paketler arasındaki konumu 60 FPS'te ara değerler.
-   */
-  const MOB_UZAK_TAMPON = 10;
-  const MOB_UZAK_GECIKME_MIN = 180;
-  const MOB_UZAK_GECIKME_MAX = 360;
-  function mobUzakOrnek(n, now) {
-    const b = n.uzBuf;
-    if (!b?.length) return n.uz;
-    const oynat = now - Math.max(MOB_UZAK_GECIKME_MIN, Math.min(MOB_UZAK_GECIKME_MAX, n.uzGec || 200));
-    if (b.length === 1 || oynat <= b[0].at) return b[0];
-    let i = 1;
-    while (i < b.length && b[i].at < oynat) i++;
-    if (i < b.length) {
-      const a = b[i - 1], c = b[i], sure = Math.max(1, c.at - a.at);
-      const k = Math.max(0, Math.min(1, (oynat - a.at) / sure));
-      const dy = ((c.yaw - a.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      return {
-        ...c,
-        x: a.x + (c.x - a.x) * k,
-        z: a.z + (c.z - a.z) * k,
-        yaw: a.yaw + dy * k,
-        m: k < 0.5 ? a.m : c.m,
-        r: k < 0.5 ? a.r : c.r,
-      };
-    }
-    // Kısa paket boşluğunda son iki örnekten en fazla 100 ms ileri kestirim yap.
-    const son = b[b.length - 1], onceki = b.length > 1 ? b[b.length - 2] : null;
-    const ileri = Math.min(100, Math.max(0, oynat - son.at));
-    if (!onceki || !ileri) return son;
-    const sure = Math.max(1, son.at - onceki.at);
-    let vx = (son.x - onceki.x) * 1000 / sure, vz = (son.z - onceki.z) * 1000 / sure;
-    const hiz = Math.hypot(vx, vz), tavan = Math.max(1, (n.t.run || 4) * 1.5);
-    if (hiz > tavan) { const k = tavan / hiz; vx *= k; vz *= k; }
-    return { ...son, x: son.x + vx * ileri / 1000, z: son.z + vz * ileri / 1000 };
-  }
   /** başka istemcinin yönettiği mob konumları (net 'mob') */
   function mobUzak(l) {
     const now = performance.now();
     for (const [id, x, z, yaw, m, r, a, h, ts] of l || []) {
       const n = npcs.get(id); if (!n) continue;
-      if (!h) {
-        if (n.uz && Number(n.uz.h) !== meId) {
-          n.uz = null; n.uzBuf = null; n.uzOrt = 0; n.uzSap = 15; n.uzGec = 200;
-        }
-        continue;
-      }
-      const sahip = Number(h), eski = n.uz, sahipDegisti = !eski || Number(eski.h) !== sahip || now - eski.at > 1600;
-      if (sahipDegisti) { n.uzBuf = []; n.uzOrt = 150; n.uzSap = 15; n.uzGec = 200; }
-      const buf = n.uzBuf || (n.uzBuf = []), son = buf[buf.length - 1];
-      if (son) {
-        const aralik = now - son.at;
-        if (aralik >= 20 && aralik <= 1600) {
-          n.uzOrt = n.uzOrt ? n.uzOrt * 0.85 + aralik * 0.15 : aralik;
-          n.uzSap = (n.uzSap ?? 15) * 0.85 + Math.abs(aralik - n.uzOrt) * 0.15;
-          n.uzGec = Math.max(MOB_UZAK_GECIKME_MIN, Math.min(MOB_UZAK_GECIKME_MAX, n.uzOrt + 2 * n.uzSap + 20));
-        }
-        // Uzun paket aralığında normal koşu mesafesini sıçrama sanma; yalnız olağan dışı sıçramada tamponu sıfırla.
-        const sapan = Math.max(8, (n.t.run || 4) * Math.min(aralik, 1600) / 1000 * 1.75 + 2);
-        if (Math.hypot(x - son.x, z - son.z) > sapan) buf.length = 0;
-      }
-      const ornek = { x, z, yaw, m, r, a, h: sahip, ts, at: now };
-      buf.push(ornek);
-      while (buf.length > MOB_UZAK_TAMPON) buf.shift();
-      n.uz = ornek;
+      if (!h) { if (n.uz && !(n.uz.h && Number(n.uz.h) === meId)) n.uz = null; continue; }
+      n.uz = { x, z, yaw, m, r, a, h, ts, at: now };
     }
   }
   const MOB_TETIK = 5, MOB_TETIK_SURE = 3000;   // saldırgan mob: 5 m tetikleme, 3 sn bekleme
@@ -1128,13 +1070,10 @@ export async function startCombat(ctx) {
       if (uzakSahip && (n.aggro || n.returning)) { n.aggro = false; n.returning = false; n.claim = 0; }
       let engaged = false;
       if (uzakSahip) {
-        // Zaman damgalı tampon, ağ paketleri arasında mobu kare kare oynatır; ikinci bir yumuşatma gecikmesi eklenmez.
-        const ara = mobUzakOrnek(n, now);
-        if (ara) {
-          n.pos.x = ara.x; n.pos.z = ara.z;
-          if (!n.t.korkuluk) n.yaw = ara.yaw;
-          n.moving = !!ara.m; n.uzKos = !!ara.r;
-        }
+        const k = Math.min(1, dt * 10);
+        if (Math.hypot(uz.x - n.pos.x, uz.z - n.pos.z) > 8) { n.pos.x = uz.x; n.pos.z = uz.z; }
+        else { n.pos.x += (uz.x - n.pos.x) * k; n.pos.z += (uz.z - n.pos.z) * k; }
+        if (!n.t.korkuluk) n.yaw = turn(n.yaw, uz.yaw, dt * 10); n.moving = !!uz.m; n.uzKos = !!uz.r;   // korkuluklar hep Moradon kalesine bakar
         if (uz.a && !(n.atkUntil > now) && n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8 })) n.atkUntil = now + 1125;
       } else {
         n.uzKos = false;
