@@ -2,6 +2,11 @@ name: Deploy ASGARD preview to Cloudflare Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - asgard-mobile-orb-ui
+    paths:
+      - web/js/combat.js
 
 permissions:
   contents: read
@@ -16,8 +21,6 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Build current asset hashes and cache version
-        run: node web/build-manifest.mjs
 
       - name: Deploy preview
         uses: cloudflare/wrangler-action@v3
