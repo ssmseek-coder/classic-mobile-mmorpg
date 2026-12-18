@@ -14,6 +14,22 @@ const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
 const SUPABASE_ANON = process.env.SUPABASE_ANON_KEY || '';
 const IZINLI_KOKEN = (process.env.IZINLI_KOKEN || 'https://euroko.pro,https://www.euroko.pro').split(',');
 const MAX_HIZ = 5.25 * 3.2 + 3;       // birim/sn: GM hızı (%300) + pay
+
+const RONARK_LAND_CLOSED = [
+  [[2,2046],[998,2046],[998,1234],[864,1192],[754,1184],[683,1108],[579,1137],[463,1140],[369,1194],[180,1293],[2,1293]],
+  [[998,728],[1132,768],[1240,810],[1375,888],[1457,892],[1522,857],[1606,891],[1732,833],[2046,772],[2046,0],[998,0]],
+];
+function ronarkLandKapali(x, z) {
+  for (const poly of RONARK_LAND_CLOSED) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const a = poly[i], b = poly[j];
+      if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+    }
+    if (inside) return true;
+  }
+  return false;
+}
 const IZIN_MESAFE = 60;               // sunucuya bildirilen konumdan bu kadar sapma varsa kabul edilmez
 const baslangic = Date.now();
 const YUK_TESTI = process.env.YUK_TESTI === '1';   // yalnız yük testi örneğinde (127.0.0.1, ayrı port) — canlı serviste KAPALI
@@ -76,7 +92,7 @@ wss.on('connection', (ws) => {
       const k = await dogrula(m.jeton, m.char, m);
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      o = { id: String(k.id), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
@@ -104,6 +120,12 @@ wss.on('connection', (ws) => {
     const p = m.p, x = Number(p.x), z = Number(p.z);
     if (!Number.isFinite(x) || !Number.isFinite(z) || String(p.id) !== o.id) return;
     ist.pos++;
+    if (o.zone === 'freezone_b' && ronarkLandKapali(x, z)) {
+      ist.reddedilen++; o.t = Date.now();
+      son.push({ char: o.id, mesafe: null, sn: null, hiz: null, neden: 'Ronark Land kapalı bölge' });
+      if (son.length > 12) son.shift();
+      return; // kapalı poligondan gelen konum hiçbir oyuncuya yayınlanmaz
+    }
     const dt = Math.max(0.05, (Date.now() - o.t) / 1000), d = Math.hypot(x - o.x, z - o.z);
     // aşama 2a: yalnız KAYIT (engelleme yok) — ışınlanma gibi meşru sıçramalar paketin iletilmesini bozmasın
     if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; son.push({ char: o.id, mesafe: +d.toFixed(1), sn: +dt.toFixed(2), hiz: +(d / dt).toFixed(1) }); if (son.length > 12) son.shift(); }
