@@ -48,8 +48,8 @@ export async function startCombat(ctx) {
   // Supabase REST tek istekte en fazla 1000 satır verir (Ronark Land 1085 mob): sayfa sayfa
   const hepsi = async (yap) => { const out = []; for (let i = 0; ; i += 1000) { const { data } = await yap().range(i, i + 999); out.push(...(data || [])); if (!data || data.length < 1000) return { data: out }; } };
   const [{ data: rows }, { data: levels }, { data: sps }] = await Promise.all([
-    hepsi(() => sb.from('mob_instances').select('*, monsters(*)').eq('zone', zone).order('id')), sb.from('level_up').select('*'),
-    hepsi(() => sb.from('spawners').select('id,x,z,radius,regen_sec,enabled').eq('zone', zone).order('id')),
+    hepsi(() => sb.schema('ko98').from('mob_instances').select('*, monsters(*)').eq('zone', zone).order('id')), sb.from('level_up').select('*'),
+    hepsi(() => sb.schema('ko98').from('spawners').select('id,x,z,radius,regen_sec,enabled').eq('zone', zone).order('id')),
   ]);
   const SP = new Map((sps || []).map((x) => [x.id, x]));
   const tpl = (m) => ({ name: m.name, level: m.level, max_hp: m.hp, damage: m.damage, defense: m.ac, attack_range: Math.max(2, Math.min(12, (m.attack_range || 20) / 10)),
@@ -152,14 +152,14 @@ export async function startCombat(ctx) {
     const n = npcs.get(r.id);
     if (!n || p.eventType === 'INSERT') {
       if (n) return;
-      const { data } = await sb.from('mob_instances').select('*, monsters(*)').eq('id', r.id).maybeSingle();
+      const { data } = await sb.schema('ko98').from('mob_instances').select('*, monsters(*)').eq('id', r.id).maybeSingle();
       if (data && !npcs.has(r.id)) addMob(data);
       return;
     }
     rtUygula(n, r);
   };
-  for (const ev of ['INSERT', 'UPDATE']) ch.on('postgres_changes', { event: ev, schema: 'public', table: 'mob_instances', filter: `zone=eq.${zone}` }, mobRt);
-  ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'mob_instances' }, mobRt);
+  for (const ev of ['INSERT', 'UPDATE']) ch.on('postgres_changes', { event: ev, schema: 'ko98', table: 'mob_instances', filter: `zone=eq.${zone}` }, mobRt);
+  ch.on('postgres_changes', { event: 'DELETE', schema: 'ko98', table: 'mob_instances' }, mobRt);
   // KO: ok hedefe değmeden mob ölmez — benim okum uçarken gelen sunucu kaydı (can / ölüm) ok varana dek bekletilir
   function rtUygula(n, r) {
     const kalan = (n.okBekle || 0) - performance.now();
@@ -174,7 +174,7 @@ export async function startCombat(ctx) {
   }
   // ok varınca bekleyen kayıt hemen uygulanır (applyHit ölümü zaten işlediyse tekrar ölmez)
   const okVardiMob = (n) => { n.okBekle = 0; if (n.bekleyenRt) { clearTimeout(n.rtT); const q = n.bekleyenRt; n.bekleyenRt = null; rtUygula(n, q); } };
-  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'spawners' }, (p) => {
+  ch.on('postgres_changes', { event: '*', schema: 'ko98', table: 'spawners' }, (p) => {
     const r = p.new?.id ? p.new : p.old; if (!r?.id) return;
     if (p.eventType === 'DELETE' || !p.new.enabled) SP.delete(r.id); else SP.set(r.id, p.new);
     for (const n of npcs.values()) if (n.spawner_id === r.id && SP.has(r.id)) { const s2 = SP.get(r.id); n.home = { x: s2.x, z: s2.z, r: s2.radius }; }
