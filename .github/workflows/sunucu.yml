@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test, ronark-mob]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -62,6 +62,7 @@ jobs:
             yeni-rapor) $S "cat /opt/asgard/yeni-sunucu-rapor.txt; echo; curl -s localhost:8091/saglik; echo; sudo /usr/bin/journalctl -u asgard-yeni -n 15 --no-pager 2>&1 | tail -15" ;;
             yeni-test) $S "cat /opt/asgard/yeni-test-rapor.txt" ;;
             auth-test) $S 'bash -s' < scripts/sunucu/auth-test.sh ;;
+            ronark-mob) $S 'bash -s' < scripts/sunucu/ronark-mob.sh ;;
             realtime-log) $S "cat /opt/asgard/realtime-log.txt" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             ping-test) $S "cd /opt/asgard/uygulama && node test/ping.js" ;;
