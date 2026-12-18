@@ -1014,8 +1014,9 @@ export async function startCombat(ctx) {
           n.uzSap = (n.uzSap ?? 15) * 0.85 + Math.abs(aralik - n.uzOrt) * 0.15;
           n.uzGec = Math.max(MOB_UZAK_GECIKME_MIN, Math.min(MOB_UZAK_GECIKME_MAX, n.uzOrt + 2 * n.uzSap + 20));
         }
-        // Sahip değişimi / ışınlanma gibi büyük konum sıçramalarında eski örnekleri karıştırma.
-        if (Math.hypot(x - son.x, z - son.z) > 8) buf.length = 0;
+        // Uzun paket aralığında normal koşu mesafesini sıçrama sanma; yalnız olağan dışı sıçramada tamponu sıfırla.
+        const sapan = Math.max(8, (n.t.run || 4) * Math.min(aralik, 1600) / 1000 * 1.75 + 2);
+        if (Math.hypot(x - son.x, z - son.z) > sapan) buf.length = 0;
       }
       const ornek = { x, z, yaw, m, r, a, h: sahip, ts, at: now };
       buf.push(ornek);
