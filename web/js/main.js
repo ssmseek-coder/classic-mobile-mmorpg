@@ -801,7 +801,7 @@ function tick(t = performance.now()) {
 //   RPC: saldırı (mob_attack, mob_strike…) ve yetenek (skill_use, pvp_skill, pvp_alan) yanıt süreleri ayrı ayrı. 60 sn'de bir özet
 //   (localStorage 'ko-perf-ozet', son 10; panelde "Kopyala").
 const PERF = params.get('perf') === '1';
-let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0;
+let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0, _perfTri = 0;
 const _pf = { kare1: 0, raf: 0, atla: 0, kisitli: 0, sn: [], oz: 0, ozN: 0, say: null, sayT: 0, kare: [], uzun: [], ozet: null, ozetT: 0, msjOnce: null, msjHiz: { g: 0, c: 0 }, rpc: new Map(), basla: performance.now() };
 const _rpcTur = (ad) => (/^(mob_attack|mob_strike|mob_strike_toplu|mob_pet_strike|mob_dot_tik)$/.test(ad) ? 'saldiri' : /^(skill_use|pvp_skill|pvp_alan)$/.test(ad) ? 'yetenek' : null);
 if (PERF && BOOT?.sb?.rpc) {
@@ -814,6 +814,20 @@ if (PERF && BOOT?.sb?.rpc) {
     q.then = (ok, red) => { const t0 = performance.now(); return then0((v) => { _perfRpc(ad, performance.now() - t0, !!v?.error); return ok ? ok(v) : v; }, (e) => { _perfRpc(ad, performance.now() - t0, true); if (red) return red(e); throw e; }); };
     return q;
   };
+}
+// (Aşama 0) yalnız ölçüm için, yalnız bu oturumda: ekran sonrası işlem / isim etiketleri / çözünürlük / uzak dekor mesafesi aç-kapa.
+//   Değiştirince ölçüm penceresi sıfırlanır; özetlerde 'ayar' alanı hangi düzende ölçüldüğünü yazar.
+window.__olc = window.__olc || { postYok: false, etiketYok: false, pr: null, uzak: 1 };
+const _olcAyar = () => { const o = window.__olc; return `post ${o.postYok ? 'KAPALI' : 'açık'}, etiket ${o.etiketYok ? 'KAPALI' : 'açık'}, çözünürlük ${o.pr ?? 'oto'}, uzak dekor x${o.uzak}`; };
+function _olcSifirla() { const n = performance.now(); _pf.kare.length = 0; _pf.uzun.length = 0; _pf.sn.length = 0; _pf.basla = n; _pf.ozetT = n; for (const r of _pf.rpc.values()) r.l.length = 0; }
+function _olcDugmeler() {
+  const kutu = Object.assign(document.createElement('div'), { style: 'position:fixed;left:80px;bottom:96px;z-index:99999;display:flex;gap:4px;flex-wrap:wrap;max-width:70vw' });
+  const d = (ad, f) => { const b = Object.assign(document.createElement('button'), { textContent: ad, style: 'font:bold 11px Arial;padding:3px 6px;border-radius:6px;border:1px solid #9f9;background:#122;color:#9f9' }); b.addEventListener('click', () => { f(); _olcSifirla(); hud.notice?.('Ölçüm ayarı: ' + _olcAyar()); }); kutu.append(b); };
+  d('Post', () => { window.__olc.postYok = !window.__olc.postYok; });
+  d('Etiket', () => { window.__olc.etiketYok = !window.__olc.etiketYok; labelLayer.style.display = window.__olc.etiketYok ? 'none' : ''; });
+  d('Çöz', () => { const o = window.__olc; o.pr = o.pr == null ? 1.5 : o.pr === 1.5 ? 2 : null; window.__koPrSabit = o.pr != null; if (o.pr != null) { renderer.setPixelRatio(o.pr); renderer.setSize(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, false); } });
+  d('Uzak', () => { const o = window.__olc; o.uzak = o.uzak === 1 ? 0.6 : 1; });
+  document.body.append(kutu);
 }
 function _perfRpc(ad, ms, hata) {
   const tur = _rpcTur(ad); let r = _pf.rpc.get(tur); if (!r) _pf.rpc.set(tur, (r = { l: [], hata: 0, adlar: {} }));
@@ -835,13 +849,15 @@ function _perfHesap(t) {
   for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.map((x) => x.ms); rpc[tur] = { adet: m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
   const jsA = _pf.kare.map((k) => k.js), czA = _pf.kare.map((k) => k.r);
   const ortA = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null);
-  const kare = { jsOrt: ortA(jsA), jsP95: _yuzde(jsA, 0.95) && +_yuzde(jsA, 0.95).toFixed(1), czOrt: ortA(czA), czP95: _yuzde(czA, 0.95) && +_yuzde(czA, 0.95).toFixed(1), araOrt: ortA(ar), olcumMs: _pf.ozN ? +(_pf.oz / _pf.ozN).toFixed(2) : null };
+  const dcA = _pf.kare.map((k) => k.dc || 0), triA = _pf.kare.map((k) => k.tri || 0);
+  const kare = { dcOrt: ortA(dcA), triOrt: triA.length ? Math.round(triA.reduce((x, y) => x + y, 0) / triA.length) : null, jsOrt: ortA(jsA), jsP95: _yuzde(jsA, 0.95) && +_yuzde(jsA, 0.95).toFixed(1), czOrt: ortA(czA), czP95: _yuzde(czA, 0.95) && +_yuzde(czA, 0.95).toFixed(1), araOrt: ortA(ar), olcumMs: _pf.ozN ? +(_pf.oz / _pf.ozN).toFixed(2) : null };
   const sn = _pf.sn, toplam = (f) => sn.reduce((x, y) => x + y[f], 0);
   const raf = sn.length ? { rafSn: +(toplam('raf') / sn.length).toFixed(1), atlananSn: +(toplam('atla') / sn.length).toFixed(1), kisitliSnSayisi: sn.filter((x) => x.kisitli > 0).length, minRaf: Math.min(...sn.map((x) => x.raf)), sinir: Number(window.koSecenek?.kare) || 0,
     // dokunma (son 5 sn içinde girdi) olan / olmayan saniyelerde ayrı ayrı çizilen kare ve tarayıcı rAF hızı
+    gercek: _grup(sn.filter((x) => !x.kisitli && !x.gizli)), kisitli: _grup(sn.filter((x) => x.kisitli && !x.gizli)),
     girdili: _grup(sn.filter((x) => x.girdi)), girdisiz: _grup(sn.filter((x) => !x.girdi)), hareketsiz: _grup(sn.filter((x) => !x.girdi && x.etkin === false)), gizliSn: sn.filter((x) => x.gizli).length } : null;
   return {
-    raf, kare, say: _pf.say, post: post?.durum?.() || null,
+    ayar: _olcAyar(), raf, kare, say: _pf.say, post: post?.durum?.() || null,
     sure: Math.round(sure), ortFps: +ort.toFixed(1), low1: +low1.toFixed(1), uzun50: _pf.uzun.length, enUzun: ar.length ? Math.round(Math.max(...ar)) : 0,
     rtt: rtt.length ? { son: rtt.at(-1), ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
     ws: ws ? { durum: window.__koWs?.durum || window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
@@ -853,10 +869,10 @@ function perfKare(t, js) {
     perfEl = Object.assign(document.createElement('div'), { style: 'position:fixed;left:4px;bottom:120px;z-index:99999;background:rgba(0,0,0,.78);color:#9f9;font:10px/1.3 monospace;padding:4px 6px;white-space:pre;max-width:72vw;pointer-events:none' });
     const b = Object.assign(document.createElement('button'), { textContent: 'Kopyala', style: 'position:fixed;left:4px;bottom:96px;z-index:99999;font:bold 11px Arial;padding:3px 8px;border-radius:6px;border:1px solid #9f9;background:#122;color:#9f9' });
     b.addEventListener('click', () => { let x = ''; try { x = localStorage.getItem('ko-perf-ozet') || ''; } catch {} const s = JSON.stringify({ simdi: _perfHesap(performance.now()), ozetler: x ? JSON.parse(x) : [] }); navigator.clipboard?.writeText(s).then(() => hud.notice?.('Ölçüm özeti kopyalandı'), () => hud.notice?.('Kopyalanamadı')); });
-    document.body.append(perfEl, b);
+    document.body.append(perfEl, b); _olcDugmeler();
   }
   const ara = perfSon ? t - perfSon : 0; perfSon = t;
-  if (ara > 0) _pf.kare.push({ t, ara, js, r: _perfR });
+  if (ara > 0) _pf.kare.push({ t, ara, js, r: _perfR, dc: _perfC, tri: _perfTri });
   if (ara > 50) { _pf.uzun.push({ t, ara: Math.round(ara), js: Math.round(js), r: Math.round(_perfR) }); }
   if (t - (_pf.msjT || 0) >= 1000) {   // saniyelik mesaj hızı
     const ws = window.__koWs?.sayac || window.__ko?.wsSayac; if (ws) { if (_pf.msjOnce) { const dt = (t - _pf.msjT) / 1000; _pf.msjHiz = { g: +((ws.msjGelen - _pf.msjOnce.g) / dt).toFixed(1), c: +((ws.msjGiden - _pf.msjOnce.c) / dt).toFixed(1) }; } _pf.msjOnce = { g: ws.msjGelen, c: ws.msjGiden }; }
@@ -886,6 +902,8 @@ function perfKare(t, js) {
       + `Saldırı RPC ${f(h.rpc.saldiri)}\nYetenek RPC ${f(h.rpc.yetenek)}\n`
       + `Kare js ort ${h.kare.jsOrt} p95 ${h.kare.jsP95} | çizim ort ${h.kare.czOrt} p95 ${h.kare.czP95} | ölçüm ${h.kare.olcumMs} ms\n`
       + `rAF ${h.raf ? `${h.raf.rafSn}/sn (en az ${h.raf.minRaf}) atlanan ${h.raf.atlananSn}/sn | 30 FPS kısıtı ${h.raf.kisitliSnSayisi}/60 sn | sınır ${h.raf.sinir}` : '-'}\n`
+      + `Ayar: ${h.ayar} | çizim komutu ${h.kare.dcOrt} | üçgen ${h.kare.triOrt}\n`
+      + (h.raf ? `GERÇEK (kısıtsız, görünür) ${h.raf.gercek ? `${h.raf.gercek.sn} sn: ${h.raf.gercek.fps} FPS (rAF ${h.raf.gercek.raf})` : '-'} | pil kısıtlı ${h.raf.kisitli ? `${h.raf.kisitli.sn} sn: ${h.raf.kisitli.fps}` : '-'} | gizli ${h.raf.gizliSn} sn\n` : '')
       + (h.raf ? `Dokunuşlu ${h.raf.girdili ? `${h.raf.girdili.sn} sn: ${h.raf.girdili.fps} FPS (rAF ${h.raf.girdili.raf})` : '-'} | dokunuşsuz ${h.raf.girdisiz ? `${h.raf.girdisiz.sn} sn: ${h.raf.girdisiz.fps} FPS (rAF ${h.raf.girdisiz.raf})` : '-'}\n` : '')
       + `Post ${h.post ? (h.post.tam ? 'TAM (' + h.post.neden + ')' : h.post.css ? 'css' : 'kapalı') : '-'}\n`
       + (h.say ? `Sayım: oyuncu ${h.say.oyuncu} mob ${h.say.mobGorunur}/${h.say.mob} etiket ${h.say.etiket} mesh ${h.say.gorunurMesh}/${h.say.mesh} iskeletli ${h.say.iskeletli}\n  doku ${h.say.doku} geo ${h.say.geo} program ${h.say.program} dom ${h.say.dom} (sayım ${h.say.sayimMs} ms)\n` : '')
@@ -1023,7 +1041,7 @@ function tickIc() {
   // izleyici modu açıkken görüş kırpması izleyici kamerasına göre (GM haritada uzaklara bakarken nesneler kaybolmasın)
   const izK = state.izleyici?.aktif ? state.izleyici.konum : null, kx = izK ? izK.x : cx, ky = izK ? izK.y : cy, kz = izK ? izK.z : cz;
   const izUzak = izK ? 1400 : WORLD_DIST;   // izleyicide sis yok: uzaklar da çizilir
-  if (state.objects) { state.objects.userData.tick(clock.elapsedTime, FX.wind); state.objects.userData.cull(camLocal.set(kx, ky, kz), izK ? 600 : VIEW_DIST, izUzak); }
+  if (state.objects) { state.objects.userData.tick(clock.elapsedTime, FX.wind); state.objects.userData.cull(camLocal.set(kx, ky, kz), (izK ? 600 : VIEW_DIST) * (window.__olc?.uzak || 1), izUzak * (window.__olc?.uzak || 1)); }
   state.terrain?.userData.cull?.(kx, kz, izUzak);
   state.combat?.update(dt, clock.elapsedTime);
   state.arena?.update(dt);
@@ -1115,10 +1133,11 @@ function tickIc() {
     tuval.uygula();   // (7.11) bekleyen tuval boyutu / oranı yalnız burada (çizimden hemen önce) — siyah kare yok
     if (state.izleyici?.aktif) state.izleyici.kare(dt, clock.elapsedTime);   // GM izleyici görüntüsü (panel tuvaline), ana çizimden önce
     const _r0 = PERF ? performance.now() : 0;
-    if (post) post.render(scene, camera); else renderer.render(scene, camera);
-    if (PERF) { _perfR = performance.now() - _r0; _perfC = renderer.info.render.calls; }
+    if (PERF) { renderer.info.autoReset = false; renderer.info.reset(); }   // (Aşama 0) kare başına gerçek çizim komutu / üçgen (ekran sonrası geçiş dahil)
+    if (post && !window.__olc?.postYok) post.render(scene, camera); else renderer.render(scene, camera);
+    if (PERF) { _perfR = performance.now() - _r0; _perfC = renderer.info.render.calls; _perfTri = renderer.info.render.triangles; }
     invPreview(dt); if (bubbles.size) tickBubbles(clock.elapsedTime);
-    updateLabels();
+    if (!window.__olc?.etiketYok) updateLabels();
   }
   updateHud(dt);
 }
