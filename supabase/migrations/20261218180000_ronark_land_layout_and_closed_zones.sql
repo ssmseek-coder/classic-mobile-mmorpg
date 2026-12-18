@@ -222,13 +222,13 @@ BEGIN
   END IF;
 
   IF EXISTS (
-    SELECT sid
+    SELECT s.sid
     FROM ko98.spawners s
     JOIN _ronark_land_types t ON t.sid = s.sid
     WHERE s.zone = 'freezone_b'
-    GROUP BY sid
-    HAVING count(*) FILTER (WHERE enabled AND NOT egg AND COALESCE(source, '') <> 'klan_gorev') <> 1
-       OR COALESCE(sum(max_count) FILTER (WHERE enabled AND NOT egg AND COALESCE(source, '') <> 'klan_gorev'), 0) <> 5
+    GROUP BY s.sid
+    HAVING count(*) FILTER (WHERE s.enabled AND NOT s.egg AND COALESCE(s.source, '') <> 'klan_gorev') <> 1
+       OR COALESCE(sum(s.max_count) FILTER (WHERE s.enabled AND NOT s.egg AND COALESCE(s.source, '') <> 'klan_gorev'), 0) <> 5
   ) THEN
     RAISE EXCEPTION 'Bir veya daha fazla normal mob türünde tek nokta / 5 adet kuralı sağlanmadı.';
   END IF;
