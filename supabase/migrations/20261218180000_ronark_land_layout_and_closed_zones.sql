@@ -129,7 +129,7 @@ BEGIN
   JOIN ko98.monsters m ON m.sid = s.sid
   WHERE s.zone = 'freezone_b'
     AND s.sid = p.sid
-    AND s.enabled
+    -- (18.12) seçilen nokta kapalı olabilir (mob-spawn-azalt.sh Ronark normal doğurucularını kapattı); aşağıda yeniden açılır
     AND NOT s.egg
     AND COALESCE(m.boss, 0) = 0
     AND s.sid NOT IN (1402, 1311)
