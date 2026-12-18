@@ -1,13 +1,16 @@
-name: Deploy ASGARD preview to Cloudflare Pages
+name: Deploy ASGARD mob interpolation test to Cloudflare Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/mob-interpolation-buffer
 
 permissions:
   contents: read
 
 concurrency:
-  group: asgard-pages-preview
+  group: asgard-mob-interpolation-test
   cancel-in-progress: true
 
 jobs:
@@ -17,9 +20,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Deploy preview
+      - name: Deploy isolated mob interpolation preview
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy web --project-name=asgard --branch=asgard-cloud
+          command: pages deploy web --project-name=asgard --branch=mob-interpolation-test
