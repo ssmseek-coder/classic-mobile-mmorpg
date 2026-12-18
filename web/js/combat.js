@@ -958,6 +958,7 @@ export async function startCombat(ctx) {
     if (l.length) state.net?.mob?.(l);
   }
   // K159 mob hareketi deneme sürümü: zaman damgalı uzak mob interpolasyonu.
+  // K159 mob hareketi test işareti.
   /** Mob konumları için istemci tarafı zaman damgalı tampon.
    *  Yayın aralığı aynı kalır; alıcı, paketler arasındaki konumu 60 FPS'te ara değerler.
    */
