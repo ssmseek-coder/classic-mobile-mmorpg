@@ -1103,7 +1103,9 @@ export async function startCombat(ctx) {
       // ---- çok oyunculu: herkes aynı mobu aynı yerde görsün.
       //  * boşta dolaşma / korkuluk: mob kimliği + ortak saatten belirlenen yol (her istemcide aynı, ağ trafiği yok)
       //  * saldırırken / dönerken: mobu kovalatan oyuncunun istemcisi yönetir ve konumunu yayınlar (net 'mob'); diğerleri onu izler
-      const vds = mobVdsSonPaket && now - mobVdsSonPaket <= 650 ? mobVds.al(n.id, now) : null;
+      let engaged = false;
+      const petSahip = n.uz && now - n.uz.at < 1600 && n.uz.a && n.uz.h && Number(n.uz.h) !== meId;
+      const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 650 ? mobVds.al(n.id, now) : null;
       if (vds) {
         if (vds.dead) { n.aggro = false; n.returning = false; n.moving = false; n.obj.visible = false; continue; }
         n.pos.x = vds.x; n.pos.z = vds.z;
@@ -1116,7 +1118,6 @@ export async function startCombat(ctx) {
         const uz = n.uz && now - n.uz.at < 1600 ? n.uz : null;
         const uzakSahip = !!(uz && uz.h && Number(uz.h) !== meId && !(n.aggro && n.claim && (n.claim > uz.ts || (n.claim === uz.ts && meId < Number(uz.h)))));
         if (uzakSahip && (n.aggro || n.returning)) { n.aggro = false; n.returning = false; n.claim = 0; }
-        let engaged = false;
         if (uzakSahip) {
           const k = Math.min(1, dt * 10);
           if (Math.hypot(uz.x - n.pos.x, uz.z - n.pos.z) > 8) { n.pos.x = uz.x; n.pos.z = uz.z; }
