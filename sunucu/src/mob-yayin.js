@@ -27,3 +27,30 @@ export function mobSnapshotUret(mobMap, player, { zone, seq, now = Date.now(), e
   }
   return { t: 'mb', zone: String(zone || ''), q: Number(seq) || 0, at: now, epoch: Number(epoch) || 0, l: mobs };
 }
+
+
+// WebSocket yayın katmanı. Gerçek ws yerine sahte socket verilerek birim testinde doğrulanabilir.
+export function mobSnapshotYayin({ mobMap, players, zone, seq, now = Date.now(), epoch, maxBuffered = 131072 } = {}) {
+  const sonuc = { paket: 0, mobKaydi: 0, atlanan: 0 };
+  for (const player of players || []) {
+    if (!player || player.zone !== zone || !player.mobws) continue;
+    if (!Number.isFinite(Number(player.t)) || now - Number(player.t) > 10000 || player.ws?.readyState !== 1) {
+      sonuc.atlanan++;
+      continue;
+    }
+    if ((Number(player.ws.bufferedAmount) || 0) > maxBuffered) {
+      sonuc.atlanan++;
+      continue;
+    }
+    const packet = mobSnapshotUret(mobMap, player, { zone, seq, now, epoch });
+    if (!packet) { sonuc.atlanan++; continue; }
+    try {
+      player.ws.send(JSON.stringify(packet));
+      sonuc.paket++;
+      sonuc.mobKaydi += packet.l.length;
+    } catch {
+      sonuc.atlanan++;
+    }
+  }
+  return sonuc;
+}
