@@ -45,3 +45,20 @@ test('motor raporu sayıları döndürür ve DB alanlarını değiştirmez', () 
   assert.deepEqual({ x: mob.x, z: mob.z, hp: mob.hp }, before);
   assert.equal(motor.ozet().bolgeler.moradon.mob, 1);
 });
+
+test('simülasyon zaman adımı gerçek geçen süreyi izler ve gecikmede 250 ms ile sınırlar', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  mob.monsters = { sid: 200, damage: 10, atk: 10, speed1: 1, speed2: 3, search_range: 8, attack_range: 20 };
+  mob.home.radius = 100;
+  mob.sim = { x: 10, z: 20, yaw: 0, moving: true, aggro: true, returning: false, triggerAt: 0, aggroAt: 100000, targetId: '1' };
+  const players = [{ id: '1', x: 50, z: 20, t: 101000 }];
+  const map = new Map([[mob.id, mob]]);
+  motor.adim('moradon', map, players, 100000);
+  const before = mob.sim.x;
+  motor.adim('moradon', map, players, 101000);
+  const moved = mob.sim.x - before;
+  const maxStep = (3.4 + Math.min(3, 3 * 0.3)) * 0.25;
+  assert.ok(moved > 0.5, '1 sn geçen zaman sabit 100 ms gibi hesaplanmamalı');
+  assert.ok(moved <= maxStep + 1e-6, 'uzun gecikme büyük sıçramaya dönüşmemeli');
+});
