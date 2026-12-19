@@ -16,7 +16,7 @@ export function svAcikMi() {
 }
 
 export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, mobws = false }) {
-  let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
+  let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
   const durum = (d) => { try { onDurum(d); } catch {} };
   durum('baslatiliyor');
@@ -33,7 +33,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
       else if (m.t === 'vur' || m.t === 'yet') { const b = bekleyen.get(m.n); if (b) { bekleyen.delete(m.n); clearTimeout(b.z); b.coz(m.hata ? null : m.r); } }
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
-      else if (m.t === 'mb' && Array.isArray(m.l)) { sayac.mobPaket = (sayac.mobPaket || 0) + 1; sayac.mobKayit = (sayac.mobKayit || 0) + m.l.length; sayac.mobSonAt = Number(m.at) || Date.now(); sayac.mobSonSira = Number(m.q) || 0; try { onMobSnapshot(m); } catch {} }
+      else if (m.t === 'mb' && Array.isArray(m.l)) { const ep = Number(m.epoch) || 0, q = Number(m.q) || 0; if (mobEpoch === ep && q <= mobSeq) { sayac.mobEski = (sayac.mobEski || 0) + 1; return; } if (mobEpoch !== ep) { mobEpoch = ep; mobSeq = 0; } mobSeq = q; sayac.mobPaket = (sayac.mobPaket || 0) + 1; sayac.mobKayit = (sayac.mobKayit || 0) + m.l.length; sayac.mobSonAt = Number(m.at) || Date.now(); sayac.mobSonSira = q; try { onMobSnapshot(m); } catch {} }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
     };
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };
