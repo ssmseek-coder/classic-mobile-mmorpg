@@ -151,11 +151,12 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const onceki = window.__koMobWs || { paket: 0, mob: 0, sira: 0 };
     window.__koMobWs = { acik: true, paket: onceki.paket + 1, mob: Array.isArray(p.l) ? p.l.length : 0, toplamMobKaydi: (onceki.toplamMobKaydi || 0) + (p.l?.length || 0), sira: Number(p.q) || 0, sunucuZamani: Number(p.at) || 0, alindi: Date.now(), bolge: String(p.zone || character.zone) };
     try { onMobSnapshot(p); } catch {}
-  }, onDurum: (d) => { try { if (window.__koWs) window.__koWs.durum = d; if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
+  }, onDurum: (d) => { try { if (window.__koWs) window.__koWs.durum = d; if (window.__ko) window.__ko.wsDurum = d; if (MOB_WS_TANI && window.__koMobWs) window.__koMobWs.durum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   svYol.vur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null;
   svYol.yet = (svAcikMi() && oyunWs) ? (a, b, c, d) => oyunWs.yet(a, b, c, d) : null;
   window.__koWs = { sayac: oyunWs?.sayac || null, durum: 'baslatiliyor' };   // (18.12) ölçüm paneli için; window.__ko bu noktada henüz yok olabilir
+  if (MOB_WS_TANI) window.__koMobWs = { acik: true, durum: 'bekleniyor', paket: 0, mob: 0, toplamMobKaydi: 0, sira: 0 };
   try { if (window.__ko) { window.__ko.wsSayac = oyunWs?.sayac || null; window.__ko.wsVur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null; } } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
   function sendPos(force) {
