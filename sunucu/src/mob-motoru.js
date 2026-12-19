@@ -1,6 +1,8 @@
 // ASGARD VDS mob motoru — ilk aşama: salt-okunur gölge simülasyonu.
 // Veritabanına yazmaz ve istemcilere hareket paketi göndermez. Amaç, mevcut KO dolaşma/aggro
 // kurallarını tek sunucu saatinde hesaplayıp yük ve davranış metriklerini toplamaktır.
+export const MOB_AI_MESAFE = 70; // combat.js içindeki MOB_GORUS ile aynı: uzak boşta mobun AI'si çalışmaz.
+
 const HASH01 = (a, b) => {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -140,6 +142,15 @@ export class MobMotoru {
     let tracked = 0, active = 0, aggro = 0, returning = 0;
     for (const mob of mobMap.values()) {
       if (!mob?.monsters) continue;
+      // İstemci combat.js: 70 m dışındaki boşta mobun AI'si güncellenmez.
+      // Uzakta takip hâlindeki mob ise aggro durumu bitene kadar çalışmayı sürdürür.
+      const x = Number(mob.sim?.x ?? mob.x), z = Number(mob.sim?.z ?? mob.z);
+      const yakinOyuncu = players.some((p) => {
+        if (!p || now - Number(p.t || 0) > 10000) return false;
+        const px = Number(p.x), pz = Number(p.z);
+        return Number.isFinite(px) && Number.isFinite(pz) && Math.hypot(px - x, pz - z) <= MOB_AI_MESAFE;
+      });
+      if (!yakinOyuncu && !mob.sim?.aggro) continue;
       try {
         const sim = nextMobState(mob, players, dt, now);
         if (!sim) continue;
