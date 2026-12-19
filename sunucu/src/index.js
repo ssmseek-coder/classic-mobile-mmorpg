@@ -97,10 +97,10 @@ wss.on('connection', (ws) => {
       const k = await dogrula(m.jeton, m.char, m);
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobws: m.mobws === 1, ws };
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobws: m.mobws === 1, mobJeton: MOB_MOTORU_GOLGE ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
-      if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
+      if (MOB_MOTORU_GOLGE && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
       return;
     }
@@ -140,7 +140,7 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clearTimeout(sure);
-    if (o) { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); }
+    if (o) { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
   });
   ws.on('error', () => {});
 });
@@ -178,12 +178,18 @@ setInterval(() => {
   const now = Date.now();
   for (const [zone, cached] of moblar.bolgeler) {
     const players = [];
+    let refreshToken = null;
     for (const h of haritalar.values()) {
       for (const p of h.oyuncular.values()) {
-        if (p.zone === zone && now - p.t < 10000) players.push(p);
+        if (p.zone === zone && now - p.t < 10000) {
+          players.push(p);
+          if (!refreshToken && p.mobJeton) refreshToken = p.mobJeton;
+        }
       }
     }
     if (!players.length) continue;
+    // Aktif oyuncunun oturum jetonuyla önbelleği taze tut; başarısız istekler moblar.js içinde 5 sn kısıtlanır.
+    if (refreshToken && moblar.eskiMi(zone)) moblar.yukle(zone, refreshToken);
     mobMotoru.adim(zone, cached.mob, players, now);
     if (!MOB_MOTORU_YAYIN) continue;
 
