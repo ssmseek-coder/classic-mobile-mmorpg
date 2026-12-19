@@ -146,7 +146,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
 
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
-  const MOB_WS_TANI = (() => { try { return /[?&]mobws=1\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
+  const MOB_WS_TANI = (() => { try { return /[?&](?:mobws|perf)=1\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
   const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;
