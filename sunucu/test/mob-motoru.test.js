@@ -86,3 +86,18 @@ test('70 metre dışındaki takip hâlindeki mobun aggro simülasyonu sürer', (
   assert.equal(mob.sim.aggro, true);
   assert.ok(mob.sim.x > 10);
 });
+
+
+test('uzaktaki ölü mobun simülasyon konumu doğma noktasına alınır', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  mob.spawn = { x: 10, z: 20 };
+  mob.dead_until = new Date(210000).toISOString();
+  mob.sim = { x: 44, z: 55, yaw: 1, moving: true, aggro: false, returning: false };
+  const players = [{ id: '1', x: 200, z: 200, t: 200000 }];
+  const report = motor.adim('moradon', new Map([[mob.id, mob]]), players, 200000);
+  assert.equal(report.mob, 1);
+  assert.equal(mob.sim.x, 10);
+  assert.equal(mob.sim.z, 20);
+  assert.equal(mob.sim.moving, false);
+});
