@@ -101,3 +101,35 @@ test('uzaktaki ölü mobun simülasyon konumu doğma noktasına alınır', () =>
   assert.equal(mob.sim.z, 20);
   assert.equal(mob.sim.moving, false);
 });
+
+
+test('pasif mob saldırgan olmasa da ortak gezinme yolunu kullanır', () => {
+  const mob = idleMob();
+  mob.home.radius = 20;
+  const p = gezinmeNoktasi(mob, 1234.5);
+  assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z));
+  assert.ok(p.moving || Math.hypot(p.x - mob.spawn.x, p.z - mob.spawn.z) > 0.01);
+});
+
+test('VDS motoru menzile giren mob için 1.5 saniyede bir saldırı üretir', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  mob.monsters = { sid: 200, damage: 10, atk: 10, speed1: 1, speed2: 3, search_range: 8, attack_range: 20 };
+  mob.home.radius = 80;
+  mob.sim = { x: 10, z: 20, yaw: 0, moving: false, aggro: true, returning: false, triggerAt: 0, aggroAt: 100000, targetId: '1' };
+  const players = [{ id: '1', x: 11, z: 20, t: 100000 }];
+  const first = motor.adim('moradon', new Map([[mob.id, mob]]), players, 100000);
+  const second = motor.adim('moradon', new Map([[mob.id, mob]]), players, 100100);
+  assert.equal(first.ataklar.length, 1);
+  assert.equal(first.ataklar[0].char, '1');
+  assert.equal(second.ataklar.length, 0);
+});
+
+test('oyuncu pasif mobu hedeflese bile mob saldırısı üretilmez', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  const map = new Map([[mob.id, mob]]);
+  assert.equal(motor.hedefle('moradon', map, mob.id, '1', 100000), false);
+  const report = motor.adim('moradon', map, [{ id: '1', x: 10, z: 20, t: 100000 }], 100000);
+  assert.equal(report.ataklar.length, 0);
+});

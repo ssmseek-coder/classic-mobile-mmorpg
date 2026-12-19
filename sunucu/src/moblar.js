@@ -67,6 +67,37 @@ export class MobOnbellek {
     }
   }
 
+  sonucUygula(zone, mobId, sonuc) {
+    const mob = this.bolgeler.get(zone)?.mob.get(Number(mobId));
+    if (!mob || !sonuc || typeof sonuc !== 'object') return false;
+    if (sonuc.mob_hp != null && Number.isFinite(Number(sonuc.mob_hp))) mob.hp = Number(sonuc.mob_hp);
+    if (sonuc.killed) {
+      mob.hp = 0;
+      if (sonuc.respawn_at) mob.dead_until = sonuc.respawn_at;
+      if (mob.sim) { mob.sim.aggro = false; mob.sim.returning = false; mob.sim.moving = false; mob.sim.targetId = null; }
+    }
+    return true;
+  }
+
+  async mobGuncelle(zone, mobId, jeton) {
+    const mob = this.bolgeler.get(zone)?.mob.get(Number(mobId));
+    if (!mob || !this.url || !jeton) return false;
+    try {
+      const u = new URL(`${this.url}/rest/v1/mob_instances`);
+      u.searchParams.set('id', `eq.${Number(mobId)}`);
+      u.searchParams.set('zone', `eq.${zone}`);
+      u.searchParams.set('select', 'hp,dead_until,last_hit_at,x,z');
+      const r = await fetch(u, { headers: { apikey: this.anon, Authorization: 'Bearer ' + jeton, 'Accept-Profile': 'ko98' } });
+      if (!r.ok) return false;
+      const rows = await r.json(), row = rows?.[0];
+      if (!row) return false;
+      Object.assign(mob, row);
+      mob.spawn = { x: Number(row.x) || 0, z: Number(row.z) || 0 };
+      if (mob.sim) { mob.sim.x = mob.spawn.x; mob.sim.z = mob.spawn.z; mob.sim.moving = false; mob.sim.aggro = false; mob.sim.returning = false; mob.sim.targetId = null; }
+      return true;
+    } catch { return false; }
+  }
+
   eskiMi(zone) { const b = this.bolgeler.get(zone); return !b || Date.now() - b.zaman > 30000; }
   ozet() {
     const o = {};
