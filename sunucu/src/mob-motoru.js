@@ -130,11 +130,13 @@ function nextMobState(mob, players, dt, now) {
 }
 
 export class MobMotoru {
-  constructor() { this.bolgeler = new Map(); this.adimSayisi = 0; this.hata = 0; }
+  constructor() { this.bolgeler = new Map(); this.sonAdim = new Map(); this.adimSayisi = 0; this.hata = 0; }
 
   adim(zone, mobMap, players, now = Date.now()) {
     if (!(mobMap instanceof Map)) return { mob: 0, aktif: 0, aggro: 0, donen: 0 };
-    const dt = 0.1;
+    const oncekiAdim = this.sonAdim.get(zone);
+    const dt = oncekiAdim == null ? 0.1 : Math.min(0.25, Math.max(0.01, (now - oncekiAdim) / 1000));
+    this.sonAdim.set(zone, now);
     let tracked = 0, active = 0, aggro = 0, returning = 0;
     for (const mob of mobMap.values()) {
       if (!mob?.monsters) continue;
