@@ -1,24 +1,65 @@
-// Mob durumu önbelleği (aşama 3, GÖLGE MOD): bölgedeki canlı mobları Supabase'ten okuyup bellekte tutar.
-// Henüz hasar/ölüm yetkisi YOKTUR; yalnız okunur ve doğruluğu ölçülür. Okuma, bölgedeki bir oyuncunun jetonuyla yapılır (RLS).
-const YENILE_MS = 30000;
+// Mob durumu önbelleği (aşama 3): bölgedeki canlı mobları ve doğurucuları Supabase'ten okur.
+// Gölge motoru yalnız bellekte hesap yapar; bu modül DB'ye yazmaz.
+const SAYFA = 1000;
+
+async function tumSatirlar(url, headers) {
+  const out = [];
+  for (let offset = 0; ; offset += SAYFA) {
+    const u = new URL(url);
+    u.searchParams.set('limit', String(SAYFA));
+    u.searchParams.set('offset', String(offset));
+    const r = await fetch(u, { headers });
+    if (!r.ok) throw new Error('Supabase mob sorgusu: HTTP ' + r.status);
+    const rows = await r.json();
+    if (!Array.isArray(rows)) throw new Error('Supabase mob sorgusu beklenmeyen yanıt döndürdü');
+    out.push(...rows);
+    if (rows.length < SAYFA) return out;
+  }
+}
 
 export class MobOnbellek {
   constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.hata = 0; }
 
   async yukle(zone, jeton) {
-    if (!this.url || !jeton || !/^[\w-]+$/.test(zone)) return false;
+    if (!this.url || !jeton || !/^[\\w-]+$/.test(zone)) return false;
     try {
-      const r = await fetch(`${this.url}/rest/v1/mob_instances?zone=eq.${encodeURIComponent(zone)}&select=id,sid,spawner_id,hp,dead_until,x,z,monsters(name,hp,level)&limit=5000`, {
-        headers: { apikey: this.anon, Authorization: 'Bearer ' + jeton, 'Accept-Profile': 'ko98' },
-      });
-      if (!r.ok) { this.hata++; return false; }
-      const liste = await r.json(), m = new Map();
-      for (const i of liste) m.set(i.id, { id: i.id, sid: i.sid, hp: i.hp, olu_bitis: i.dead_until ? Date.parse(i.dead_until) : 0, x: i.x, z: i.z, maxhp: i.monsters?.hp, ad: i.monsters?.name });
-      this.bolgeler.set(zone, { mob: m, zaman: Date.now() });
+      const headers = {
+        apikey: this.anon,
+        Authorization: 'Bearer ' + jeton,
+        'Accept-Profile': 'ko98',
+      };
+      const [instances, spawners] = await Promise.all([
+        tumSatirlar(`${this.url}/rest/v1/mob_instances?zone=eq.${encodeURIComponent(zone)}&select=id,sid,spawner_id,hp,dead_until,last_hit_at,x,z,zone,monsters(*)&order=id`, headers),
+        tumSatirlar(`${this.url}/rest/v1/spawners?zone=eq.${encodeURIComponent(zone)}&select=id,x,z,radius,regen_sec,enabled&order=id`, headers),
+      ]);
+      const sp = new Map(spawners.map((s) => [s.id, s]));
+      const mob = new Map();
+      for (const row of instances) {
+        const home = sp.get(row.spawner_id);
+        const x = Number(row.x) || 0, z = Number(row.z) || 0;
+        mob.set(row.id, {
+          ...row,
+          spawn: { x, z },
+          home: {
+            x: Number(home?.x ?? x),
+            z: Number(home?.z ?? z),
+            radius: Math.max(1.5, Number(home?.radius) || 3),
+          },
+          sim: null,
+        });
+      }
+      this.bolgeler.set(zone, { mob, spawners: sp, zaman: Date.now() });
       return true;
-    } catch { this.hata++; return false; }
+    } catch {
+      this.hata++;
+      return false;
+    }
   }
 
-  eskiMi(zone) { const b = this.bolgeler.get(zone); return !b || Date.now() - b.zaman > YENILE_MS; }
-  ozet() { const o = {}; for (const [z, b] of this.bolgeler) o[z] = { mob: b.mob.size, yas_sn: Math.round((Date.now() - b.zaman) / 1000) }; return { hata: this.hata, bolgeler: o }; }
+  eskiMi(zone) { const b = this.bolgeler.get(zone); return !b || Date.now() - b.zaman > 30000; }
+  ozet() {
+    const o = {};
+    for (const [z, b] of this.bolgeler) o[z] = { mob: b.mob.size, spawner: b.spawners?.size || 0, yas_sn: Math.round((Date.now() - b.zaman) / 1000) };
+    return { hata: this.hata, bolgeler: o };
+  }
 }
