@@ -7,7 +7,7 @@ import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
 import { MobMotoru } from './mob-motoru.js';
-import { mobSnapshotUret } from './mob-yayin.js';
+import { mobSnapshotYayin } from './mob-yayin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
@@ -189,20 +189,11 @@ setInterval(() => {
 
     const seq = (mobYayinSira.get(zone) || 0) + 1;
     mobYayinSira.set(zone, seq);
-    for (const h of haritalar.values()) {
-      for (const p of h.oyuncular.values()) {
-        if (p.zone !== zone || !p.mobws || now - p.t > 10000 || p.ws.readyState !== 1) continue;
-        if (p.ws.bufferedAmount > 131072) { ist.mob_atlanan++; continue; }
-        const packet = mobSnapshotUret(cached.mob, p, { zone, seq, now, epoch: baslangic });
-        if (!packet) { ist.mob_atlanan++; continue; }
-        try {
-          p.ws.send(JSON.stringify(packet));
-          ist.mob_paket++;
-          ist.mob_yayin++;
-          ist.mob_kayit += packet.l.length;
-        } catch { ist.mob_atlanan++; }
-      }
-    }
+    const yayin = mobSnapshotYayin({ mobMap: cached.mob, players, zone, seq, now, epoch: baslangic });
+    ist.mob_paket += yayin.paket;
+    ist.mob_yayin += yayin.paket;
+    ist.mob_kayit += yayin.mobKaydi;
+    ist.mob_atlanan += yayin.atlanan;
   }
 }, 100);
 
