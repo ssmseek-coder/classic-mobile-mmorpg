@@ -95,6 +95,7 @@ wss.on('connection', (ws) => {
       if (m.t !== 'giris' || o === false) return;
       o = false;                                       // doğrulama sürerken ikinci giriş denemesini engelle
       const k = await dogrula(m.jeton, m.char, m);
+      if (ws.readyState !== 1) return; // Kimlik sorgusu sürerken bağlantı kapandıysa oyuncuyu haritaya ekleme.
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
       o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobws: m.mobws === 1, mobJeton: MOB_MOTORU_GOLGE ? m.jeton : null, ws };
@@ -140,7 +141,7 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clearTimeout(sure);
-    if (o) { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
+    if (o && typeof o === 'object') { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
   });
   ws.on('error', () => {});
 });
