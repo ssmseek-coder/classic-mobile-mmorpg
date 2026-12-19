@@ -41,7 +41,7 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const mobMotoru = new MobMotoru();
-const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE !== '0'; // Varsayılan açık: salt-okunur, yalnız bellek simülasyonu.
+const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE === '1'; // Varsayılan kapalı: yalnız test ortamında açıkça etkinleştirilir.
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
 const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
