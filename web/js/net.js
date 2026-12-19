@@ -6,6 +6,7 @@
 // Not: v1'de konum istemci bildirimidir (hile koruması sonraki aşamada sunucu tarafında).
 
 import { baglan as wsBaglan, wsAcikMi, svAcikMi, svYol } from './oyunws.js';
+import { MobInterpolasyon } from './mob-interpolasyon.mjs';
 
 export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true, onMobSnapshot = () => {} }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
@@ -146,17 +147,19 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
   const MOB_WS_TANI = (() => { try { return /[?&]mobws=1\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
+  const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;
     const onceki = window.__koMobWs || { paket: 0, mob: 0, sira: 0 };
-    window.__koMobWs = { acik: true, paket: onceki.paket + 1, mob: Array.isArray(p.l) ? p.l.length : 0, toplamMobKaydi: (onceki.toplamMobKaydi || 0) + (p.l?.length || 0), sira: Number(p.q) || 0, sunucuZamani: Number(p.at) || 0, alindi: Date.now(), bolge: String(p.zone || character.zone) };
+    mobInterpolasyon?.push(p, performance.now());
+    window.__koMobWs = { acik: true, durum: 'alınıyor', paket: onceki.paket + 1, mob: Array.isArray(p.l) ? p.l.length : 0, toplamMobKaydi: (onceki.toplamMobKaydi || 0) + (p.l?.length || 0), sira: Number(p.q) || 0, sunucuZamani: Number(p.at) || 0, alindi: Date.now(), bolge: String(p.zone || character.zone), interpolasyon: mobInterpolasyon?.ozet() || null };
     try { onMobSnapshot(p); } catch {}
   }, onDurum: (d) => { try { if (window.__koWs) window.__koWs.durum = d; if (window.__ko) window.__ko.wsDurum = d; if (MOB_WS_TANI && window.__koMobWs) window.__koMobWs.durum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   svYol.vur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null;
   svYol.yet = (svAcikMi() && oyunWs) ? (a, b, c, d) => oyunWs.yet(a, b, c, d) : null;
   window.__koWs = { sayac: oyunWs?.sayac || null, durum: 'baslatiliyor' };   // (18.12) ölçüm paneli için; window.__ko bu noktada henüz yok olabilir
-  if (MOB_WS_TANI) window.__koMobWs = { acik: true, durum: 'bekleniyor', paket: 0, mob: 0, toplamMobKaydi: 0, sira: 0 };
+  if (MOB_WS_TANI) window.__koMobWs = { acik: true, durum: 'bekleniyor', paket: 0, mob: 0, toplamMobKaydi: 0, sira: 0, interpolasyon: mobInterpolasyon?.ozet() || null };
   try { if (window.__ko) { window.__ko.wsSayac = oyunWs?.sayac || null; window.__ko.wsVur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null; } } catch {}
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
   function sendPos(force) {
