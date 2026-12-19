@@ -21,7 +21,7 @@ export class MobOnbellek {
   constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.yuklemeler = new Map(); this.hata = 0; }
 
   yukle(zone, jeton) {
-    if (!this.url || !jeton || !/^[\\w-]+$/.test(zone)) return Promise.resolve(false);
+    if (!this.url || !jeton || !/^[\w-]+$/.test(zone)) return Promise.resolve(false);
     if (this.yuklemeler.has(zone)) return this.yuklemeler.get(zone);
     const istek = this._yukle(zone, jeton).finally(() => this.yuklemeler.delete(zone));
     this.yuklemeler.set(zone, istek);
