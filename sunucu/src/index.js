@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
 import { MobMotoru } from './mob-motoru.js';
+import { mobSnapshotUret } from './mob-yayin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
@@ -42,9 +43,10 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const mobMotoru = new MobMotoru();
 const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE === '1'; // Varsayılan kapalı: yalnız test ortamında açıkça etkinleştirilir.
+const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN === '1'; // Ayrı opt-in: VDS shadow snapshot aktarımı.
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
+const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -71,7 +73,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -170,6 +172,7 @@ setInterval(() => {
 // VDS mob motoru — GÖLGE MODU. Mevcut istemci AI'sine, Realtime'a ve DB'ye dokunmaz.
 // Her bölgenin çevrimiçi oyuncu konumlarıyla mob hareketini tek sunucu saatinde hesaplar.
 // Sağlık raporundaki mob_motoru alanı ile takip edilir; yayın/DB yazımı sonraki aşamadır.
+const mobYayinSira = new Map();
 setInterval(() => {
   if (!MOB_MOTORU_GOLGE) return;
   const now = Date.now();
@@ -180,7 +183,26 @@ setInterval(() => {
         if (p.zone === zone && now - p.t < 10000) players.push(p);
       }
     }
-    if (players.length) mobMotoru.adim(zone, cached.mob, players, now);
+    if (!players.length) continue;
+    mobMotoru.adim(zone, cached.mob, players, now);
+    if (!MOB_MOTORU_YAYIN) continue;
+
+    const seq = (mobYayinSira.get(zone) || 0) + 1;
+    mobYayinSira.set(zone, seq);
+    for (const h of haritalar.values()) {
+      for (const p of h.oyuncular.values()) {
+        if (p.zone !== zone || now - p.t > 10000 || p.ws.readyState !== 1) continue;
+        if (p.ws.bufferedAmount > 131072) { ist.mob_atlanan++; continue; }
+        const packet = mobSnapshotUret(cached.mob, p, { zone, seq, now, epoch: baslangic });
+        if (!packet) { ist.mob_atlanan++; continue; }
+        try {
+          p.ws.send(JSON.stringify(packet));
+          ist.mob_paket++;
+          ist.mob_yayin++;
+          ist.mob_kayit += packet.l.length;
+        } catch { ist.mob_atlanan++; }
+      }
+    }
   }
 }, 100);
 
