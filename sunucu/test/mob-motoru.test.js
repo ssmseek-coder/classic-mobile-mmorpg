@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { MobMotoru, gezinmeNoktasi } from '../src/mob-motoru.js';
+
+const idleMob = () => ({
+  id: 71, x: 10, z: 20, dead_until: null,
+  home: { x: 10, z: 20, radius: 12 }, spawn: { x: 10, z: 20 },
+  monsters: { sid: 100, damage: 0, atk: 0, speed1: 1, speed2: 3, search_range: 0 },
+});
+
+test('boşta dolaşma aynı kimlik ve ortak zamanda deterministiktir', () => {
+  const mob = idleMob();
+  assert.deepEqual(gezinmeNoktasi(mob, 1234.5), gezinmeNoktasi(mob, 1234.5));
+});
+
+test('pasif mob gölge motorunda aggro başlatmaz', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  const players = [{ id: '1', x: 10, z: 20, t: 100000 }];
+  motor.adim('moradon', new Map([[mob.id, mob]]), players, 100000);
+  motor.adim('moradon', new Map([[mob.id, mob]]), players, 104000);
+  assert.equal(mob.sim.aggro, false);
+});
+
+test('saldırgan mob üç saniyelik tetikten sonra hedefe yönelir', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  mob.monsters = { sid: 200, damage: 10, atk: 10, speed1: 1, speed2: 3, search_range: 8, attack_range: 20 };
+  mob.home.radius = 30;
+  const players = [{ id: '1', x: 11, z: 20, t: 100000 }];
+  motor.adim('moradon', new Map([[mob.id, mob]]), players, 100000);
+  motor.adim('moradon', new Map([[mob.id, mob]]), players, 102000);
+  assert.equal(mob.sim.aggro, false);
+  motor.adim('moradon', new Map([[mob.id, mob]]), players, 103100);
+  assert.equal(mob.sim.aggro, true);
+  assert.equal(mob.sim.targetId, '1');
+});
+
+test('motor raporu sayıları döndürür ve DB alanlarını değiştirmez', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  const before = { x: mob.x, z: mob.z, hp: mob.hp };
+  const report = motor.adim('moradon', new Map([[mob.id, mob]]), [], 200000);
+  assert.equal(report.mob, 1);
+  assert.deepEqual({ x: mob.x, z: mob.z, hp: mob.hp }, before);
+  assert.equal(motor.ozet().bolgeler.moradon.mob, 1);
+});
