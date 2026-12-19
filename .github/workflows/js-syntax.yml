@@ -24,4 +24,4 @@ jobs:
             echo "Checking $file"
             node --check "$tmp"
             rm -f "$tmp"
-          done < <(find web/js -type f -name '*.js' -print0)
+          done < <(find web/js -type f \( -name '*.js' -o -name '*.mjs' \) -print0)

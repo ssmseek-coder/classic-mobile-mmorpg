@@ -6,6 +6,9 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
+import { MobMotoru } from './mob-motoru.js';
+import { mobSnapshotYayin } from './mob-yayin.js';
+import { mobGolgeIzinListesi, mobGolgeIzinli } from './mob-izin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
@@ -39,9 +42,15 @@ let cpuSon = process.cpuUsage(), cpuT = Date.now(), cpuYuzde = 0;
 setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; cpuYuzde = Math.round(((c.user + c.system) / 1000) / t * 100); cpuSon = process.cpuUsage(); cpuT = Date.now(); gecikme.reset(); }, 5000).unref();
 
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
+const mobMotoru = new MobMotoru();
+const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE === '1'; // Varsayılan kapalı: yalnız test ortamında açıkça etkinleştirilir.
+const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN === '1'; // Ayrı opt-in: VDS shadow snapshot aktarımı.
+// Canlı VDS'de gölge simülasyonuna yalnız açıkça izin verilen karakterler katılabilir.
+// Boş liste güvenli varsayılandır: hiçbir istemci gölge motorunu tetikleyemez.
+const MOB_GOLGE_KARAKTERLERI = mobGolgeIzinListesi(process.env.MOB_GOLGE_KARAKTERLERI);
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
+const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -68,7 +77,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, izinListesiHazir: MOB_GOLGE_KARAKTERLERI.size > 0, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -90,12 +99,14 @@ wss.on('connection', (ws) => {
       if (m.t !== 'giris' || o === false) return;
       o = false;                                       // doğrulama sürerken ikinci giriş denemesini engelle
       const k = await dogrula(m.jeton, m.char, m);
+      if (ws.readyState !== 1) return; // Kimlik sorgusu sürerken bağlantı kapandıysa oyuncuyu haritaya ekleme.
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
+      const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI);
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
-      if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
+      if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
       return;
     }
@@ -135,7 +146,7 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clearTimeout(sure);
-    if (o) { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); }
+    if (o && typeof o === 'object') { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
   });
   ws.on('error', () => {});
 });
@@ -163,6 +174,40 @@ setInterval(() => {
     }
   }
 }, 50);
+
+// VDS mob motoru — GÖLGE MODU. Mevcut istemci AI'sine, Realtime'a ve DB'ye dokunmaz.
+// Yalnız MOB_GOLGE_KARAKTERLERI listesindeki ve mobws=1 ile bağlanan oturumların bölgelerini simüle eder.
+// Sağlık raporundaki mob_motoru alanı ile takip edilir; yayın/DB yazımı sonraki aşamadır.
+const mobYayinSira = new Map();
+setInterval(() => {
+  if (!MOB_MOTORU_GOLGE) return;
+  const now = Date.now();
+  for (const [zone, cached] of moblar.bolgeler) {
+    const players = [];
+    let refreshToken = null;
+    for (const h of haritalar.values()) {
+      for (const p of h.oyuncular.values()) {
+        if (p.zone === zone && p.mobGolge && now - p.t < 10000) {
+          players.push(p);
+          if (!refreshToken && p.mobJeton) refreshToken = p.mobJeton;
+        }
+      }
+    }
+    if (!players.length) continue;
+    // Aktif oyuncunun oturum jetonuyla önbelleği taze tut; başarısız istekler moblar.js içinde 5 sn kısıtlanır.
+    if (refreshToken && moblar.eskiMi(zone)) moblar.yukle(zone, refreshToken);
+    mobMotoru.adim(zone, cached.mob, players, now);
+    if (!MOB_MOTORU_YAYIN) continue;
+
+    const seq = (mobYayinSira.get(zone) || 0) + 1;
+    mobYayinSira.set(zone, seq);
+    const yayin = mobSnapshotYayin({ mobMap: cached.mob, players, zone, seq, now, epoch: baslangic });
+    ist.mob_paket += yayin.paket;
+    ist.mob_yayin += yayin.paket;
+    ist.mob_kayit += yayin.mobKaydi;
+    ist.mob_atlanan += yayin.atlanan;
+  }
+}, 100);
 
 sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });

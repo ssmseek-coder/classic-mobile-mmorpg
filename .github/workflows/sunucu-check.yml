@@ -1,0 +1,31 @@
+name: VDS server checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sunucu/**"
+      - ".github/workflows/sunucu-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sunucu/**"
+      - ".github/workflows/sunucu-check.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sunucu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-package-lock --ignore-scripts
+      - name: Check server syntax
+        run: npm run check
+      - name: Run server tests
+        run: npm test

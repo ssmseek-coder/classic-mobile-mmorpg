@@ -7,6 +7,7 @@ import { mobFxTak } from './mobfx.js';
 import { loadMonsterMeta, hasMonster, createMonster, hasNpc, createNpc } from './character.js';
 import { mobSilahTak } from './mob-silah.js';
 import { fxEkle } from './fx.js';
+import { MobKarsilastirma } from './mob-karsilastir.mjs';
 
 // Canavar modelleri dönüştürülene kadar şablona göre basit gövdeler
 const LOOK = {
@@ -80,6 +81,12 @@ export async function startCombat(ctx) {
 
   // ---- canavarlar
   const npcs = new Map();
+  const mobKarsilastirma = new MobKarsilastirma();
+  function mobVdsKarsilastir(packet) {
+    const sonuc = mobKarsilastirma.ekle(packet, npcs, performance.now());
+    try { if (window.__koMobWs) window.__koMobWs.karsilastirma = sonuc; } catch {}
+    return sonuc;
+  }
   const group = new THREE.Group(); group.name = 'npcs'; world.add(group);
   const serverOffset = { v: 0 };   // sunucu saati farkı (yaklaşık)
   const isDead = (n) => n.dead_until && new Date(n.dead_until).getTime() > Date.now() + serverOffset.v;
@@ -1954,7 +1961,7 @@ export async function startCombat(ctx) {
 
   return {
     oto: () => ({ hp: gorHp(), max: S.max_hp, mp: S.mp - minorBorc().mp, dead: !!S.dead }),   // Minor otomatik kullanım kararı için anlık durum
-        useSkill, uzakFx, benFx, mobUzak, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
+        useSkill, uzakFx, benFx, mobUzak, mobVdsKarsilastir, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
     /** Genie: hedefi seç ve otomatik saldırıyı başlat; durum sorguları */
     genie: {
       saldir(n) { if (target !== n) selectTarget(n); startAttack(); },

@@ -2228,7 +2228,8 @@ async function startMultiplayer({ sb, character }) {
       }
     },
     onBoyut: (id, v, ben) => state.boyutAyarla?.(id, v, ben),
-    onMob: (l) => state.combat?.mobUzak?.(l),   // GM /dc → oturum hemen yoklanır (karar sunucuda)
+    onMob: (l) => state.combat?.mobUzak?.(l),   // mevcut istemci mob sahipliği akışı
+    onMobSnapshot: (p) => state.combat?.mobVdsKarsilastir?.(p), // yalnız ölçüm: VDS konumunu sahneye uygulamaz
   });
   // KO klan sistemi (klan penceresi, [Knight Clerk], davet, klan sohbeti, isim altında klan adı)
   // KO Power-Up Store (sol alttaki mağaza düğmesi)
