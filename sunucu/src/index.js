@@ -8,6 +8,7 @@ import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
 import { MobMotoru } from './mob-motoru.js';
 import { mobSnapshotYayin } from './mob-yayin.js';
+import { mobGolgeIzinListesi, mobGolgeIzinli } from './mob-izin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
@@ -44,6 +45,9 @@ const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const mobMotoru = new MobMotoru();
 const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE === '1'; // Varsayılan kapalı: yalnız test ortamında açıkça etkinleştirilir.
 const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN === '1'; // Ayrı opt-in: VDS shadow snapshot aktarımı.
+// Canlı VDS'de gölge simülasyonuna yalnız açıkça izin verilen karakterler katılabilir.
+// Boş liste güvenli varsayılandır: hiçbir istemci gölge motorunu tetikleyemez.
+const MOB_GOLGE_KARAKTERLERI = mobGolgeIzinListesi(process.env.MOB_GOLGE_KARAKTERLERI);
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
 const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
@@ -98,10 +102,11 @@ wss.on('connection', (ws) => {
       if (ws.readyState !== 1) return; // Kimlik sorgusu sürerken bağlantı kapandıysa oyuncuyu haritaya ekleme.
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobws: m.mobws === 1, mobJeton: MOB_MOTORU_GOLGE ? m.jeton : null, ws };
+      const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI);
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
-      if (MOB_MOTORU_GOLGE && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
+      if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
       return;
     }
@@ -182,7 +187,7 @@ setInterval(() => {
     let refreshToken = null;
     for (const h of haritalar.values()) {
       for (const p of h.oyuncular.values()) {
-        if (p.zone === zone && now - p.t < 10000) {
+        if (p.zone === zone && p.mobGolge && now - p.t < 10000) {
           players.push(p);
           if (!refreshToken && p.mobJeton) refreshToken = p.mobJeton;
         }
