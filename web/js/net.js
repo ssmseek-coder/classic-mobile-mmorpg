@@ -7,7 +7,7 @@
 
 import { baglan as wsBaglan, wsAcikMi, svAcikMi, svYol } from './oyunws.js';
 
-export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true }) {
+export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true, onMobSnapshot = () => {} }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
   try { if (new URLSearchParams(location.search).get('gmgizli') === '0') localStorage.setItem('ko-gm-gizli', '0'); } catch {}   // ?gmgizli=0: GM gizlenmeyi kapat (tarayıcıya bağlı kayıt)
   let gg = 0; if (gmMi || hesapGm) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
@@ -145,7 +145,13 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
 
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
-  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, onDurum: (d) => { try { if (window.__koWs) window.__koWs.durum = d; if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
+  const MOB_WS_TANI = (() => { try { return /[?&]mobws=1\\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobSnapshot: (p) => {
+    if (!MOB_WS_TANI) return;
+    const onceki = window.__koMobWs || { paket: 0, mob: 0, sira: 0 };
+    window.__koMobWs = { acik: true, paket: onceki.paket + 1, mob: Array.isArray(p.l) ? p.l.length : 0, toplamMobKaydi: (onceki.toplamMobKaydi || 0) + (p.l?.length || 0), sira: Number(p.q) || 0, sunucuZamani: Number(p.at) || 0, alindi: Date.now(), bolge: String(p.zone || character.zone) };
+    try { onMobSnapshot(p); } catch {}
+  }, onDurum: (d) => { try { if (window.__koWs) window.__koWs.durum = d; if (window.__ko) window.__ko.wsDurum = d; if (d !== 'bagli' && d !== 'baslatiliyor') window.__ko?.hud?.info?.('Oyun sunucusu: ' + d, 'beceri'); } catch {} } }) : null;
   wsVar = !!oyunWs;
   svYol.vur = (svAcikMi() && oyunWs) ? (a, b, c) => oyunWs.vur(a, b, c) : null;
   svYol.yet = (svAcikMi() && oyunWs) ? (a, b, c, d) => oyunWs.yet(a, b, c, d) : null;
