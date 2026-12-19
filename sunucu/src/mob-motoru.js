@@ -150,7 +150,8 @@ export class MobMotoru {
         const px = Number(p.x), pz = Number(p.z);
         return Number.isFinite(px) && Number.isFinite(pz) && Math.hypot(px - x, pz - z) <= MOB_AI_MESAFE;
       });
-      if (!yakinOyuncu && !mob.sim?.aggro) continue;
+      const olu = mob.dead_until && Date.parse(mob.dead_until) > now;
+      if (!yakinOyuncu && !mob.sim?.aggro && !olu) continue;
       try {
         const sim = nextMobState(mob, players, dt, now);
         if (!sim) continue;
