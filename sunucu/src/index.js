@@ -6,6 +6,7 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import { Izgara } from './alan.js';
 import { MobOnbellek } from './moblar.js';
+import { MobMotoru } from './mob-motoru.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, savasHazir } from './savas.js';
 
@@ -39,6 +40,8 @@ let cpuSon = process.cpuUsage(), cpuT = Date.now(), cpuYuzde = 0;
 setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; cpuYuzde = Math.round(((c.user + c.system) / 1000) / t * 100); cpuSon = process.cpuUsage(); cpuT = Date.now(); gecikme.reset(); }, 5000).unref();
 
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
+const mobMotoru = new MobMotoru();
+const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE !== '0'; // Varsayılan açık: salt-okunur, yalnız bellek simülasyonu.
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
 const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
@@ -68,7 +71,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -163,6 +166,23 @@ setInterval(() => {
     }
   }
 }, 50);
+
+// VDS mob motoru — GÖLGE MODU. Mevcut istemci AI'sine, Realtime'a ve DB'ye dokunmaz.
+// Her bölgenin çevrimiçi oyuncu konumlarıyla mob hareketini tek sunucu saatinde hesaplar.
+// Sağlık raporundaki mob_motoru alanı ile takip edilir; yayın/DB yazımı sonraki aşamadır.
+setInterval(() => {
+  if (!MOB_MOTORU_GOLGE) return;
+  const now = Date.now();
+  for (const [zone, cached] of moblar.bolgeler) {
+    const players = [];
+    for (const h of haritalar.values()) {
+      for (const p of h.oyuncular.values()) {
+        if (p.zone === zone && now - p.t < 10000) players.push(p);
+      }
+    }
+    if (players.length) mobMotoru.adim(zone, cached.mob, players, now);
+  }
+}, 100);
 
 sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
 process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });
