@@ -18,11 +18,14 @@ async function tumSatirlar(url, headers) {
 }
 
 export class MobOnbellek {
-  constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.yuklemeler = new Map(); this.hata = 0; }
+  constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.yuklemeler = new Map(); this.sonDeneme = new Map(); this.hata = 0; }
 
   yukle(zone, jeton) {
     if (!this.url || !jeton || !/^[\w-]+$/.test(zone)) return Promise.resolve(false);
     if (this.yuklemeler.has(zone)) return this.yuklemeler.get(zone);
+    const now = Date.now();
+    if ((this.sonDeneme.get(zone) || 0) > now) return Promise.resolve(false);
+    this.sonDeneme.set(zone, now + 5000); // Hata durumunda 5 sn bekle; 10 Hz döngüde Supabase'e yük bindirme.
     const istek = this._yukle(zone, jeton).finally(() => this.yuklemeler.delete(zone));
     this.yuklemeler.set(zone, istek);
     return istek;
