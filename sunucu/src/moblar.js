@@ -18,11 +18,19 @@ async function tumSatirlar(url, headers) {
 }
 
 export class MobOnbellek {
-  constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.hata = 0; }
+  constructor({ url, anon }) { this.url = url; this.anon = anon; this.bolgeler = new Map(); this.yuklemeler = new Map(); this.hata = 0; }
 
-  async yukle(zone, jeton) {
-    if (!this.url || !jeton || !/^[\\w-]+$/.test(zone)) return false;
+  yukle(zone, jeton) {
+    if (!this.url || !jeton || !/^[\\w-]+$/.test(zone)) return Promise.resolve(false);
+    if (this.yuklemeler.has(zone)) return this.yuklemeler.get(zone);
+    const istek = this._yukle(zone, jeton).finally(() => this.yuklemeler.delete(zone));
+    this.yuklemeler.set(zone, istek);
+    return istek;
+  }
+
+  async _yukle(zone, jeton) {
     try {
+      const onceki = this.bolgeler.get(zone);
       const headers = {
         apikey: this.anon,
         Authorization: 'Bearer ' + jeton,
@@ -45,7 +53,7 @@ export class MobOnbellek {
             z: Number(home?.z ?? z),
             radius: Math.max(1.5, Number(home?.radius) || 3),
           },
-          sim: null,
+          sim: onceki?.mob.get(row.id)?.sim || null,
         });
       }
       this.bolgeler.set(zone, { mob, spawners: sp, zaman: Date.now() });
