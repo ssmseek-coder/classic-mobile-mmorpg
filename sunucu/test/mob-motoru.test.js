@@ -40,7 +40,8 @@ test('motor raporu sayıları döndürür ve DB alanlarını değiştirmez', () 
   const motor = new MobMotoru();
   const mob = idleMob();
   const before = { x: mob.x, z: mob.z, hp: mob.hp };
-  const report = motor.adim('moradon', new Map([[mob.id, mob]]), [], 200000);
+  const players = [{ id: '1', x: 10, z: 20, t: 200000 }];
+  const report = motor.adim('moradon', new Map([[mob.id, mob]]), players, 200000);
   assert.equal(report.mob, 1);
   assert.deepEqual({ x: mob.x, z: mob.z, hp: mob.hp }, before);
   assert.equal(motor.ozet().bolgeler.moradon.mob, 1);
@@ -61,4 +62,26 @@ test('simülasyon zaman adımı gerçek geçen süreyi izler ve gecikmede 250 ms
   const maxStep = (3.4 + Math.min(3, 3 * 0.3)) * 0.25;
   assert.ok(moved > 0.5, '1 sn geçen zaman sabit 100 ms gibi hesaplanmamalı');
   assert.ok(moved <= maxStep + 1e-6, 'uzun gecikme büyük sıçramaya dönüşmemeli');
+});
+
+
+test('70 metre dışındaki boşta moblar gereksiz yere simüle edilmez', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  const players = [{ id: '1', x: 100, z: 100, t: 200000 }];
+  const report = motor.adim('moradon', new Map([[mob.id, mob]]), players, 200000);
+  assert.equal(report.mob, 0);
+  assert.equal(mob.sim, undefined);
+});
+
+test('70 metre dışındaki takip hâlindeki mobun aggro simülasyonu sürer', () => {
+  const motor = new MobMotoru();
+  const mob = idleMob();
+  mob.home.radius = 200;
+  mob.sim = { x: 10, z: 20, yaw: 0, moving: false, aggro: true, returning: false, triggerAt: 0, aggroAt: 200000, targetId: '1' };
+  const players = [{ id: '1', x: 200, z: 20, t: 200000 }];
+  const report = motor.adim('moradon', new Map([[mob.id, mob]]), players, 200000);
+  assert.equal(report.mob, 1);
+  assert.equal(mob.sim.aggro, true);
+  assert.ok(mob.sim.x > 10);
 });
