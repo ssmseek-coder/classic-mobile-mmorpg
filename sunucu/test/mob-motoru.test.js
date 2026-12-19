@@ -78,6 +78,7 @@ test('70 metre dışındaki takip hâlindeki mobun aggro simülasyonu sürer', (
   const motor = new MobMotoru();
   const mob = idleMob();
   mob.home.radius = 200;
+  mob.monsters = { sid: 200, damage: 10, atk: 10, speed1: 1, speed2: 3, search_range: 8, attack_range: 20 };
   mob.sim = { x: 10, z: 20, yaw: 0, moving: false, aggro: true, returning: false, triggerAt: 0, aggroAt: 200000, targetId: '1' };
   const players = [{ id: '1', x: 200, z: 20, t: 200000 }];
   const report = motor.adim('moradon', new Map([[mob.id, mob]]), players, 200000);
