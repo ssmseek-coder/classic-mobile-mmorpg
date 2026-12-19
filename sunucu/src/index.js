@@ -97,7 +97,7 @@ wss.on('connection', (ws) => {
       const k = await dogrula(m.jeton, m.char, m);
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), ws };
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobws: m.mobws === 1, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (!YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);   // gölge mod: mob önbelleğini ısıt/yenile
@@ -191,7 +191,7 @@ setInterval(() => {
     mobYayinSira.set(zone, seq);
     for (const h of haritalar.values()) {
       for (const p of h.oyuncular.values()) {
-        if (p.zone !== zone || now - p.t > 10000 || p.ws.readyState !== 1) continue;
+        if (p.zone !== zone || !p.mobws || now - p.t > 10000 || p.ws.readyState !== 1) continue;
         if (p.ws.bufferedAmount > 131072) { ist.mob_atlanan++; continue; }
         const packet = mobSnapshotUret(cached.mob, p, { zone, seq, now, epoch: baslangic });
         if (!packet) { ist.mob_atlanan++; continue; }
