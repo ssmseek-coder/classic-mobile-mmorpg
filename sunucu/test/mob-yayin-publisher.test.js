@@ -33,11 +33,11 @@ test('yalnız aynı bölgedeki açıkça izin vermiş istemci snapshot alır', (
 test('yavaş veya kapalı bağlantıya paket göndermez', () => {
   const slow = socket({ bufferedAmount: 200000 });
   const closed = socket({ readyState: 3 });
-  const stale = player('3', socket(), { t: 0 });
+  const stale = player('3', socket(), { t: -10000 });
   const result = mobSnapshotYayin({
     mobMap,
     players: [player('1', slow), player('2', closed), stale],
-    zone: 'moradon', seq: 10, now: 20000, epoch: 2,
+    zone: 'moradon', seq: 10, now: 2000, epoch: 2,
   });
   assert.deepEqual(result, { paket: 0, mobKaydi: 0, atlanan: 3 });
   assert.equal(slow.sent.length, 0);
