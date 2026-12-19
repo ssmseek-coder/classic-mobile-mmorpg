@@ -15,7 +15,7 @@ export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
 
-export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, mobws = false }) {
+export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, mobws = false }) {
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
   const durum = (d) => { try { onDurum(d); } catch {} };
@@ -32,6 +32,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       if (m.t === 'pong') { const t0 = sayac.pingBekle.get(m.n); if (t0 != null) { sayac.pingBekle.delete(m.n); sayac.rtt.push(Math.round(performance.now() - t0)); if (sayac.rtt.length > 60) sayac.rtt.shift(); } return; }
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
       else if (m.t === 'vur' || m.t === 'yet') { const b = bekleyen.get(m.n); if (b) { bekleyen.delete(m.n); clearTimeout(b.z); b.coz(m.hata ? null : m.r); } }
+      else if (m.t === 'ms') { try { onMobStrike(m); } catch {} }
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
       else if (m.t === 'mb' && Array.isArray(m.l)) { const ep = Number(m.epoch) || 0, q = Number(m.q) || 0; if (mobEpoch === ep && q <= mobSeq) { sayac.mobEski = (sayac.mobEski || 0) + 1; return; } if (mobEpoch !== ep) { mobEpoch = ep; mobSeq = 0; } mobSeq = q; sayac.mobPaket = (sayac.mobPaket || 0) + 1; sayac.mobKayit = (sayac.mobKayit || 0) + m.l.length; sayac.mobSonAt = Number(m.at) || Date.now(); sayac.mobSonSira = q; try { onMobSnapshot(m); } catch {} }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }

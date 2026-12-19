@@ -23,6 +23,23 @@ export async function mobVur(url, o, m) {
   finally { o.vurVar = false; }
 }
 
+// Mob saldırısı: hedef kararı VDS AI'den gelir; DB oyuncu, mob, menzil ve bekleme süresini doğrular.
+export async function mobSaldir(url, oyuncu, atak) {
+  if (!SIR || !oyuncu || !atak) return { hata: 'savas kapali' };
+  const mob = Number(atak.mob), mx = Number(atak.mx), mz = Number(atak.mz);
+  if (!Number.isInteger(mob) || mob <= 0 || !Number.isFinite(mx) || !Number.isFinite(mz)) return { ok: false, reason: 'hedef' };
+  const simdi = Date.now();
+  oyuncu.mobVuruslari ||= new Map();
+  if (simdi < (oyuncu.mobVuruslari.get(mob) || 0)) return { ok: false, reason: 'bekle' };
+  oyuncu.mobVuruslari.set(mob, simdi + 1200);
+  try {
+    const r = await postJson(`${url}/rest/v1/rpc/sv_mob_strike`, { apikey: SIR, 'Content-Profile': 'ko98' },
+      { p_char: Number(oyuncu.id), p_mob: mob, p_x: Number(oyuncu.x), p_z: Number(oyuncu.z), p_mx: mx, p_mz: mz });
+    if (r.durum < 200 || r.durum >= 300) return { hata: String(r.json?.message || r.durum).slice(0, 200) };
+    return r.json;
+  } catch (e) { return { hata: String(e?.message || e).slice(0, 120) }; }
+}
+
 // Yetenek kullanımı: sv_skill_use (sınıf / bekleme / mana / menzil kontrolleri veritabanı fonksiyonunda; konum sunucudan)
 export async function yetenekKullan(url, o, m) {
   const simdi = Date.now();

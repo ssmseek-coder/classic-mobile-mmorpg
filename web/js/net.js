@@ -8,7 +8,7 @@
 import { baglan as wsBaglan, wsAcikMi, svAcikMi, svYol } from './oyunws.js';
 import { MobInterpolasyon } from './mob-interpolasyon.mjs';
 
-export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true, onMobSnapshot = () => {} }) {
+export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onChat, onCount, onAnim = () => {}, onGear = () => {}, onPvp = () => {}, onCagir = () => {}, onMeta = () => {}, onHp = () => {}, onKontrol = () => {}, onDost = () => {}, onFx = () => {}, onMob = () => {}, onBoyut = () => {}, onKopuk = () => {}, onBaglanti = () => {}, gmMi = false, hesapGm = null, gmIdler = () => new Set(), yakinVar = () => true, onMobSnapshot = () => {}, onMobStrike = () => {} }) {
   // GM: online listelerinde görünmez (oyuncular için); GM gizlenme (gg): bölgedeki oyuncular GM'i hiç görmez
   try { if (new URLSearchParams(location.search).get('gmgizli') === '0') localStorage.setItem('ko-gm-gizli', '0'); } catch {}   // ?gmgizli=0: GM gizlenmeyi kapat (tarayıcıya bağlı kayıt)
   let gg = 0; if (gmMi || hesapGm) { try { gg = localStorage.getItem('ko-gm-gizli') === '1' ? 1 : 0; } catch {} }
@@ -148,7 +148,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
   const MOB_WS_TANI = (() => { try { return /[?&](?:mobws|perf)=1\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
   const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
-  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobSnapshot: (p) => {
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike, onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;
     const onceki = window.__koMobWs || { paket: 0, mob: 0, sira: 0 };
     mobInterpolasyon?.push(p, performance.now());

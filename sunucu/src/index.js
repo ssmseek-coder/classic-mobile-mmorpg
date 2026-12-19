@@ -10,7 +10,7 @@ import { MobMotoru } from './mob-motoru.js';
 import { mobSnapshotYayin } from './mob-yayin.js';
 import { mobGolgeIzinListesi, mobGolgeIzinli } from './mob-izin.js';
 import { sicakTut } from './db.js';
-import { mobVur, yetenekKullan, savasHazir } from './savas.js';
+import { mobVur, yetenekKullan, mobSaldir, savasHazir } from './savas.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -50,7 +50,7 @@ const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN === '1
 const MOB_GOLGE_KARAKTERLERI = mobGolgeIzinListesi(process.env.MOB_GOLGE_KARAKTERLERI);
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0 };
+const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0, mob_vur: 0, mob_vur_hata: 0, mob_vur_ms_toplam: 0, mob_vur_ms_adet: 0, mob_vur_ms_max: 0 };
 
 function harita(a) {
   let h = haritalar.get(a);
@@ -77,7 +77,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
     const oyuncu = [...haritalar.values()].reduce((a, h) => a + h.oyuncular.size, 0);
     s.writeHead(200, { 'content-type': 'application/json' });
-    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, izinListesiHazir: MOB_GOLGE_KARAKTERLERI.size > 0, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
+    return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, izinListesiHazir: MOB_GOLGE_KARAKTERLERI.size > 0, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, mob_vurus: { adet: ist.mob_vur, hata: ist.mob_vur_hata, ort_ms: ist.mob_vur_ms_adet ? Math.round(ist.mob_vur_ms_toplam / ist.mob_vur_ms_adet) : null, max_ms: ist.mob_vur_ms_max }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
   s.writeHead(404); s.end();
@@ -116,6 +116,11 @@ wss.on('connection', (ws) => {
       const t0 = Date.now(), r = await mobVur(SUPABASE_URL, o, m); const ms = Date.now() - t0;
       if (r && r.reason !== 'bekle') { ist.vur_ms_toplam += ms; ist.vur_ms_adet++; ist.vur_ms_max = Math.max(ist.vur_ms_max, ms); }
       if (r?.hata) ist.vur_hata++;
+      if (r && !r.hata && r.ok) {
+        moblar.sonucUygula(o.zone, m.mob, r);
+        mobMotoru.hedefle(o.zone, moblar.bolgeler.get(o.zone)?.mob, m.mob, o.id, Date.now());
+        if (r.killed && o.mobJeton) moblar.mobGuncelle(o.zone, m.mob, o.mobJeton).catch(() => {});
+      }
       try { ws.send(JSON.stringify({ t: 'vur', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
       return;
     }
@@ -124,6 +129,13 @@ wss.on('connection', (ws) => {
       if (!savasHazir()) { ws.send(JSON.stringify({ t: 'yet', n: m.n, hata: 'savas kapali' })); return; }
       const t0 = Date.now(), r = await yetenekKullan(SUPABASE_URL, o, m); ist.yet_ms_toplam += Date.now() - t0;
       if (r?.hata) ist.yet_hata++;
+      if (r && !r.hata && r.ok && Array.isArray(r.sonuc)) {
+        for (const v of r.sonuc) if (v?.mob != null && v.ok !== false) {
+          moblar.sonucUygula(o.zone, v.mob, v);
+          mobMotoru.hedefle(o.zone, moblar.bolgeler.get(o.zone)?.mob, v.mob, o.id, Date.now());
+          if (v.killed && o.mobJeton) moblar.mobGuncelle(o.zone, v.mob, o.mobJeton).catch(() => {});
+        }
+      }
       try { ws.send(JSON.stringify({ t: 'yet', n: m.n, ...(r?.hata ? { hata: r.hata } : { r }) })); } catch {}
       return;
     }
@@ -179,6 +191,7 @@ setInterval(() => {
 // Yalnız MOB_GOLGE_KARAKTERLERI listesindeki ve mobws=1 ile bağlanan oturumların bölgelerini simüle eder.
 // Sağlık raporundaki mob_motoru alanı ile takip edilir; yayın/DB yazımı sonraki aşamadır.
 const mobYayinSira = new Map();
+const mobVuruslari = new Set();
 setInterval(() => {
   if (!MOB_MOTORU_GOLGE) return;
   const now = Date.now();
@@ -196,7 +209,29 @@ setInterval(() => {
     if (!players.length) continue;
     // Aktif oyuncunun oturum jetonuyla önbelleği taze tut; başarısız istekler moblar.js içinde 5 sn kısıtlanır.
     if (refreshToken && moblar.eskiMi(zone)) moblar.yukle(zone, refreshToken);
-    mobMotoru.adim(zone, cached.mob, players, now);
+    const adim = mobMotoru.adim(zone, cached.mob, players, now);
+    if (savasHazir() && !YUK_TESTI) for (const atak of adim.ataklar || []) {
+      const hedef = players.find((p) => String(p.id) === String(atak.char));
+      const kilit = `${zone}:${atak.mob}:${atak.char}`;
+      if (!hedef || hedef.ws?.readyState !== 1 || mobVuruslari.has(kilit)) continue;
+      mobVuruslari.add(kilit);
+      const t0 = Date.now();
+      mobSaldir(SUPABASE_URL, hedef, atak).then((r) => {
+        const ms = Date.now() - t0;
+        if (!r?.hata && r?.reason !== 'bekle') {
+          ist.mob_vur_ms_toplam += ms; ist.mob_vur_ms_adet++;
+          ist.mob_vur_ms_max = Math.max(ist.mob_vur_ms_max, ms);
+        }
+        if (r?.hata) ist.mob_vur_hata++;
+        if (r?.ok) {
+          ist.mob_vur++;
+          moblar.sonucUygula(zone, atak.mob, r);
+          try { if (hedef.ws.readyState === 1) hedef.ws.send(JSON.stringify({ t: 'ms', mob: atak.mob, r })); } catch {}
+        } else if (r?.reason === 'olu' || r?.reason === 'koruma' || r?.reason === 'gm') {
+          mobMotoru.hedefiBirak(zone, cached.mob, atak.mob, hedef.id);
+        }
+      }).catch(() => { ist.mob_vur_hata++; }).finally(() => mobVuruslari.delete(kilit));
+    }
     if (!MOB_MOTORU_YAYIN) continue;
 
     const seq = (mobYayinSira.get(zone) || 0) + 1;

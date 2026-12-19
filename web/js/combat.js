@@ -8,6 +8,7 @@ import { loadMonsterMeta, hasMonster, createMonster, hasNpc, createNpc } from '.
 import { mobSilahTak } from './mob-silah.js';
 import { fxEkle } from './fx.js';
 import { MobKarsilastirma } from './mob-karsilastir.mjs';
+import { MobInterpolasyon } from './mob-interpolasyon.mjs';
 
 // Canavar modelleri dönüştürülene kadar şablona göre basit gövdeler
 const LOOK = {
@@ -82,10 +83,40 @@ export async function startCombat(ctx) {
   // ---- canavarlar
   const npcs = new Map();
   const mobKarsilastirma = new MobKarsilastirma();
+  const mobVds = new MobInterpolasyon();
+  let mobVdsSonPaket = 0;
   function mobVdsKarsilastir(packet) {
     const sonuc = mobKarsilastirma.ekle(packet, npcs, performance.now());
     try { if (window.__koMobWs) window.__koMobWs.karsilastirma = sonuc; } catch {}
     return sonuc;
+  }
+  function mobVdsPaket(packet) {
+    mobVdsKarsilastir(packet);
+    if (mobVds.push(packet, performance.now())) mobVdsSonPaket = performance.now();
+  }
+  function mobVdsStrike(packet) {
+    const n = npcs.get(Number(packet?.mob)), data = packet?.r;
+    if (!data?.ok || S.dead) return;
+    if (n) { n.aggro = true; n.aggroAt = performance.now(); }
+    let shown = false;
+    const show = () => {
+      if (shown) return; shown = true;
+      floatText(player.position.clone().add(new THREE.Vector3(0, 2.2, 0)), data.back ? String(data.back) : 'Iska', data.back ? 'ben' : 'iska');
+      hud.info?.(data.back ? `${data.back} HP Damage` : `${n?.t?.name || 'Mob'} Missed.`, data.back ? 'ben' : 'iska');
+      if (data.emilen > 0) hud.info?.(`${data.emilen * 4} MP Used`, 'beceri');
+      if (data.yansit > 0 && n) {
+        floatText(n.pos.clone().add(new THREE.Vector3(0, 2, 0)), String(data.yansit), 'o');
+        hud.info?.(`${n.t.name} received ${data.yansit} damage`, 'o');
+        if (data.mob_hp != null) { n.hp = Number(data.mob_hp); if (target === n) refreshTarget(); }
+      }
+      S.hp = Number(data.hp ?? S.hp); if (data.mp != null) S.mp = Number(data.mp);
+      showStats();
+      if (data.back && !data.dead) { state.dinlen?.kalk(true); state.avatar?.playOnce('struck'); }
+      if (data.dead) die();
+    };
+    if (n?.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8, onStrike: show })) n.atkUntil = performance.now() + 1125;
+    else show();
+    setTimeout(show, 900);
   }
   const group = new THREE.Group(); group.name = 'npcs'; world.add(group);
   const serverOffset = { v: 0 };   // sunucu saati farkı (yaklaşık)
@@ -1072,68 +1103,80 @@ export async function startCombat(ctx) {
       // ---- çok oyunculu: herkes aynı mobu aynı yerde görsün.
       //  * boşta dolaşma / korkuluk: mob kimliği + ortak saatten belirlenen yol (her istemcide aynı, ağ trafiği yok)
       //  * saldırırken / dönerken: mobu kovalatan oyuncunun istemcisi yönetir ve konumunu yayınlar (net 'mob'); diğerleri onu izler
-      const uz = n.uz && now - n.uz.at < 1600 ? n.uz : null;
-      const uzakSahip = !!(uz && uz.h && Number(uz.h) !== meId && !(n.aggro && n.claim && (n.claim > uz.ts || (n.claim === uz.ts && meId < Number(uz.h)))));
-      if (uzakSahip && (n.aggro || n.returning)) { n.aggro = false; n.returning = false; n.claim = 0; }
       let engaged = false;
-      if (uzakSahip) {
-        const k = Math.min(1, dt * 10);
-        if (Math.hypot(uz.x - n.pos.x, uz.z - n.pos.z) > 8) { n.pos.x = uz.x; n.pos.z = uz.z; }
-        else { n.pos.x += (uz.x - n.pos.x) * k; n.pos.z += (uz.z - n.pos.z) * k; }
-        if (!n.t.korkuluk) n.yaw = turn(n.yaw, uz.yaw, dt * 10); n.moving = !!uz.m; n.uzKos = !!uz.r;   // korkuluklar hep Moradon kalesine bakar
-        if (uz.a && !(n.atkUntil > now) && n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8 })) n.atkUntil = now + 1125;
-      } else {
-        n.uzKos = false;
-        // saldırgan moblar: oyuncu görüş menzilindeyse ve doğma alanına yakınsa saldırır (GM'ler hariç, kulelerdeki gibi)
-        // KO: saldırgan mob oyuncuyu 5 m içinde fark eder; oyuncu 3 sn boyunca bu alanda kalırsa peşine düşüp saldırır,
-        // 3 sn dolmadan alandan çıkarsa hiç saldırmaz (sayaç sıfırlanır)
-        if (!n.aggro && !n.returning && n.t.aggressive && !S.dead && !state.baslamadi && !(state.ghost && state.gmOlumsuz) && !state.gorunmez?.aktif && !state.gorunmez?.korumada?.() && dp < MOB_TETIK) {   // (7.11) giriş / doğuş korumasında moblar oyuncuyu görmez
-          n.tetik ||= now;
-          if (now - n.tetik >= MOB_TETIK_SURE) { n.aggro = true; n.aggroAt = now; n.tetik = 0; }
-        } else if (!n.aggro) n.tetik = 0;
-        if (n.aggro && !n.claim) { n.claim = Date.now(); mobYayinZorla = true; }   // bu mobu artık ben yönetiyorum
-        // KO kuralı: hasar almadıkça doğma çapını geçmez; hasar alınca oyuncuyu doğma alanından en fazla 50 m uzağa kadar takip eder, sonra alanına döner
-        const fromHome = Math.hypot(n.pos.x - n.home.x, n.pos.z - n.home.z);
-        if (n.t.pasif) { n.aggro = false; n.returning = false; }   // korkuluk vb.: kovalamaz, alanına koşmaz
-        // pete saldıran mob: hedef pet (pet yoksa / öldüyse oyuncuya döner)
-        const pk = n.petHedef ? state.pet?.konum?.() : null; if (n.petHedef && !pk) n.petHedef = false;
-        const hx = pk ? pk.x : px, hz = pk ? pk.z : pz, dh = pk ? Math.hypot(hx - n.pos.x, hz - n.pos.z) : dp;
-        if (n.aggro && ((S.dead && !pk) || ((state.gorunmez?.aktif || state.gorunmez?.korumada?.()) && !n.petHedef) || fromHome > n.home.r + 50 || now - (n.aggroAt || 0) > 30000))   // KO: görünmez (Stealth/Hide) oyuncuyu moblar görmez → bırakıp alanına döner
-          { n.aggro = false; n.returning = true; n.goal = null; n.petHedef = false; }
-        engaged = n.aggro && !n.returning && (!S.dead || !!pk) && !n.t.pasif;
-        n._hx = hx; n._hz = hz; n._dh = dh;
-        let tx, tz, speed = n.t.walk;
-        const tSn = Date.now() / 1000;
-        const sersem = n.sersemBit > now, yavasK = n.yavasBit > now ? n.yavasK : 1;   // KO büyücü: şimşek sersemletir, buz yavaşlatır
-        if (sersem) { /* yerinde kalır */ }
-        else if (engaged) { if (dh > n.t.attack_range * 0.8) { tx = hx; tz = hz; speed = n.t.run * yavasK; } }
-        else if (n.returning) {   // ortak dolaşma yolundaki yerine koşar
-          const g = gezPos(n, tSn); tx = g.x; tz = g.z; speed = n.t.run;
-          if (Math.hypot(tx - n.pos.x, tz - n.pos.z) < 0.6) {
-            n.returning = false; n.claim = 0; mobBitti.add(n.id);
-            // KO: kovalayıp doğma alanına geri dönen mobun canı tamamen dolar (sunucu mob_eve_dondu; son 4 sn vurulduysa dolmaz)
-            if (!isDead(n) && Number(n.hp) < Number(n.t.max_hp)) sb.rpc('mob_eve_dondu', { p_mob: n.id }).then(({ data }) => { if (data?.ok && !isDead(n)) { n.hp = Number(data.hp); if (target === n) refreshTarget(); } }, () => {});
-          }
-        }
-        else if (n.t.sabit) { /* sabit korkuluk */ }
-        else if (n.t.korkuluk) {   // hareketli korkuluk: doğma noktasının iki yanı arasında gidip gelir (ortak saat)
-          const R = Math.max(1, n.home.r), P = 4 * R / 1.6, u = ((tSn / P) + hash01(n.id, 5)) % 1, tri = u < 0.5 ? 4 * u - 1 : 3 - 4 * u;
-          n.pos.z = n.home.z; n.pos.x = n.home.x + R * tri; n.moving = true;
-        }
-        else {   // KO gibi dolaşma: ortak yol (yürü → dur); yoldan ayrıldıysa (kovalama sonrası) koşarak yetişir
-          const g = gezPos(n, tSn), d0 = Math.hypot(g.x - n.pos.x, g.z - n.pos.z);
-          if (d0 > 0.6) { tx = g.x; tz = g.z; speed = Math.max(n.t.run, n.t.walk); }
-          else { n.pos.x = g.x; n.pos.z = g.z; if (g.moving) n.yaw = turn(n.yaw, g.yaw, dt * 8); }
-          n.gezYuruyor = d0 <= 0.6 && g.moving;
-        }
-        if (!n.t.korkuluk || n.t.sabit) n.moving = !!n.gezYuruyor;
-        n.gezYuruyor = false;
-        if (tx != null) {
-          const dx = tx - n.pos.x, dz = tz - n.pos.z, d = Math.hypot(dx, dz);
-          if (d > 0.05) { const sp = Math.min(d, speed * dt); n.pos.x += dx / d * sp; n.pos.z += dz / d * sp; if (!n.t.korkuluk) n.yaw = turn(n.yaw, Math.atan2(dx, dz), dt * 8); n.moving = sp > 0.3 * dt; }
-        }
-        if (engaged && !n.moving) n.yaw = turn(n.yaw, Math.atan2(n._hx - n.pos.x, n._hz - n.pos.z), dt * 10);
+      const petSahip = n.uz && now - n.uz.at < 1600 && n.uz.a && n.uz.h && Number(n.uz.h) !== meId;
+      const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 650 ? mobVds.al(n.id, now) : null;
+      if (vds) {
+        if (vds.dead) { n.aggro = false; n.returning = false; n.moving = false; n.obj.visible = false; continue; }
+        n.pos.x = vds.x; n.pos.z = vds.z;
+        n.yaw = vds.yaw; n.aggro = !!vds.aggro; n.returning = !!vds.returning;
+        n.moving = !!vds.moving; n.uzKos = n.aggro || n.returning;
+        engaged = n.aggro && !n.returning && !S.dead;
+        n._hx = px; n._hz = pz; n._dh = dp;
         if (n.aggro || n.returning) mobSahip.push(n);
+      } else {
+        const uz = n.uz && now - n.uz.at < 1600 ? n.uz : null;
+        const uzakSahip = !!(uz && uz.h && Number(uz.h) !== meId && !(n.aggro && n.claim && (n.claim > uz.ts || (n.claim === uz.ts && meId < Number(uz.h)))));
+        if (uzakSahip && (n.aggro || n.returning)) { n.aggro = false; n.returning = false; n.claim = 0; }
+        if (uzakSahip) {
+          const k = Math.min(1, dt * 10);
+          if (Math.hypot(uz.x - n.pos.x, uz.z - n.pos.z) > 8) { n.pos.x = uz.x; n.pos.z = uz.z; }
+          else { n.pos.x += (uz.x - n.pos.x) * k; n.pos.z += (uz.z - n.pos.z) * k; }
+          if (!n.t.korkuluk) n.yaw = turn(n.yaw, uz.yaw, dt * 10); n.moving = !!uz.m; n.uzKos = !!uz.r;   // korkuluklar hep Moradon kalesine bakar
+          if (uz.a && !(n.atkUntil > now) && n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8 })) n.atkUntil = now + 1125;
+        } else {
+          n.uzKos = false;
+          // saldırgan moblar: oyuncu görüş menzilindeyse ve doğma alanına yakınsa saldırır (GM'ler hariç, kulelerdeki gibi)
+          // KO: saldırgan mob oyuncuyu 5 m içinde fark eder; oyuncu 3 sn boyunca bu alanda kalırsa peşine düşüp saldırır,
+          // 3 sn dolmadan alandan çıkarsa hiç saldırmaz (sayaç sıfırlanır)
+          if (!n.aggro && !n.returning && n.t.aggressive && !S.dead && !state.baslamadi && !(state.ghost && state.gmOlumsuz) && !state.gorunmez?.aktif && !state.gorunmez?.korumada?.() && dp < MOB_TETIK) {   // (7.11) giriş / doğuş korumasında moblar oyuncuyu görmez
+            n.tetik ||= now;
+            if (now - n.tetik >= MOB_TETIK_SURE) { n.aggro = true; n.aggroAt = now; n.tetik = 0; }
+          } else if (!n.aggro) n.tetik = 0;
+          if (n.aggro && !n.claim) { n.claim = Date.now(); mobYayinZorla = true; }   // bu mobu artık ben yönetiyorum
+          // KO kuralı: hasar almadıkça doğma çapını geçmez; hasar alınca oyuncuyu doğma alanından en fazla 50 m uzağa kadar takip eder, sonra alanına döner
+          const fromHome = Math.hypot(n.pos.x - n.home.x, n.pos.z - n.home.z);
+          if (n.t.pasif) { n.aggro = false; n.returning = false; }   // korkuluk vb.: kovalamaz, alanına koşmaz
+          // pete saldıran mob: hedef pet (pet yoksa / öldüyse oyuncuya döner)
+          const pk = n.petHedef ? state.pet?.konum?.() : null; if (n.petHedef && !pk) n.petHedef = false;
+          const hx = pk ? pk.x : px, hz = pk ? pk.z : pz, dh = pk ? Math.hypot(hx - n.pos.x, hz - n.pos.z) : dp;
+          if (n.aggro && ((S.dead && !pk) || ((state.gorunmez?.aktif || state.gorunmez?.korumada?.()) && !n.petHedef) || fromHome > n.home.r + 50 || now - (n.aggroAt || 0) > 30000))   // KO: görünmez (Stealth/Hide) oyuncuyu moblar görmez → bırakıp alanına döner
+            { n.aggro = false; n.returning = true; n.goal = null; n.petHedef = false; }
+          engaged = n.aggro && !n.returning && (!S.dead || !!pk) && !n.t.pasif;
+          n._hx = hx; n._hz = hz; n._dh = dh;
+          let tx, tz, speed = n.t.walk;
+          const tSn = Date.now() / 1000;
+          const sersem = n.sersemBit > now, yavasK = n.yavasBit > now ? n.yavasK : 1;   // KO büyücü: şimşek sersemletir, buz yavaşlatır
+          if (sersem) { /* yerinde kalır */ }
+          else if (engaged) { if (dh > n.t.attack_range * 0.8) { tx = hx; tz = hz; speed = n.t.run * yavasK; } }
+          else if (n.returning) {   // ortak dolaşma yolundaki yerine koşar
+            const g = gezPos(n, tSn); tx = g.x; tz = g.z; speed = n.t.run;
+            if (Math.hypot(tx - n.pos.x, tz - n.pos.z) < 0.6) {
+              n.returning = false; n.claim = 0; mobBitti.add(n.id);
+              // KO: kovalayıp doğma alanına geri dönen mobun canı tamamen dolar (sunucu mob_eve_dondu; son 4 sn vurulduysa dolmaz)
+              if (!isDead(n) && Number(n.hp) < Number(n.t.max_hp)) sb.rpc('mob_eve_dondu', { p_mob: n.id }).then(({ data }) => { if (data?.ok && !isDead(n)) { n.hp = Number(data.hp); if (target === n) refreshTarget(); } }, () => {});
+            }
+          }
+          else if (n.t.sabit) { /* sabit korkuluk */ }
+          else if (n.t.korkuluk) {   // hareketli korkuluk: doğma noktasının iki yanı arasında gidip gelir (ortak saat)
+            const R = Math.max(1, n.home.r), P = 4 * R / 1.6, u = ((tSn / P) + hash01(n.id, 5)) % 1, tri = u < 0.5 ? 4 * u - 1 : 3 - 4 * u;
+            n.pos.z = n.home.z; n.pos.x = n.home.x + R * tri; n.moving = true;
+          }
+          else {   // KO gibi dolaşma: ortak yol (yürü → dur); yoldan ayrıldıysa (kovalama sonrası) koşarak yetişir
+            const g = gezPos(n, tSn), d0 = Math.hypot(g.x - n.pos.x, g.z - n.pos.z);
+            if (d0 > 0.6) { tx = g.x; tz = g.z; speed = Math.max(n.t.run, n.t.walk); }
+            else { n.pos.x = g.x; n.pos.z = g.z; if (g.moving) n.yaw = turn(n.yaw, g.yaw, dt * 8); }
+            n.gezYuruyor = d0 <= 0.6 && g.moving;
+          }
+          if (!n.t.korkuluk || n.t.sabit) n.moving = !!n.gezYuruyor;
+          n.gezYuruyor = false;
+          if (tx != null) {
+            const dx = tx - n.pos.x, dz = tz - n.pos.z, d = Math.hypot(dx, dz);
+            if (d > 0.05) { const sp = Math.min(d, speed * dt); n.pos.x += dx / d * sp; n.pos.z += dz / d * sp; if (!n.t.korkuluk) n.yaw = turn(n.yaw, Math.atan2(dx, dz), dt * 8); n.moving = sp > 0.3 * dt; }
+          }
+          if (engaged && !n.moving) n.yaw = turn(n.yaw, Math.atan2(n._hx - n.pos.x, n._hz - n.pos.z), dt * 10);
+          if (n.aggro || n.returning) mobSahip.push(n);
+        }
       }
       n.pos.y = state.heightAt(n.pos.x, n.pos.z);
       if (n.t.korkuluk && state.col) { const yc = state.col.heightNear(n.pos.x, n.pos.y + 2, n.pos.z); if (yc > n.pos.y && yc < n.pos.y + 1.5) n.pos.y = yc; }   // ray / kaide üstü
@@ -1150,7 +1193,7 @@ export async function startCombat(ctx) {
         if (m.userData.wing) m.rotation.z = Math.sin(t * 6 + n.phase) * 0.4 * m.userData.wing;
         if (m.userData.seg != null) m.position.y = 0.25 + Math.abs(Math.sin(t * 3 + m.userData.seg * 0.8 + n.phase)) * 0.12;
       }
-      if (engaged && (n.petHedef ? n._dh : dp) < n.t.attack_range + 1) (n.petHedef ? petStrike(n) : npcStrike(n));
+      if (!vds && engaged && (n.petHedef ? n._dh : dp) < n.t.attack_range + 1) (n.petHedef ? petStrike(n) : npcStrike(n));
     }
     mobYayin();
     if (target) {
@@ -1961,7 +2004,7 @@ export async function startCombat(ctx) {
 
   return {
     oto: () => ({ hp: gorHp(), max: S.max_hp, mp: S.mp - minorBorc().mp, dead: !!S.dead }),   // Minor otomatik kullanım kararı için anlık durum
-        useSkill, uzakFx, benFx, mobUzak, mobVdsKarsilastir, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
+        useSkill, uzakFx, benFx, mobUzak, mobVdsKarsilastir, mobVdsPaket, mobVdsStrike, cureFx, basYuk, mesgul: () => skillBusy, okMesgul: () => skillBusy,   // R vuruşu (busy) ok yeteneğini bekletmez
     /** Genie: hedefi seç ve otomatik saldırıyı başlat; durum sorguları */
     genie: {
       saldir(n) { if (target !== n) selectTarget(n); startAttack(); },
