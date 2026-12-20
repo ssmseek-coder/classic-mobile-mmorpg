@@ -2,7 +2,7 @@
 --   * Ronark'a özel: can ve savunma KO değerinin %30 fazlası (DTS 7571 HP / 542 AC, DTC 13724 HP / 651 AC)
 --   * Diğer değerler KO K_MONSTER'dan (istemci mob-db/moblar.json); model Dragon Tooth Knight ile aynı (pid 1102). EXP mevcut DTK oranıyla ölçeklenir.
 --   * Doğma: Ronark Land'deki El Morad ve Karus kasabalarına en yakın Ancient / Treant noktalarının yerine (o noktalar kapatılır, silinmez).
---     Ancient → DTS, Treant → DTC; tek tür varsa en yakın nokta DTC, sonraki DTS. Nokta başına 5 mob (Ronark düzeni).
+--     Her kasabada en yakın Ancient → DTS, en yakın Treant → DTC. Nokta başına 5 mob (Ronark düzeni).
 --   * Drop (her satır ayrı zar, gruptan rastgele 1 parça): savaşçı / rogue / priest Chitin Shell %10'ar; Raptor, Shard, Iron Impact, Iron Bow, Mirage %5.
 -- Yeni satır ekler; mevcut items / monsters / npcs satırlarına dokunmaz.
 do $dt$
@@ -29,20 +29,19 @@ begin
   insert into ko98.monster_drops (sid, item_num, chance)
     select s, x.i, x.c from unnest(array[8002, 8003]) s, (values (-g, 10), (-(g + 1), 10), (-(g + 2), 10), (-(g + 3), 5)) x(i, c);
 
-  -- doğma noktaları: her kasaba için en yakın Ancient / Treant noktaları
+  -- doğma noktaları: her kasabada en yakın Ancient → DTS, en yakın Treant → DTC (kasabanın arka tarafı önce);
+  --   bir tür yoksa diğer türün sıradaki noktası kullanılır
   for ust in select * from (values ('El Morad', z.elmo_x::real, z.elmo_z::real), ('Karus', z.karus_x::real, z.karus_z::real)) v(ad, bx, bz) loop
-    for nokta in
-      select s.*, m.name mad, row_number() over (order by (sqrt(power(s.x - 1024, 2) + power(s.z - 1024, 2)) > sqrt(power(ust.bx - 1024, 2) + power(ust.bz - 1024, 2))) desc, sqrt(power(s.x - ust.bx, 2) + power(s.z - ust.bz, 2))) sira
+    for tur in select unnest(array['DTS', 'DTC']) loop
+      select s.*, m.name mad into nokta
       from ko98.spawners s join ko98.monsters m on m.sid = s.sid
       where s.zone = 'freezone_b' and s.enabled and not s.egg and (m.name ilike 'ancient%' or m.name ilike 'treant%')
         and sqrt(power(s.x - ust.bx, 2) + power(s.z - ust.bz, 2)) <= 600 and not (s.id = any(kul))
-      order by (sqrt(power(s.x - 1024, 2) + power(s.z - 1024, 2)) > sqrt(power(ust.bx - 1024, 2) + power(ust.bz - 1024, 2))) desc, sqrt(power(s.x - ust.bx, 2) + power(s.z - ust.bz, 2)) limit 2   -- önce kasabanın arka tarafı (harita merkezinden uzak), sonra en yakın
-    loop
-      tur := case when nokta.mad ilike 'ancient%' and exists (select 1 from ko98.spawners s2 join ko98.monsters m2 on m2.sid = s2.sid
-                    where s2.zone = 'freezone_b' and s2.enabled and m2.name ilike 'treant%' and sqrt(power(s2.x - ust.bx, 2) + power(s2.z - ust.bz, 2)) <= 600) then 'DTS'
-                  when nokta.mad ilike 'treant%' and exists (select 1 from ko98.spawners s2 join ko98.monsters m2 on m2.sid = s2.sid
-                    where s2.zone = 'freezone_b' and s2.enabled and m2.name ilike 'ancient%' and sqrt(power(s2.x - ust.bx, 2) + power(s2.z - ust.bz, 2)) <= 600) then 'DTC'
-                  when nokta.sira = 1 then 'DTC' else 'DTS' end;
+      order by (m.name ilike case tur when 'DTS' then 'ancient%' else 'treant%' end) desc,
+               (sqrt(power(s.x - 1024, 2) + power(s.z - 1024, 2)) > sqrt(power(ust.bx - 1024, 2) + power(ust.bz - 1024, 2))) desc,
+               sqrt(power(s.x - ust.bx, 2) + power(s.z - ust.bz, 2))
+      limit 1;
+      continue when nokta.id is null;
       update ko98.spawners set enabled = false, updated_at = now() where id = nokta.id;
       perform ko98._sync_spawner(nokta.id);
       insert into ko98.spawners (zone, sid, x, z, radius, max_count, regen_sec, enabled, egg, source)
