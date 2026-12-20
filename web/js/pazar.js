@@ -458,7 +458,8 @@ export function initPazar({ sb, character, state, hud }) {
     for (const [id, p] of PAZAR) {
       if (!p.el) continue;
       const r = id === Number(character.id) ? (benimYerde() ? K.player : null) : state.remotes?.get(String(id));
-      if (r?.obj || r?.isObject3D) { (r.obj || r).getWorldPosition(v3); v3.y += 2.35; }   // tabela ve pazar duyurusu başın biraz üstünde
+      if (p.tz?.parent) { p.tz.getWorldPosition(v3); v3.y += 1.15; }   // (k175) KO: eşya tabelası tezgâhın tam üstünde (satıcının başında değil)
+      else if (r?.obj || r?.isObject3D) { (r.obj || r).getWorldPosition(v3); v3.y += 2.35; }   // tezgâh henüz yüklenmediyse başın biraz üstünde
       else { const h = state.heightAt?.(p.st.x, p.st.z) ?? 0; v3.set(p.st.x, h + 2.35, p.st.z); K.world?.localToWorld?.(v3); }
       const d = ben ? Math.hypot(p.st.x - ben.x, p.st.z - ben.z) : 0;
       v3.project(cam);
