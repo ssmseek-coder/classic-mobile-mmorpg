@@ -8,7 +8,7 @@ docker exec supabase-db true 2>/dev/null || { echo "HATA: veritabanı kapsayıc�
 PSQL() { docker exec -i supabase-db psql -U supabase_admin -d postgres -q -v ON_ERROR_STOP=1 "$@"; }
 DIZIN=$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd); SQL="$DIZIN/dt-ronark.sql"; KAYIT="$DIZIN/dt-ronark-kapatilan.txt"
 [ -f "$SQL" ] || { echo "HATA: $SQL yok"; exit 1; }
-RAPOR="select 'yeni yaratik: '||string_agg(sid||' '||name||' Lv'||level||' exp '||exp, ', ') from ko98.monsters where sid in (8002,8003);
+RAPOR="select 'yeni yaratik: '||string_agg(sid||' '||name||' Lv'||level||' HP '||hp||' AC '||ac||' exp '||exp, ', ') from ko98.monsters where sid in (8002,8003);
 select 'drop satiri: '||count(*) from ko98.monster_drops where sid in (8002,8003);
 select 'dogma noktasi: '||s.id||' '||m.name||' ('||round(s.x)||','||round(s.z)||') canli mob '||(select count(*) from ko98.mob_instances i where i.spawner_id=s.id) from ko98.spawners s join ko98.monsters m on m.sid=s.sid where s.zone='freezone_b' and s.sid in (8002,8003) order by s.id;"
 case "${1:-test}" in

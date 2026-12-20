@@ -1,5 +1,6 @@
 -- ASGARD — Ronark Land'e Dragon Tooth Soldier (8002, Lv58) ve Dragon Tooth Commander (8003, Lv68)
---   * Değerler KO K_MONSTER'dan (istemci mob-db/moblar.json); model Dragon Tooth Knight ile aynı (pid 1102). EXP mevcut DTK oranıyla ölçeklenir.
+--   * Ronark'a özel: can ve savunma KO değerinin %30 fazlası (DTS 7571 HP / 542 AC, DTC 13724 HP / 651 AC)
+--   * Diğer değerler KO K_MONSTER'dan (istemci mob-db/moblar.json); model Dragon Tooth Knight ile aynı (pid 1102). EXP mevcut DTK oranıyla ölçeklenir.
 --   * Doğma: Ronark Land'deki El Morad ve Karus kasabalarına en yakın Ancient / Treant noktalarının yerine (o noktalar kapatılır, silinmez).
 --     Ancient → DTS, Treant → DTC; tek tür varsa en yakın nokta DTC, sonraki DTS. Nokta başına 5 mob (Ronark düzeni).
 --   * Drop (her satır ayrı zar, gruptan rastgele 1 parça): savaşçı / rogue / priest Chitin Shell %10'ar; Raptor, Shard, Iron Impact, Iron Bow, Mirage %5.
@@ -14,8 +15,8 @@ begin
   f := coalesce((select exp from ko98.monsters where sid = 1114)::numeric / 33338, 1);
   insert into ko98.monsters (sid, name, level, hp, exp, atk, damage, ac, hitrate, evade, money, boss, pid, size, attack_range, search_range, tracing_range,
                              fire_r, cold_r, lightning_r, magic_r, disease_r, poison_r, loyalty, mp, grp, act_type, speed1, speed2, custom)
-  values (8002, 'Dragon Tooth Soldier', 58, 5824, round(37282 * f), 3, 564, 417, 124, 268, 1080, 0, 1102, 110, 5, 7, 45, 76, 500, 146, 100, 146, 146, 0, 5491, 0, 1, 3, 6, true),
-         (8003, 'Dragon Tooth Commander', 68, 10557, round(29672 * f), 3, 805, 501, 168, 367, 2100, 0, 1102, 170, 5, 10, 45, 70, 500, 70, 130, 130, 180, 0, 5491, 0, 1, 3, 6, true);
+  values (8002, 'Dragon Tooth Soldier', 58, round(5824 * 1.3), round(37282 * f), 3, 564, round(417 * 1.3), 124, 268, 1080, 0, 1102, 110, 5, 7, 45, 76, 500, 146, 100, 146, 146, 0, 5491, 0, 1, 3, 6, true),
+         (8003, 'Dragon Tooth Commander', 68, round(10557 * 1.3), round(29672 * f), 3, 805, round(501 * 1.3), 168, 367, 2100, 0, 1102, 170, 5, 10, 45, 70, 500, 70, 130, 130, 180, 0, 5491, 0, 1, 3, 6, true);
 
   -- eşya grupları (MAKE_ITEM_GROUP): 4 yeni grup
   g := greatest(coalesce((select max(grp) from ko98.item_grup), 0), 13007) + 1;
