@@ -135,6 +135,7 @@ export function mykoUygula(state) {
     D.cerL?.el.remove();
     const Lc = D.cerL = buildLayout('k99_hp_' + k, { className: 'mc-kui' });
     Lc.show('Progress_ExpC', false);
+    for (const id of ['Progress_HP_slow', 'Progress_HP_drop', 'Progress_HP_lasting']) Lc.show(id, false);   // (k176) aynı yerde üstte duran boş çubuklar asıl (kırmızı) HP dolgusunu örtüyordu
     cer.classList.add('yeni'); cer.append(Lc.el);
     { const P = Lc.get('Btn_power');   // (k173) P düğmesinin altında FPS (main.js yarım saniyede bir yazar)
       if (P) { const f = document.createElement('div'); f.className = 'kui ko-fps-p mc-fps';
