@@ -12,6 +12,8 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h
 export function doğalHava(zone, ms = Date.now()) {
   if (window.KO_HAVA) return { tur: window.KO_HAVA, yogun: 1 };
   if (!zone || KAPALI.test(zone)) return { tur: 'acik', yogun: 0 };
+  // (k167) sunucu kararı: doğal hava hep açık / güneşli (kar ve yağmur yok). Yağmuru yalnız GM ayarı açabilir.
+  if (!window.KO_HAVA_DOGAL) return { tur: 'acik', yogun: 0, sis: 0 };
   // KO CGameServerDlg::UpdateWeather — her oyun saatinde (oyun 10× hızlı: 6 gerçek dakika) tüm sunucu için yeniden:
   //   rnd < 2 → kar, < 7 → yağmur, değilse açık; miktar 0–100 (açıkta > 70 ise yarısı kadar sis, değilse 0)
   const saat = Math.floor(((ms / 1000 + 3 * 3600) * KO_HIZ) / 3600);
@@ -40,7 +42,7 @@ export function initHava({ scene, state, camera, player, zone, fogColor }) {
   let hedef = { tur: 'acik', yogun: 0 }, gucY = 0, gucK = 0, sonSimsek = 0, t = performance.now(), hizli = 0, yuzde = 0;
   const guncelle = (anlik = false) => {
     const kral = state.kralHava && state.kralHava !== 'acik', z = String(state.zone || zone || ''), gm = gmHava(z);
-    hedef = gm ? { tur: gm, yogun: gm === 'acik' ? 0 : 0.85 } : kral ? { tur: 'acik', yogun: 0 } : doğalHava(z);   // GM havası her şeyin üstünde
+    hedef = gm && gm !== 'kar' ? { tur: gm, yogun: gm === 'acik' ? 0 : 0.85 } : kral ? { tur: 'acik', yogun: 0 } : doğalHava(z);   // GM havası her şeyin üstünde; (k167) kar kaldırıldı
     if (anlik === true) hizli = performance.now() + 4000;   // GM değişikliği: ~1 sn geçiş
     // KO CN3SkyMng::SetWeather: yağış yüzdesine göre bulut dokuları (10 sn'de geçer)
     yuzde = hedef.tur === 'acik' ? 0 : Math.round(Math.min(1, hedef.yogun || 0) * 100);

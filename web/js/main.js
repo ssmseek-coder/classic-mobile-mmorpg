@@ -1645,7 +1645,8 @@ $('mini-dot').addEventListener('click', (e) => {
           // KO düşen yapraklar (deadsoft obj_dunfx_gl03.fxb: 30920leaf a–f, 10–15 m yükseklikten süzülür) — Moradon ağaçlarının üstünde
           // (moradon.opd: k_bigtree_2017 / war_tree / ka_tree…, 28 m ızgarada bir); 45 m ötesi çizilmez; Seçenekler → Efektler → Düşen yapraklar
           // KO Moradon: bölge geneli süzülen beyaz kiraz çiçeği yaprakları (orijinal Misc\fx_but_flower_01..03) — kiraz-yaprak.js
-          import('./kar.js').then(({ karKur }) => karKur({ scene: world, player, zemin: (x, z) => state.heightAt?.(x, z), acik: () => FX.kar !== false && window.koSecenek?.yerelFx !== false })).catch((e) => console.warn('kar', e));   // kar yağışı: tüm haritalar
+          // (k167) kar yağışı kaldırıldı: hava güneşli (kar.js yüklenmez)
+          if (false) import('./kar.js').then(({ karKur }) => karKur({ scene: world, player, zemin: (x, z) => state.heightAt?.(x, z), acik: () => FX.kar !== false && window.koSecenek?.yerelFx !== false })).catch((e) => console.warn('kar', e));   // kar yağışı: tüm haritalar
           if (ZONE === 'moradon') import('./kiraz-yaprak.js').then(({ kirazYaprakKur }) => kirazYaprakKur({ scene: world, player, zemin: (x, z) => state.heightAt?.(x, z), acik: () => FX.yaprak !== false && window.koSecenek?.yerelFx !== false })).catch((e) => console.warn('kiraz yaprakları', e));
           if (ZONE === 'moradon') try {
             await F.fxEkle('./assets/fxyaprak');
