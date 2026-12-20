@@ -2,7 +2,7 @@
 // Aynı mesh+doku+malzemeyi paylaşan parçalar tek InstancedMesh ile çizilir.
 import * as THREE from '../vendor/three.module.min.js';
 import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
-import { mipChain } from './mips.js';
+import { mipChain, rgbaCoz } from './mips.js';
 
 const RF = { ALPHA: 0x1, NOFOG: 0x2, DOUBLE: 0x4, BOARD_Y: 0x8, WINDY: 0x20, NOLIGHT: 0x40, NOZWRITE: 0x100 };
 // D3DBLEND → three
@@ -36,7 +36,8 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
       tex = new THREE.CompressedTexture(mips, t.w, t.h, fmt);
       tex.minFilter = mips.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
     } else {
-      const kc = kucultRGBA(decodeDXT(meta.texSplit ? joinDXT(top, t.fmt) : top, t.fmt, t.w, t.h), t.w, t.h, bellekTasarruf() ? 512 : 1 << 30);
+      // (k166) iPhone tavanı 512 → 1024 (KO dokularının çoğu ≤512: pratikte orijinal kalite); (k167) çözme worker'da
+      const kc = await rgbaCoz(top, t.fmt, t.w, t.h, { split: !!meta.texSplit, tavan: bellekTasarruf() ? 1024 : 1 << 30 });
       tex = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
       tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
     }

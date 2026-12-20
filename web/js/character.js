@@ -6,7 +6,7 @@
 import { sesAnim } from './ses.js';
 import * as THREE from '../vendor/three.module.min.js';
 import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
-import { mipChain } from './mips.js';
+import { mipChain, rgbaCoz } from './mips.js';
 import { PART_RF } from './npc-rf.js';
 // Storage/CDN önbelleği yüklemeden sonra eski meta dosyasını döndürmesin: 10 dakikalık sürüm parametresi
 const tazele = () => `?t=${Math.floor(Date.now() / 600000)}`;
@@ -35,11 +35,17 @@ function dxtTexture(bin, t, alpha) {
         .then((mips) => { tex.mipmaps = mips; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.needsUpdate = true; });
     }
   } else {
+    // (k166) iPhone tavanı 512 → 1024; (k167) çözme worker'da — çağıranlar (loadRig / gearTexture) zaten Promise bekliyor
     const [o, l, w, h] = t.levels[0];
-    const kc = kucultRGBA(decodeDXT(lv(o, l), t.fmt, w, h), w, h, bellekTasarruf() ? 512 : 1 << 30);
-    tex = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
-    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    return rgbaCoz(lv(o, l), t.fmt, w, h, { tavan: bellekTasarruf() ? 1024 : 1 << 30 }).then((kc) => {
+      const d = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
+      d.generateMipmaps = true; d.minFilter = THREE.LinearMipmapLinearFilter;
+      return dxtAyar(d);
+    });
   }
+  return dxtAyar(tex);
+}
+function dxtAyar(tex) {
   tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;   // KO (D3D) varsayılanı WRAP: aynalı parçalar (Kurian/Portu) u<0 kullanır
   tex.needsUpdate = true;

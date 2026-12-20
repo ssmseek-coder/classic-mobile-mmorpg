@@ -3,6 +3,7 @@
 // sekilKur(ad) → KO koordinatında (dünya grubunun içine konacak) THREE.Group; aynı şeklin geometri / malzemesi paylaşılır.
 import * as THREE from '../vendor/three.module.min.js';
 import { decodeDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
+import { rgbaCoz } from './mips.js';
 import { addWind, addShine, loadFrames, kapiKareleri } from './objects.js';
 
 export const KUTUP_TABAN = './assets/dunya-kutup';
@@ -47,9 +48,9 @@ export function guzelAd(ad) {
 const dokuP = new Map();
 function doku(j, i) {
   if (i < 0 || !j.dokular[i]) return Promise.resolve(null);
-  if (!dokuP.has(i)) dokuP.set(i, fetch(V(`${KUTUP_TABAN}/doku/${i}.bin`)).then((r) => r.arrayBuffer()).then((b) => {
-    const d = j.dokular[i], u8 = new Uint8Array(b);
-    const kc = kucultRGBA(d.fmt === 'rgba' ? u8 : decodeDXT(u8, d.fmt, d.w, d.h), d.w, d.h, bellekTasarruf() ? 512 : 1 << 30);
+  if (!dokuP.has(i)) dokuP.set(i, fetch(V(`${KUTUP_TABAN}/doku/${i}.bin`)).then((r) => r.arrayBuffer()).then(async (b) => {
+    const d = j.dokular[i], u8 = new Uint8Array(b), tavan = bellekTasarruf() ? 1024 : 1 << 30;   // (k166) 512 → 1024; (k167) çözme worker'da
+    const kc = d.fmt === 'rgba' ? kucultRGBA(u8, d.w, d.h, tavan) : await rgbaCoz(u8, d.fmt, d.w, d.h, { tavan });
     const t = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
     t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;

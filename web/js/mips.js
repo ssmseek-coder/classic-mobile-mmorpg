@@ -1,10 +1,12 @@
 // Worker havuzu: DXT üst seviyesi → tam mip zinciri.
 // Worker açılamaz ya da hata verirse (eski tarayıcı, CSP, modül worker desteği yok) iş ana iş parçacığında yapılır;
 // hiçbir iş sonsuza kadar beklemez.
-import { joinDXT, buildMipChain } from './dxt.js';
+import { joinDXT, buildMipChain, decodeDXT, kucultRGBA } from './dxt.js';
 
 let pool = null, seq = 0; const waiting = new Map();
-const local = (j) => buildMipChain(j.split ? joinDXT(j.data, j.fmt) : j.data, j.fmt, j.w, j.h, { punch: j.punch, cutoff: j.cutoff });
+const local = (j) => j.tur === 'rgba'
+  ? kucultRGBA(decodeDXT(j.split ? joinDXT(j.data, j.fmt) : j.data, j.fmt, j.w, j.h), j.w, j.h, j.tavan || (1 << 30))
+  : buildMipChain(j.split ? joinDXT(j.data, j.fmt) : j.data, j.fmt, j.w, j.h, { punch: j.punch, cutoff: j.cutoff });
 
 function failWorker(w) {
   if (w.dead) return; w.dead = true;
@@ -43,6 +45,24 @@ export function mipChain(data, fmt, w, h, { split = false, punch = false, cutoff
     try { wk.postMessage({ id, data: copy.buffer, fmt, w, h, split, punch, cutoff }, [copy.buffer]); }
     catch { failWorker(wk); }
     // güvenlik: 60 sn içinde yanıt yoksa worker'ı bırak
+    setTimeout(() => { if (waiting.has(id)) failWorker(wk); }, 60000);
+  });
+}
+
+/**
+ * (k167) DXT üst seviyesini RGBA'ya çöz + en fazla `tavan` px'e küçült — worker'da (yürürken yeni doku gelince kare takılmasın).
+ * Dönen Promise<{ rgba, w, h }>. Worker yoksa / hata verirse ana iş parçacığında yapılır.
+ */
+export function rgbaCoz(data, fmt, w, h, { split = false, tavan = 1 << 30 } = {}) {
+  const job = { data, fmt, w, h, split, tavan, tur: 'rgba' };
+  const p = getPool().filter((x) => !x.dead);
+  if (!p.length) return Promise.resolve(local(job));
+  const wk = p.reduce((a, b) => (b.busy < a.busy ? b : a)); wk.busy++;
+  const id = ++seq, copy = data.slice();
+  return new Promise((res, rej) => {
+    waiting.set(id, { ...job, wk, res, rej });
+    try { wk.postMessage({ id, data: copy.buffer, fmt, w, h, split, tavan, tur: 'rgba' }, [copy.buffer]); }
+    catch { failWorker(wk); }
     setTimeout(() => { if (waiting.has(id)) failWorker(wk); }, 60000);
   });
 }

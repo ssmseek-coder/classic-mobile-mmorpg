@@ -120,7 +120,7 @@ function makeTileArrayDXT(buf, tt, renderer, runtimeMips) {
     tex = new THREE.CompressedArrayTexture(mips, tt.levels[0][2], tt.levels[0][3], n, fmt);
     tex.minFilter = mips.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;   // mip üretilemediyse eksik doku (siyah) olmasın
   } else {
-    const [off, len, w, h] = tt.levels[0], per = len / n, lv0 = level(off, len), tavan = bellekTasarruf() ? 256 : 1 << 30;
+    const [off, len, w, h] = tt.levels[0], per = len / n, lv0 = level(off, len), tavan = bellekTasarruf() ? 512 : 1 << 30;   // (k166) iPhone zemin dokusu 256 → 512
     let w2 = w, h2 = h; while (Math.max(w2, h2) > tavan && w2 > 1 && h2 > 1) { w2 >>= 1; h2 >>= 1; }
     const data = new Uint8Array(w2 * h2 * 4 * n);
     for (let i = 0; i < n; i++) data.set(kucultRGBA(decodeDXT(lv0.subarray(i * per, (i + 1) * per), tt.fmt, w, h), w, h, tavan).rgba, i * w2 * h2 * 4);
