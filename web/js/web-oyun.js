@@ -32,7 +32,7 @@ export async function oyunYonetimi(el, { sb, esc, fmt, flash }) {
 
   const SEKMELER = [
     ['sunucu', 'Sunucu'], ['oyuncu', 'Oyuncu Komutları'], ['esya', 'Eşyalar'], ['mob', 'Moblar'], ['ms', 'Monster Stone'],
-    ['kutu', 'Kutu Kırma'], ['uretim', 'Üretim (Shozin)'], ['gem', 'Gemler'], ['fragment', 'Fragmentler'], ['maden', 'Madencilik'], ['baslangic', 'Başlangıç'],
+    ['kutu', 'Kutu Kırma'], ['uretim', 'Üretim (Shozin)'], ['gem', 'Gemler'], ['fragment', 'Fragmentler'], ['baslangic', 'Başlangıç'],
     ['dukkan', 'NPC Dükkânları'], ['kule', 'Kuleler'], ['pus', 'Power-Up Store'],
   ];
   el.innerHTML = `<div class="oy-sekmeler">${SEKMELER.map(([k, t], i) => `<button type="button" data-s="${k}" class="${i ? '' : 'secili'}">${t}</button>`).join('')}</div><div class="oy-govde"></div>`;

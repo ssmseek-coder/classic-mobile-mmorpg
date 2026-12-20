@@ -37,6 +37,8 @@ export async function spawnNpcs({ zone, world, state, nameSprite, remoteBase, sh
     if (r?.ok) { rows = (await r.json()).npcs.map((n) => ({ pid: null, ...n })); editable = false; }
   }
   rows ||= [];
+  // (k168) madencilik / balıkçılık oyundan kaldırıldı: [Miner] Jaro (31511) ve balık sürüsü işaretleri (29092 / 29093) gösterilmez
+  rows = rows.filter((r) => ![31511, 29092, 29093].includes(Number(r.id ?? r.npc_id)));
   // klan görev arenaları (klanq_<boss>_<klan>): giriş noktasının yanında ışınlayıcı NPC (Moradon'a / ulus kalesine dönüş)
   const ARENA_GIRIS = { caitharos: [150, 150], isiloon: [62, 478], felankor: [106, 18] };
   const ag = /^klanq_/.test(zone) ? ARENA_GIRIS[zone.split('_')[1]] : null;

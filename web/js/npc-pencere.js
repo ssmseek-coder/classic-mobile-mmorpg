@@ -138,15 +138,6 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
       const shozin = (metin = 'Well...  What can I do for you?') => ac({ metin, secenekler: [
         { ad: 'Chatting', kalsin: true, fn: () => ac({ metin: SOHBET, uzat: 132, secenekler: [geri] }) },
         { ad: 'Asking for manufacturing', kalsin: true, fn: () => ac({ metin: URETIM, uzat: 132, secenekler: [geri] }) },
-        { ad: 'Buying a pickaxe', kalsin: true, fn: () => ac({ metin: 'Hey hey~To make the Mattock, I need 100 CONT and 1 million Noah  are needed.', uzat: 158, secenekler: [
-          { ad: 'Buying', kalsin: true, fn: async () => {
-            const d = await rpc('shozin_kazma'); if (!d) return;
-            if (!d.ok) return ac({ metin: d.mesaj, uzat: 158, secenekler: [geri] });
-            state.combat?.odulUygula?.({ gold: d.gold }); state.inv?.reload?.(); hud.info?.("You've received a Mattock (1,000,000 Noah, 100 CONT).", 'esya');
-            ac({ metin: d.mesaj, uzat: 158, secenekler: [geri] });
-          } },
-          { ad: "Don't buy", kalsin: true, fn: () => shozin() },
-        ] }) },
         { ad: 'Manufacturing', kalsin: true, fn: () => ac({ metin: "Are you going to start production? Finally! Let's do it~", uzat: 158, secenekler: [
           { ad: 'Yes, please show me your power', fn: () => import('./uretim-kitap.js').then(({ uretimKitabi }) => uretimKitabi({ sb, character, hud, state, uretim: true })).catch(() => {}) },
           { ad: 'No, I will come back later', fn: () => {} },
@@ -156,7 +147,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
       shozin(); menuNpc = e; return;
     }
     // [Pitman] (31511): KO madencilik NPC'si — kazma, Mysterious Ore takası
-    if (Number(e.n.id) === 31511 && sb && character) { import('./npc-hizmet.js').then(({ pitmanMenu }) => pitmanMenu({ sb, character, hud, state, ad: e.n.n, model: e.n.m })); menuNpc = e; return; }
+    if (false && Number(e.n.id) === 31511 && sb && character) {   // (k168) madencilik / balıkçılık oyundan kaldırıldı import('./npc-hizmet.js').then(({ pitmanMenu }) => pitmanMenu({ sb, character, hud, state, ad: e.n.n, model: e.n.m })); menuNpc = e; return; }
     // klan görev arenası ışınlayıcısı (npcs.js sanal NPC 900201): Moradon'a ya da kendi ulusunun kalesine
     if (Number(e.n.id) === 900201 && sb && character) {
       const git = async (hedef) => {

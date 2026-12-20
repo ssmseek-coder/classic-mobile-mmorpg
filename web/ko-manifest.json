@@ -1,5 +1,5 @@
 {
-  "v": "mxwb7l9w",
+  "v": "mxwbozm5",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15626,8 +15626,8 @@
       "1b75f81b44b8"
     ],
     "js/gm-pencere.js": [
-      85627,
-      "84618dd71803"
+      85602,
+      "fcfbe464286e"
     ],
     "js/gm-proje.js": [
       30028,
@@ -15794,8 +15794,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      219033,
-      "b11d88f3cc68"
+      219044,
+      "ea60cf7fa863"
     ],
     "js/mineguard.js": [
       6321,
@@ -15874,16 +15874,16 @@
       "ee7c8dc7c2e5"
     ],
     "js/npc-pencere.js": [
-      63598,
-      "530f278e8a73"
+      62965,
+      "e086ddbbc47f"
     ],
     "js/npc-rf.js": [
       7063,
       "1fa39559d394"
     ],
     "js/npcs.js": [
-      19129,
-      "ea9f0ff423b7"
+      19362,
+      "78aa83633b6b"
     ],
     "js/objects.js": [
       16591,
@@ -16066,8 +16066,8 @@
       "53ba5a02e420"
     ],
     "js/web-oyun.js": [
-      52627,
-      "8bf12c55b758"
+      52602,
+      "999c656fc4f0"
     ],
     "js/web-panel.js": [
       18833,

@@ -1526,7 +1526,7 @@ $('mini-dot').addEventListener('click', (e) => {
         import('./dinlen.js').then(({ initDinlen }) => { state.dinlen = initDinlen({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('dinlenme', e));
         import('./secenek-etki.js').catch(() => {});   // can / mana HUD (Sub HP Bar) her durumda kurulur
         // Seed yardımcısı konuşma kutusu (ipucu / selamlaşma mesajları) kaldırıldı — js/seed-mesaj.js artık yüklenmez.
-        import('./maden.js').then(({ initMaden }) => { state.madenMod = initMaden({ sb: BOOT.sb, character: BOOT.character, hud, state, player, zone: ZONE }); }).catch((e) => console.warn('madencilik', e));
+        if (false) import('./maden.js').then(({ initMaden }) => { state.madenMod = initMaden({ sb: BOOT.sb, character: BOOT.character, hud, state, player, zone: ZONE }); }).catch((e) => console.warn('madencilik', e));
         // KO görevleri: NPC görev menüsü + mini haritanın altında görev takip penceresi
         import('./gorev.js').then(({ initGorev }) => initGorev({ sb: BOOT.sb, character: BOOT.character, hud, seviye: () => state.combat?.stats?.level ?? BOOT.character.level,
           onOdul: (d) => { state.combat?.odulUygula?.(d); return state.inv?.reload?.(); }, onEsya: () => state.inv?.reload?.(),

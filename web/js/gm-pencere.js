@@ -310,7 +310,7 @@ export function initGmWindow({ state, player, sb, character, zone, zoneName = ()
         <div class="gm2-ic"><nav class="gm2-nav">
           ${grup('Genel', [['konum', 'Konum ve noktalar'], ['proje', 'Proje yönetimi']])}
           ${grup('Dünya', [['dunya', 'Dünya editörü'], ['saat', 'Saat ve hava'], ['kule', 'Kuleler'], ['mob', 'Moblar'], ['npc', "NPC'ler"], ['reklam', 'Reklam alanları']])}
-          ${grup('Eşya ve ekonomi', [['veri', 'Eşya veritabanı'], ['baslangic', 'Başlangıç'], ['meslek', 'Meslekler']])}
+          ${grup('Eşya ve ekonomi', [['veri', 'Eşya veritabanı'], ['baslangic', 'Başlangıç']])}
           ${grup('Oyuncular', [['oyuncular', 'Oyuncu listesi'], ['hesaplar', 'Hesaplar'], ['destek', 'Destek talepleri'], ['donusum', 'Dönüşüm'], ['gmler', 'GM yönetimi']])}
           ${grup('Etkinlik', [['etkinlik', 'Etkinlikler ve Notice'], ['duyuru', 'Otomatik duyurular']])}
           ${grup('Ayarlar', [['ayarlar', 'Panel ve sunucu']])}
