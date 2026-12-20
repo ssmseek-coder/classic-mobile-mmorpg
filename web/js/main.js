@@ -61,6 +61,14 @@ const SESSION = BOOT?.sb && BOOT.character ? await (async () => {
   if (['freezone_a', 'freezone_b', 'freezone_c'].includes(BOOT.character.zone)) kanal = 1;   // Ardream / RL / RLB tek kanal
   const { error } = await BOOT.sb.rpc('session_claim', { p_char: BOOT.character.id, p_token: token, p_kanal: kanal, p_zorla: true });   // yeni giriş eski oturumu atar
   if (error) { kick(error.message); await new Promise(() => {}); }   // oyun yüklenmez
+  // (k161) KO saved magic: gerçek oyuna giriş (harita geçişi / sayfa yenileme değil) → çıkıkken geçen süre parşömen / iksir sürelerine eklenir,
+  //   yetenek güçlendirmeleri (Swift, priest buffları…) silinir. Harita geçişinde aynı işi sunucu tetikleyicisi yapar (trg_ko_buff_bolge).
+  try {
+    const cid = String(BOOT.character.id), ss = sessionStorage, yenileme = ss.getItem('ko-oyunda') === cid && Date.now() - Number(ss.getItem('ko-oyunda-t') || 0) < 120000;
+    ss.setItem('ko-oyunda', cid); ss.setItem('ko-oyunda-t', String(Date.now()));
+    addEventListener('pagehide', () => { try { ss.setItem('ko-oyunda-t', String(Date.now())); } catch {} });
+    if (!yenileme) await BOOT.sb.rpc('buff_giris', { p_char: BOOT.character.id }).then(() => {}, () => {});
+  } catch {}
   const uid = (await BOOT.sb.auth.getUser()).data?.user?.id;
   // oturum yoklaması: 5 sn'de bir; GM /dc ya da başka yerden giriş → sunucu nedeni döner, oyun kapanır
   let pingBitti = false;

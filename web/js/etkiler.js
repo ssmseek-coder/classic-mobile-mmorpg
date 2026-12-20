@@ -144,6 +144,7 @@ export function initEtkiler({ sb, character, hud, state }) {
   addEventListener('ko-olum', () => {
     for (const [k, e] of [...etkiler]) {
       if (!(e.hiz || HIZ_AD.test(String(e.ad || '').trim()))) continue;
+      if (e.esya || e.esyaIt) continue;   // KO: Speed-Up Potion (eşya) silinmez — dirilince geri gelir (saved magic)
       sil(k); if (ipucuK === k) ipucuKapat();
       if (String(k).startsWith('buff:')) sb.rpc('buff_remove', { p_char: character.id, p_key: String(k).slice(5) }).then(() => {}, () => {});
     }
@@ -156,6 +157,13 @@ export function initEtkiler({ sb, character, hud, state }) {
       sil(k); if (ipucuK === k) ipucuKapat();
     }
     if (state) state.buffHiz = null;
+    // KO RecastSavedMagic: dirilince Speed-Up Potion gibi eşya hız güçlendirmesi kalan süresiyle geri gelir
+    sb.from('characters').select('buffs').eq('id', character.id).maybeSingle().then(({ data }) => {
+      const now = Date.now() / 1000;
+      for (const v of Object.values(data?.buffs || {})) if (v?.esya && Number(v.speed) > 0 && Number(v.speed) !== 100 && Number(v.until) > now && state)
+        state.buffHiz = { k: Number(v.speed) / 100, until: performance.now() + (Number(v.until) - now) * 1000, id: null };
+      try { state?.inv?.stats?.(); } catch {}
+    }, () => {});
   });
   // girişte sunucudaki etkin güçlendirmeler
   (async () => {
