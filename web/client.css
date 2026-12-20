@@ -6587,3 +6587,11 @@ html.ko-dokunmatik .etiket .npc-id,
 html.ko-dokunmatik .etiket.alt-yazi,
 html.ko-dokunmatik .etiket.isim .isim-yazi { font-size: 10px !important; line-height: 13px !important; }
 html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
+
+/* (k164) parti paneli: sürüklenir (başlık), kilit, başkan için üye atma */
+.pk-bas { cursor: move; touch-action: none; gap: 3px; }
+.pk-bas.pk-kilitli { cursor: default; }
+.pk-surukle { opacity: .85; }
+.pk-baslik { flex: 1; }
+.pk-kilit { font-size: 9px; line-height: 1; padding: 1px 2px; background: rgba(40,34,20,.7); border: 1px solid #6b5226; border-radius: 3px; cursor: pointer; filter: grayscale(.3); }
+.pk-at { flex: none; font: inherit; font-size: 9px; line-height: 1; padding: 0 3px; margin-left: 1px; color: #ffb0a0; background: rgba(120,30,20,.45); border: 1px solid #8a3a2e; border-radius: 2px; cursor: pointer; }

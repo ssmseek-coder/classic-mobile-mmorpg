@@ -120,6 +120,8 @@ export function initParti({ sb, character, hud, state, say }) {
       .subscribe();
   }
   setInterval(() => { if (P) yukle(); }, 2500);   // üyelerin can / mana / tecrübesi
+  // (k164) partide değilken de 8 sn'de bir: katılma bildirimi (Realtime) kaçsa bile parti paneli her üyede açılır
+  setInterval(() => { if (!P && !document.hidden) yukle(); }, 8000);
 
   // ---------- parti penceresi (re_party: yalnız parti bölümü)
   let W = null, secili = null, menuAcik = false, kurSoz = null;
@@ -149,13 +151,36 @@ export function initParti({ sb, character, hud, state, say }) {
   }
   // ---------- kompakt parti paneli (UI_US penceresinin yerine): başlıkta Çık, lider tacı, haritada yakın üye göstergesi
   let PK = null;
+  let pkYer = null, pkKilit = false;
+  try { pkYer = JSON.parse(localStorage.getItem('ko-pk-yer') || 'null'); pkKilit = localStorage.getItem('ko-pk-kilit') === '1'; } catch {}
+  function pkYerUygula() {
+    if (!PK || !pkYer) return;
+    const w = PK.offsetWidth || 128, h = PK.offsetHeight || 60;
+    const x = Math.max(0, Math.min(innerWidth - w, pkYer.x)), y = Math.max(0, Math.min(innerHeight - Math.min(h, 40), pkYer.y));
+    PK.style.left = x + 'px'; PK.style.top = y + 'px'; PK.style.right = 'auto';
+  }
   function kucukPanel() {
     if (PK) return PK;
     PK = document.createElement('div'); PK.className = 'pk'; PK.hidden = true;
     (document.getElementById('kohud') || document.body).append(PK);
     PK.addEventListener('pointerdown', (e) => e.stopPropagation());
     PK.addEventListener('contextmenu', (e) => e.preventDefault());
+    // (k164) sürükleme: başlıktan (kilit kapalıyken); konum ve kilit cihazda saklanır
+    pkYerUygula();
+    PK.addEventListener('pointerdown', (e) => {
+      if (pkKilit || e.button > 0 || !e.target.closest('.pk-bas') || e.target.closest('button')) return;
+      e.preventDefault();
+      const r = PK.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      PK.classList.add('pk-surukle');
+      const mv = (ev) => { pkYer = { x: Math.round(ev.clientX - dx), y: Math.round(ev.clientY - dy) }; pkYerUygula(); };
+      const up = () => { PK.classList.remove('pk-surukle'); removeEventListener('pointermove', mv, true); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); try { localStorage.setItem('ko-pk-yer', JSON.stringify(pkYer)); } catch {} };
+      addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
+    });
+    addEventListener('resize', () => pkYerUygula());
     PK.addEventListener('click', (e) => {
+      if (e.target.closest('.pk-kilit')) { pkKilit = !pkKilit; try { localStorage.setItem('ko-pk-kilit', pkKilit ? '1' : '0'); } catch {} kucukCiz(); return; }
+      const at = e.target.closest('.pk-at');
+      if (at) { const u = P?.uyeler?.[Number(at.dataset.i)]; if (u && Number(P.lider) === me && Number(u.id) !== me) hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']); return; }
       if (e.target.closest('.pk-cik')) return hud.soru?.('Party', 'Do you want to leave the party?', () => ayril(), null, ['Confirm', 'Cancel']);
       const r = e.target.closest('.pk-satir'); if (!r) return;
       const u = P?.uyeler?.[Number(r.dataset.i)]; if (!u) return; secili = u; kucukCiz(); hedefSec(u);
@@ -172,9 +197,11 @@ export function initParti({ sb, character, hud, state, say }) {
     const el = kucukPanel();
     if (!P) { el.hidden = true; return; }
     const U = P.uyeler || [];
-    el.hidden = false; el.replaceChildren();
-    const bas = el_('div', 'pk-bas'); bas.append(el_('span', 'pk-baslik', `Party ${U.length}/8`));
+    el.hidden = false; el.replaceChildren(); requestAnimationFrame(pkYerUygula);
+    const bas = el_('div', 'pk-bas' + (pkKilit ? ' pk-kilitli' : '')); bas.append(el_('span', 'pk-baslik', `Party ${U.length}/8`));
+    const kl = el_('button', 'pk-kilit', pkKilit ? '\u{1F512}' : '\u{1F513}'); kl.type = 'button'; kl.title = pkKilit ? 'Unlock (move the panel)' : 'Lock position'; bas.append(kl);
     const cik = el_('button', 'pk-cik', 'Leave'); cik.type = 'button'; cik.title = 'Leave the party'; bas.append(cik); el.append(bas);
+    const benLider = Number(P.lider) === me;
     U.forEach((u, i) => {
       const lider = Number(u.id) === Number(P.lider), ben = Number(u.id) === me;
       const yakin = ben || !!(state.remotes?.get?.(String(u.id)) || state.remotes?.get?.(Number(u.id)));
@@ -184,6 +211,7 @@ export function initParti({ sb, character, hud, state, say }) {
       const ad = el_('span', 'pk-ad', u.ad); ust.append(ad);
       ust.append(el_('span', 'pk-sv', u.sv != null ? `Lv${u.sv}` : ''));
       const nk = el_('span', 'pk-nokta' + (yakin ? ' pk-yakin' : ''), '\u25CF'); nk.title = yakin ? (ben ? 'You' : 'Nearby') : 'Far away'; ust.append(nk);
+      if (benLider && !ben) { const ab = el_('button', 'pk-at', '\u2715'); ab.type = 'button'; ab.title = 'Kick from party (leader)'; ab.dataset.i = String(i); ust.append(ab); }   // (k164) yalnız parti başkanı
       r.append(ust);
       const hp = el_('div', 'pk-hp'), hpi = el_('i'); const o = u.max_hp ? Math.max(0, Math.min(1, u.hp / u.max_hp)) : 0; hpi.style.width = Math.round(o * 100) + '%'; if (o < 0.3) hpi.className = 'dusuk'; hp.append(hpi); r.append(hp);
       const mp = el_('div', 'pk-mp'), mpi = el_('i'); mpi.style.width = Math.round((u.max_mp ? Math.max(0, Math.min(1, u.mp / u.max_mp)) : 0) * 100) + '%'; mp.append(mpi); r.append(mp);
