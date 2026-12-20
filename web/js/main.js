@@ -783,6 +783,9 @@ function oyunEtkin() {
   return n - _etkinP.t < 3000 || !!state.joy?.kilit || !!state.target || !!state.combat?.target;
 }
 for (const ev of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(ev, () => { sonGirdi = performance.now(); }, { passive: true, capture: true });
+// (k162) oyuna geri dönüş (arka plandan / başka uygulamadan): pil kısıtı (60 sn dokunmama → 30 FPS) arka planda geçen süreyi saymasın;
+//   dönünce hemen tam FPS. Uyarlamalı çözünürlük de gizliyken düşen kare sayısıyla çözünürlüğü kısmasın.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sonGirdi = performance.now(); fpsT = 0; fpsN = 0; try { _prO.ort = 60; _prO.son = performance.now(); } catch {} } });
 // (6.11) diğer sürekli döngüler (dünya nesneleri, hava, yapraklar) kendi rAF'ları yerine ana karede çalışır → FPS sınırına uyar
 //   (önceden 144 Hz ekranda FPS 60'a sınırlıyken bile bu döngüler saniyede 144 kez dönüyordu)
 const _kareIsleri = [];
