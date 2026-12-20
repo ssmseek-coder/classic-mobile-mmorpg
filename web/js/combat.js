@@ -1807,7 +1807,10 @@ export async function startCombat(ctx) {
       const po = partiId ? state.arena?.oyuncu?.(partiId)?.obj : null; if (po) partiPos = { x: po.position.x, z: po.position.z };
     }
     // (5.11) KO dost hedefli yetenek (Minor Healing, Swift…; MORAL_FRIEND): seçili oyuncuya (kendisi değilse); sunucu PvP bölgesinde karşı ulusu / rakibi reddeder
-    const dostYet = Number(s.hedef) === 2 && (s.tip1 === 3 || s.tip1 === 4 || s.tip1 === 5);   // (7.11) 5: Cure Curse / Cure Disease seçili oyuncuya
+    // (k163) KO MORAL_PARTY (4): rahip Grace / Brave / Strong / Hardness / Mightness / Undying / Heapness / Massiveness… seçili PARTİ ÜYESİNE
+    //   (parti üyesi seçili değilse kendine); MORAL_FRIEND (2): seçili dost oyuncuya (iyileştirme, Restore, Insensibility (AC), Resist…)
+    const partiTek = Number(s.hedef) === 4 && s.tip1 === 4 && !!state.parti?.uyeMi?.(Number(state.seciliOyuncu?.id) || 0);
+    const dostYet = (Number(s.hedef) === 2 && (s.tip1 === 3 || s.tip1 === 4 || s.tip1 === 5)) || partiTek;   // (7.11) 5: Cure Curse / Cure Disease seçili oyuncuya
     const dostSec = dostYet ? Number(state.seciliOyuncu?.id) || 0 : 0;
     const dostId = dostSec && dostSec !== Number(me.id) ? dostSec : null;
     const dostPos = dostId ? state.arena?.oyuncu?.(dostId)?.obj?.position : null;

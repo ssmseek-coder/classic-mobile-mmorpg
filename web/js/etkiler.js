@@ -180,6 +180,21 @@ export function initEtkiler({ sb, character, hud, state }) {
       ekle({ id: v.skill, esyaIt, ad: (k.startsWith('npc_') && v.ad) || s?.ad || v.ad || esyaIt?.strName || 'Etki', tip: v.debuff ? 'debuff' : 'buff', anahtar: 'buff:' + k, bitis: Number(v.until) * 1000, aciklama: npcAc });
     }
   })().catch(() => {});
+  // (k163) başka oyuncunun (parti rahibi vb.) bana verdiği güçlendirmeler: anlık bildirim (Realtime 'dost') kaçsa da
+  //   15 sn'de bir sunucudaki listeyle eşitlenir — simge ve değerler (max HP / savunma) gelir
+  setInterval(async () => {
+    if (document.hidden) return;
+    let data = null; try { ({ data } = await sb.from('characters').select('buffs').eq('id', character.id).maybeSingle()); } catch { return; }
+    const now = Date.now() / 1000; let yeni = false;
+    for (const [k, v] of Object.entries(data?.buffs || {})) {
+      if (!(Number(v?.until) > now) || etkiler.has('buff:' + k) || v?.esya || k.startsWith('npc_')) continue;
+      const sk = yetenekVerisi()?.yetenekler?.[v.skill];
+      ekle({ id: v.skill, ad: sk?.ad || v.ad || 'Etki', tip: v.debuff ? 'debuff' : 'buff', anahtar: 'buff:' + k, bitis: Number(v.until) * 1000, hiz: Number(v.speed) > 0 && Number(v.speed) !== 100 });
+      if (Number(v.speed) > 0 && Number(v.speed) !== 100 && state) state.buffHiz = { k: Number(v.speed) / 100, until: performance.now() + (Number(v.until) - now) * 1000, id: v.skill ?? null };
+      yeni = true;
+    }
+    if (yeni) { try { state?.inv?.stats?.(); } catch {} }
+  }, 15000);
   // ---- hedef alınan oyuncunun etkileri: hedef can çubuğunun sol altında küçük simgeler (KO)
   const hk = document.createElement('div'); hk.id = 'hedef-etkiler'; hk.hidden = true; document.body.append(hk);
   const esyaOnbellek = new Map();
