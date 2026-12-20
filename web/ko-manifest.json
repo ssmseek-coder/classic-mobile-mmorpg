@@ -1,5 +1,5 @@
 {
-  "v": "mxwbytes",
+  "v": "mxwc4ocv",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15850,8 +15850,8 @@
       "0fcb968e4ead"
     ],
     "js/myko.js": [
-      22389,
-      "1e8272dcde69"
+      22838,
+      "f0b843bf46d8"
     ],
     "js/net.js": [
       26072,
@@ -16094,8 +16094,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      723747,
-      "b32e34f3f3ef"
+      724109,
+      "43f5d8f682e6"
     ]
   }
 }

@@ -6599,3 +6599,6 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 /* (k171) HP çubuğu kırmızı; P düğmesinin altında FPS */
 .ko-hp [data-id="progress_HP"] > .st1 { background: linear-gradient(#ff4a4a, #d01010 55%, #860000) !important; filter: none !important; }
 .ko-fps-p { pointer-events: none; text-align: center; font: bold 10px Arial, sans-serif; color: #f0e2bd; text-shadow: 0 0 2px #000, 1px 1px 0 #000; white-space: nowrap; }
+/* (k173) mobil oyuncu çerçevesi (k99_hp): HP kırmızı, P altında FPS */
+.mc-kui [data-id="Progress_HP"] .st1, .mc-kui [data-id="Progress_HP"] > .kui-img:last-child { background: linear-gradient(#ff4a4a, #d01010 55%, #860000) !important; filter: none !important; }
+.mc-kui .mc-fps { position: absolute; display: block; line-height: 12px; font-size: 10px; }

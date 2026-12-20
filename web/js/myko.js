@@ -136,6 +136,10 @@ export function mykoUygula(state) {
     const Lc = D.cerL = buildLayout('k99_hp_' + k, { className: 'mc-kui' });
     Lc.show('Progress_ExpC', false);
     cer.classList.add('yeni'); cer.append(Lc.el);
+    { const P = Lc.get('Btn_power');   // (k173) P düğmesinin altında FPS (main.js yarım saniyede bir yazar)
+      if (P) { const f = document.createElement('div'); f.className = 'kui ko-fps-p mc-fps';
+        f.style.cssText = `left:${parseFloat(P.style.left) - 12}px;top:${parseFloat(P.style.top) + parseFloat(P.style.height) + 1}px;width:${parseFloat(P.style.width) + 24}px;height:12px`;
+        P.parentElement.append(f); hud._fpsP = f; } }
     Lc.click('Btn_power', () => { D.sonSis = false; if (hud.onMagaza) hud.onMagaza(); else hud.notice?.('Power Up Store is not available yet.', 'hata'); });   // P: Power Up Store
     const sol = buildLayout('k99_cmdl_' + k, { className: 'kb-kui' }), sag = buildLayout('k99_cmdr_' + k, { className: 'kb-kui' });
     for (const [id, a] of [['btn_exit', 'exit'], ['btn_camera', 'party'], ['btn_option', 'map']]) sol.click(id, () => eylem(a));
