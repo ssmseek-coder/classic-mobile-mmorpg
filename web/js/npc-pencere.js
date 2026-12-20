@@ -147,7 +147,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
       shozin(); menuNpc = e; return;
     }
     // [Pitman] (31511): KO madencilik NPC'si — kazma, Mysterious Ore takası
-    if (false && Number(e.n.id) === 31511 && sb && character) {   // (k168) madencilik / balıkçılık oyundan kaldırıldı import('./npc-hizmet.js').then(({ pitmanMenu }) => pitmanMenu({ sb, character, hud, state, ad: e.n.n, model: e.n.m })); menuNpc = e; return; }
+    // (k169) madencilik / balıkçılık oyundan kaldırıldı: [Miner] Jaro (31511) menüsü yok
     // klan görev arenası ışınlayıcısı (npcs.js sanal NPC 900201): Moradon'a ya da kendi ulusunun kalesine
     if (Number(e.n.id) === 900201 && sb && character) {
       const git = async (hedef) => {
