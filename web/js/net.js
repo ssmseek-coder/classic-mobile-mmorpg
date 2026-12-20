@@ -177,7 +177,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const vx = last ? (p.x - last.x) / dt : 0, vz = last ? (p.z - last.z) / dt : 0;
     last = { ...p, hareket: fark > 0.03 }; lastSent = now;
     // (6.11) kısa paket: sıfır hız / yürüyüş / nefes klibi yazılmaz (alıcı varsayılanı kullanır)
-    const pl = { id: me, s: ++seq, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3) };
+    const pl = { id: me, s: ++seq, ts: Math.round(performance.now()), x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3) };
     if (Math.abs(vx) >= 0.01) pl.vx = +vx.toFixed(2); if (Math.abs(vz) >= 0.01) pl.vz = +vz.toFixed(2);
     if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv;
     if (oyunWs?.hazir) oyunWs.gonder(pl);                                   // oyun sunucusu bağlıysa yalnız oradan

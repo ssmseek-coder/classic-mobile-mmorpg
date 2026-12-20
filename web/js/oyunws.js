@@ -16,6 +16,7 @@ export function svAcikMi() {
 }
 
 export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, mobws = false }) {
+  const pingGizli = new Set();   // gizliyken gönderilen / yanıtı beklenirken sayfa gizlenen pingler
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
   const durum = (d) => { try { onDurum(d); } catch {} };
@@ -29,7 +30,10 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
     ws.onmessage = (e) => {
       sayac.msjGelen++; sayac.baytGelen += (e.data?.length || 0);
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'pong') { const t0 = sayac.pingBekle.get(m.n); if (t0 != null) { sayac.pingBekle.delete(m.n); sayac.rtt.push(Math.round(performance.now() - t0)); if (sayac.rtt.length > 60) sayac.rtt.shift(); } return; }
+      if (m.t === 'pong') { const t0 = sayac.pingBekle.get(m.n); if (t0 != null) { sayac.pingBekle.delete(m.n);
+        // (k160) ping gönderilirken ya da yanıt gelirken sayfa gizliyse örnek sayılmaz (arka plan kısıtlaması gerçek ağ süresi değil)
+        if (document.hidden || pingGizli.has(m.n)) { sayac.rttGizli = (sayac.rttGizli || 0) + 1; pingGizli.delete(m.n); }
+        else { sayac.rtt.push(Math.round(performance.now() - t0)); if (sayac.rtt.length > 60) sayac.rtt.shift(); } } return; }
       if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
       else if (m.t === 'vur' || m.t === 'yet') { const b = bekleyen.get(m.n); if (b) { bekleyen.delete(m.n); clearTimeout(b.z); b.coz(m.hata ? null : m.r); } }
       else if (m.t === 'ms') { try { onMobStrike(m); } catch {} }
@@ -42,7 +46,8 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
   }
   // (18.12) RTT ölçümü yalnız ?perf=1 iken (oyuncu trafiğine ek yük yok): 2 sn'de bir ping
   const PERF_WS = /[?&]perf=1\b/.test(location.search);
-  if (PERF_WS) setInterval(() => { if (!(hazir && ws?.readyState === 1)) return; const n = ++sayac.pingNo; sayac.pingBekle.set(n, performance.now()); if (sayac.pingBekle.size > 20) sayac.pingBekle.delete(sayac.pingBekle.keys().next().value); try { gonderHam(JSON.stringify({ t: 'ping', n })); } catch {} }, 2000);
+  if (PERF_WS) document.addEventListener('visibilitychange', () => { if (document.hidden) for (const n of sayac.pingBekle.keys()) pingGizli.add(n); });
+  if (PERF_WS) setInterval(() => { if (!(hazir && ws?.readyState === 1)) return; const n = ++sayac.pingNo; sayac.pingBekle.set(n, performance.now()); if (document.hidden) pingGizli.add(n); if (pingGizli.size > 40) pingGizli.clear(); if (sayac.pingBekle.size > 20) sayac.pingBekle.delete(sayac.pingBekle.keys().next().value); try { gonderHam(JSON.stringify({ t: 'ping', n })); } catch {} }, 2000);
   ac();
   return {
     gonder(pl) { if (hazir && ws?.readyState === 1) { try { gonderHam(JSON.stringify({ t: 'pos', p: pl })); sayac.giden++; } catch {} } },

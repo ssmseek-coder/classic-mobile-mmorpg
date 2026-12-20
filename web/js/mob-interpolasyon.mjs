@@ -11,10 +11,10 @@ export function aciAra(a, b, t) {
 export class MobInterpolasyon {
   constructor({
     minDelayMs = 120,
-    maxDelayMs = 360,
+    maxDelayMs = 450,
     baseDelayMs = 180,
     maxSamples = 10,
-    maxAgeMs = 650,
+    maxAgeMs = 1500,
     maxExtrapolationMs = 100,
   } = {}) {
     this.minDelayMs = minDelayMs;
@@ -30,6 +30,12 @@ export class MobInterpolasyon {
     this.lastPacketAt = null;
     this.avgGapMs = 100;
     this.jitterMs = 15;
+    // (k160) sunucu saati eşlemesi: örnek zamanı = paketin sunucu zamanı (at) + en hızlı paketten bulunan fark.
+    //   Wi-Fi dalgalanmasında paketler topluca gelse de aralarındaki gerçek 100 ms korunur (toplu gelince hızlanıp sonra durma = sıçrama yok).
+    this.saatFark = null;
+    this.gecTepe = 0;   // son saniyelerdeki en büyük geç kalma (yavaşça söner): tampon bu kadar takılmayı yutar
+    this.oynaGec = this.delayMs;   // ekranda kullanılan gecikme: hedefe yavaşça (oynatma hızı ±%15) kayar, birden atlamaz
+    this.alSon = null;
     this.paket = 0;
     this.mobKaydi = 0;
     this.eskiPaket = 0;
@@ -46,15 +52,28 @@ export class MobInterpolasyon {
       this.zone = zone;
       this.seq = 0;
       this.lastPacketAt = null;
+      this.saatFark = null;
     }
     if (seq <= this.seq) { this.eskiPaket++; return false; }
     this.seq = seq;
 
+    const at = Number(packet.at);
+    let zaman = receivedAt;
+    if (Number.isFinite(at) && at > 0) {
+      const ham = receivedAt - at;
+      if (this.saatFark == null || ham < this.saatFark) this.saatFark = ham;
+      else this.saatFark += Math.min(ham - this.saatFark, 50) * 0.002;   // yol kalıcı yavaşlarsa taban yavaşça yükselir
+      zaman = at + this.saatFark;
+      const gec = receivedAt - zaman;
+      this.gecTepe = Math.max(gec, this.gecTepe * 0.99);
+    }
     if (this.lastPacketAt != null) {
       const gap = clamp(receivedAt - this.lastPacketAt, 1, 2000);
       this.avgGapMs = this.avgGapMs * 0.85 + gap * 0.15;
       this.jitterMs = this.jitterMs * 0.85 + Math.abs(gap - this.avgGapMs) * 0.15;
-      this.delayMs = clamp(this.avgGapMs + 2 * this.jitterMs + 30, this.minDelayMs, this.maxDelayMs);
+      this.delayMs = this.saatFark != null
+        ? clamp(this.avgGapMs + this.gecTepe + 20, this.minDelayMs, this.maxDelayMs)
+        : clamp(this.avgGapMs + 2 * this.jitterMs + 30, this.minDelayMs, this.maxDelayMs);
     }
     this.lastPacketAt = receivedAt;
     this.paket++;
@@ -66,18 +85,18 @@ export class MobInterpolasyon {
       const sample = {
         id, x, z, yaw,
         moving: !!item[4], aggro: !!item[5], returning: !!item[6], dead: !!item[7],
-        time: receivedAt, seq,
+        time: zaman, seq,
       };
       let list = this.samples.get(id);
       if (!list) this.samples.set(id, (list = []));
-      if (list.length && receivedAt <= list[list.length - 1].time) continue;
+      if (list.length && zaman <= list[list.length - 1].time) continue;
       list.push(sample);
       while (list.length > this.maxSamples) list.shift();
       this.mobKaydi++;
     }
 
     for (const [id, list] of this.samples) {
-      if (!list.length || receivedAt - list[list.length - 1].time > this.maxAgeMs * 2) this.samples.delete(id);
+      if (!list.length || zaman - list[list.length - 1].time > this.maxAgeMs * 2) this.samples.delete(id);
     }
     return true;
   }
@@ -87,7 +106,13 @@ export class MobInterpolasyon {
     if (!list?.length || !Number.isFinite(now)) return null;
     const last = list[list.length - 1];
     if (now - last.time > this.maxAgeMs) return null;
-    const target = now - this.delayMs;
+    if (this.alSon !== now) {
+      const dt = this.alSon == null ? 0 : clamp(now - this.alSon, 0, 100);
+      this.alSon = now;
+      const fark = this.delayMs - this.oynaGec, adim = dt * 0.15;
+      this.oynaGec += clamp(fark, -adim, adim);
+    }
+    const target = now - this.oynaGec;
     let a = null, b = null;
     for (const s of list) {
       if (s.time <= target) a = s;
@@ -132,6 +157,7 @@ export class MobInterpolasyon {
     this.zone = null;
     this.seq = 0;
     this.lastPacketAt = null;
+    this.saatFark = null;
   }
 
   ozet() {

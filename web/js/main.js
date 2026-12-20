@@ -803,6 +803,7 @@ function tick(t = performance.now()) {
 const PERF = params.get('perf') === '1';
 let perfEl = null, perfSon = 0, _perfR = 0, _perfC = 0, _perfTri = 0;
 const _pf = { kare1: 0, raf: 0, atla: 0, kisitli: 0, sn: [], oz: 0, ozN: 0, say: null, sayT: 0, kare: [], uzun: [], ozet: null, ozetT: 0, msjOnce: null, msjHiz: { g: 0, c: 0 }, rpc: new Map(), basla: performance.now() };
+let _gizliSay = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) _gizliSay++; });
 const _rpcTur = (ad) => (/^(mob_attack|mob_strike|mob_strike_toplu|mob_pet_strike|mob_dot_tik)$/.test(ad) ? 'saldiri' : /^(skill_use|pvp_skill|pvp_alan)$/.test(ad) ? 'yetenek' : null);
 if (PERF && BOOT?.sb?.rpc) {
   // RPC süre ölçümü: sb.rpc'nin döndürdüğü sorgu nesnesinin then'i sarılır (istek then ile başlar); dönen veri ve hata aynen geçer
@@ -811,7 +812,9 @@ if (PERF && BOOT?.sb?.rpc) {
     const q = asil(ad, ...a), tur = _rpcTur(ad);
     if (!tur || !q || typeof q.then !== 'function') return q;
     const then0 = q.then.bind(q);
-    q.then = (ok, red) => { const t0 = performance.now(); return then0((v) => { _perfRpc(ad, performance.now() - t0, !!v?.error); return ok ? ok(v) : v; }, (e) => { _perfRpc(ad, performance.now() - t0, true); if (red) return red(e); throw e; }); };
+    // (k160) istek sırasında sayfa gizlendiyse (başta, sonda ya da arada) örnek 'gizli' sayılır: tarayıcı arka planda yanıt işlemeyi geciktirir
+    q.then = (ok, red) => { const t0 = performance.now(), g0 = _gizliSay + (document.hidden ? 1 : 0); const gz = () => document.hidden || _gizliSay + (document.hidden ? 1 : 0) !== g0;
+      return then0((v) => { _perfRpc(ad, performance.now() - t0, !!v?.error, gz()); return ok ? ok(v) : v; }, (e) => { _perfRpc(ad, performance.now() - t0, true, gz()); if (red) return red(e); throw e; }); };
     return q;
   };
 }
@@ -829,9 +832,9 @@ function _olcDugmeler() {
   d('Uzak', () => { const o = window.__olc; o.uzak = o.uzak === 1 ? 0.6 : 1; });
   document.body.append(kutu);
 }
-function _perfRpc(ad, ms, hata) {
+function _perfRpc(ad, ms, hata, gizli = false) {
   const tur = _rpcTur(ad); let r = _pf.rpc.get(tur); if (!r) _pf.rpc.set(tur, (r = { l: [], hata: 0, adlar: {} }));
-  r.l.push({ t: performance.now(), ms }); if (hata) r.hata++; r.adlar[ad] = (r.adlar[ad] || 0) + 1;
+  r.l.push({ t: performance.now(), ms, gizli }); if (hata) r.hata++; r.adlar[ad] = (r.adlar[ad] || 0) + 1;
 }
 const _grup = (l) => (l.length ? { sn: l.length, fps: +(l.reduce((x, y) => x + y.kare, 0) / l.length).toFixed(1), raf: +(l.reduce((x, y) => x + y.raf, 0) / l.length).toFixed(1) } : null);
 const _yuzde = (a, q) => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(q * b.length))]; };
@@ -846,7 +849,7 @@ function _perfHesap(t) {
   const low1 = kotu.length ? 1000 / (kotu.reduce((x, y) => x + y, 0) / kotu.length) : 0;
   const ws = window.__koWs?.sayac || window.__ko?.wsSayac || null, rtt = ws?.rtt || [];
   const rpc = {};
-  for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.map((x) => x.ms); rpc[tur] = { adet: m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
+  for (const [tur, r] of _pf.rpc) { r.l = r.l.filter((x) => t - x.t <= P); const m = r.l.filter((x) => !x.gizli).map((x) => x.ms); rpc[tur] = { adet: m.length, gizli: r.l.length - m.length, ort: m.length ? Math.round(m.reduce((x, y) => x + y, 0) / m.length) : null, p50: _yuzde(m, 0.5) && Math.round(_yuzde(m, 0.5)), p95: _yuzde(m, 0.95) && Math.round(_yuzde(m, 0.95)), max: m.length ? Math.round(Math.max(...m)) : null, hata: r.hata }; }
   const jsA = _pf.kare.map((k) => k.js), czA = _pf.kare.map((k) => k.r);
   const ortA = (a) => (a.length ? +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : null);
   const dcA = _pf.kare.map((k) => k.dc || 0), triA = _pf.kare.map((k) => k.tri || 0);
@@ -859,7 +862,7 @@ function _perfHesap(t) {
   return {
     ayar: _olcAyar(), raf, kare, say: _pf.say, post: post?.durum?.() || null,
     sure: Math.round(sure), ortFps: +ort.toFixed(1), low1: +low1.toFixed(1), uzun50: _pf.uzun.length, enUzun: ar.length ? Math.round(Math.max(...ar)) : 0,
-    rtt: rtt.length ? { son: rtt.at(-1), ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
+    rtt: rtt.length ? { son: rtt.at(-1), adet: rtt.length, gizli: ws?.rttGizli || 0, ort: Math.round(rtt.reduce((x, y) => x + y, 0) / rtt.length), p50: _yuzde(rtt, 0.5), p95: _yuzde(rtt, 0.95), max: Math.max(...rtt) } : null,
     ws: ws ? { durum: window.__koWs?.durum || window.__ko?.wsDurum || '?', gelen: ws.msjGelen, giden: ws.msjGiden, baytGelen: ws.baytGelen, baytGiden: ws.baytGiden, hizG: _pf.msjHiz.g, hizC: _pf.msjHiz.c } : null,
     rpc, pr: +renderer.getPixelRatio().toFixed(2), dc: _perfC, surum: (document.querySelector('script[src*="main.js"]')?.src.match(/v=([^&]+)/) || [])[1] || '?',
   };
@@ -892,12 +895,12 @@ function perfKare(t, js) {
       try { const l = JSON.parse(localStorage.getItem('ko-perf-ozet') || '[]'); l.push(_pf.ozet); localStorage.setItem('ko-perf-ozet', JSON.stringify(l.slice(-10))); } catch {}
       console.info('[perf 60 sn]', JSON.stringify(_pf.ozet));
     }
-    const f = (r) => (r ? `${r.adet} ist ort ${r.ort ?? '-'} p95 ${r.p95 ?? '-'} max ${r.max ?? '-'} ms${r.hata ? ` hata ${r.hata}` : ''}` : '-');
+    const f = (r) => (r ? `${r.adet} ist${r.gizli ? ` (+${r.gizli} gizli, sayılmadı)` : ''} ort ${r.ort ?? '-'} p50 ${r.p50 ?? '-'} p95 ${r.p95 ?? '-'} max ${r.max ?? '-'} ms${r.hata ? ` hata ${r.hata}` : ''}` : '-');
     const uz = _pf.uzun.slice(-5).map((x) => `${_saat(x.t)} ara${x.ara} js${x.js} cz${x.r}`).join('\n');
     const o = _pf.ozet;
     perfEl.textContent = `${h.surum} pr ${h.pr} dc ${h.dc}  (son ${h.sure} sn)\n`
       + `FPS ort ${h.ortFps}  %1 low ${h.low1}  >50ms: ${h.uzun50}  en uzun ${h.enUzun} ms\n`
-      + `Ping ${h.rtt ? `${h.rtt.son} ms (ort ${h.rtt.ort} p95 ${h.rtt.p95} max ${h.rtt.max})` : 'yok'}  WS ${h.ws?.durum ?? '-'}\n`
+      + `Ping ${h.rtt ? `${h.rtt.son} ms (${h.rtt.adet} örnek${h.rtt.gizli ? `, ${h.rtt.gizli} gizli sayılmadı` : ''} ort ${h.rtt.ort} p50 ${h.rtt.p50} p95 ${h.rtt.p95} max ${h.rtt.max})` : 'yok'}  WS ${h.ws?.durum ?? '-'}\n`
       + `Mesaj gelen ${h.ws?.gelen ?? '-'} giden ${h.ws?.giden ?? '-'}  /sn ${h.ws ? `${h.ws.hizG}↓ ${h.ws.hizC}↑` : '-'}\n`
       + `Saldırı RPC ${f(h.rpc.saldiri)}\nYetenek RPC ${f(h.rpc.yetenek)}\n`
       + `Kare js ort ${h.kare.jsOrt} p95 ${h.kare.jsP95} | çizim ort ${h.kare.czOrt} p95 ${h.kare.czP95} | ölçüm ${h.kare.olcumMs} ms\n`
@@ -1075,7 +1078,9 @@ function tickIc() {
   const _uzakSinir = 70, _animSik = _kal.sayi > 12;
   for (const r of remotes.values()) {
     const buf = r.buf; if (!buf?.length) continue;
-    const rNow = simdi - (r._gec || 120);
+    // ekranda kullanılan gecikme hedefe yavaşça kayar (oynatma hızı ±%15): gecikme birden değişince ileri/geri sıçrama olmaz
+    { const hedef = r._gec || 120; if (r._oyna == null) r._oyna = hedef; else { const ad = Math.min(100, dt * 1000) * 0.15; r._oyna += Math.max(-ad, Math.min(ad, hedef - r._oyna)); } }
+    const rNow = simdi - r._oyna;
     const o = r.obj.position;
     let i = buf.length - 1; while (i > 0 && buf[i - 1].t > rNow) i--;
     const b = buf[i], a = i > 0 ? buf[i - 1] : null;
@@ -2159,15 +2164,23 @@ async function startMultiplayer({ sb, character }) {
       if (p.s && r.lastSeq && p.s <= r.lastSeq && r.lastSeq - p.s < 5000) return;   // geç gelen eski paket (çok geride kalan numara = yeniden giriş / eski sürüm: kabul)
       r.lastSeq = p.s || 0;
       const buf = (r.buf ||= []);
-      const t = Math.max(now, (buf.at(-1)?.t ?? 0) + 30), son = buf.at(-1);
-      // (6.11) uyarlanır ara değerleme gecikmesi: hareket paketlerinin geliş aralığı (ortalama + sapma) — iyi bağlantıda daha az gecikme,
-      //   seyrek gönderen (uzaktaki, 4 Hz) / dalgalı bağlantıda takılmadan akış
+      // (k160) gönderenin saati (ts) varsa paket zamanı ona göre: Wi-Fi dalgalanmasında topluca gelen paketler arasındaki gerçek aralık korunur
+      //   (eskiden geliş anı kullanılıyordu → toplu gelişte hızlanıp sonra durma = "atlayarak" hareket). ts'siz eski istemci: eski yol.
+      const ts = Number(p.ts), son = buf.at(-1);
+      let t;
+      if (Number.isFinite(ts) && ts > 0) {
+        const ham = now - ts;
+        if (r._saat == null || ham < r._saat || ham - r._saat > 5000) r._saat = ham; else r._saat += Math.min(ham - r._saat, 50) * 0.002;
+        t = ts + r._saat; r._tepe = Math.max(now - t, (r._tepe || 0) * 0.99);
+      } else { t = Math.max(now, (son?.t ?? 0) + 30); r._saat = null; r._tepe = null; }
+      t = Math.max(t, (son?.t ?? 0) + 1);
+      // (6.11) uyarlanır ara değerleme gecikmesi: gönderim aralığı + son saniyelerdeki en büyük geç kalma (yavaşça söner)
       const hareketli = !!(p.vx || p.vz);
-      if (hareketli && son && r._sonHareket && now - r._sonHareket < 1200) {
-        const iv = now - r._sonHareket; r._ort = r._ort ? r._ort * 0.85 + iv * 0.15 : iv; r._sap = (r._sap ?? 15) * 0.85 + Math.abs(iv - r._ort) * 0.15;
-        r._gec = Math.min(400, Math.max(70, r._ort + 2 * r._sap + 15));
+      if (hareketli && son && r._sonHareket != null && t - r._sonHareket < 1200) {
+        const iv = t - r._sonHareket; r._ort = r._ort ? r._ort * 0.85 + iv * 0.15 : iv; r._sap = (r._sap ?? 15) * 0.85 + Math.abs(iv - r._ort) * 0.15;
+        r._gec = r._tepe != null ? Math.min(450, Math.max(70, r._ort + r._tepe + 20)) : Math.min(400, Math.max(70, r._ort + 2 * r._sap + 15));
       }
-      if (hareketli) r._sonHareket = now;
+      if (hareketli) r._sonHareket = t;
       // durgunken (1 Hz) harekete başladı: eski duruş noktası bir aralık öncesine taşınır → hareket gecikmeden ve sıçramadan başlar
       if (hareketli && son && t - son.t > 300 && !(son.vx || son.vz)) buf.push({ ...son, t: t - Math.min(250, r._ort || 100) });
       buf.push({ t, x: p.x, y: p.y, z: p.z, yaw: p.yaw, vx: p.vx || 0, vz: p.vz || 0, c: p.c || 'breath' });

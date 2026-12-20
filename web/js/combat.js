@@ -1105,7 +1105,7 @@ export async function startCombat(ctx) {
       //  * saldırırken / dönerken: mobu kovalatan oyuncunun istemcisi yönetir ve konumunu yayınlar (net 'mob'); diğerleri onu izler
       let engaged = false;
       const petSahip = n.uz && now - n.uz.at < 1600 && n.uz.a && n.uz.h && Number(n.uz.h) !== meId;
-      const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 650 ? mobVds.al(n.id, now) : null;
+      const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 1500 ? mobVds.al(n.id, now) : null;
       if (vds) {
         if (vds.dead) { n.aggro = false; n.returning = false; n.moving = false; n.obj.visible = false; continue; }
         n.pos.x = vds.x; n.pos.z = vds.z;

@@ -1,5 +1,5 @@
 {
-  "v": "mxt8s2kq",
+  "v": "mxvet5n0",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15486,8 +15486,8 @@
       "89c97239bb45"
     ],
     "js/combat.js": [
-      187796,
-      "72075f1f2ba2"
+      190632,
+      "6c68a38c1f1e"
     ],
     "js/config.js": [
       4215,
@@ -15794,8 +15794,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      215605,
-      "5e282327b95d"
+      217546,
+      "b9440077020f"
     ],
     "js/mineguard.js": [
       6321,
@@ -15808,6 +15808,14 @@
     "js/mob-drop.js": [
       5067,
       "20a255373334"
+    ],
+    "js/mob-interpolasyon.mjs": [
+      6353,
+      "abe88297c845"
+    ],
+    "js/mob-karsilastir.mjs": [
+      3654,
+      "2301ddc364b6"
     ],
     "js/mob-pencere.js": [
       27417,
@@ -15846,8 +15854,8 @@
       "1e8272dcde69"
     ],
     "js/net.js": [
-      24839,
-      "ede613a7a245"
+      26072,
+      "1a590a7c2225"
     ],
     "js/notice.js": [
       8167,
@@ -15902,8 +15910,8 @@
       "2cd04b7733b1"
     ],
     "js/oyunws.js": [
-      4718,
-      "c17369f0d797"
+      5997,
+      "5d32c7e234db"
     ],
     "js/pano.js": [
       5274,

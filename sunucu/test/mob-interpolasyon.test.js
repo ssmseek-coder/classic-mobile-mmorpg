@@ -44,3 +44,20 @@ test('eski sample zaman aşımından sonra uygulanmaz', () => {
   assert.equal(b.al(7, 150).x, 5);
   assert.equal(b.al(7, 500), null);
 });
+
+test('Wi-Fi dalgalanmasında toplu gelen paketler sunucu zamanıyla düzgün ara değerlenir (sıçrama yok)', () => {
+  const b = new MobInterpolasyon();
+  // sunucu her 100 ms'de 1 m ilerletir; paketler 40 ms taban gecikme + ara sıra 250 ms takılmayla, takılmadan sonra topluca gelir
+  const gelis = [];
+  for (let q = 1; q <= 60; q++) { const at = 1000 + q * 100; const takil = q % 10 >= 7 ? (10 - (q % 10)) * 90 : 0; gelis.push([q, at, at + 40 + takil]); }
+  gelis.sort((a, c) => a[2] - c[2]);
+  let gi = 0, onceki = null, enBuyuk = 0;
+  for (let now = 1500; now <= 6800; now += 16) {
+    while (gi < gelis.length && gelis[gi][2] <= now) { const [q, at, r] = gelis[gi++]; b.push({ t: 'mb', q, epoch: 1, zone: 'z', at, l: [[7, q, 0, 0, 1, 0, 0, 0]] }, r); }
+    const s = b.al(7, now); if (!s) continue;
+    if (onceki != null && now > 2500) enBuyuk = Math.max(enBuyuk, Math.abs(s.x - onceki));
+    onceki = s.x;
+  }
+  // 16 ms karede 1 m/100 ms hız = 0,16 m; sıçrama olursa kare başına çok daha büyük adım görülür
+  assert.ok(enBuyuk < 0.3, `kare başına en büyük adım ${enBuyuk}`);
+});
