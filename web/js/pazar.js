@@ -18,7 +18,10 @@ export function tezgahModeli(ad = 'tezgah') {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(m.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(m.uv, 2));
     g.setIndex(m.idx);
-    return { g, mat: new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide, alphaTest: 0.3 }) };
+    // (k174) dosyadaki normaller bozuk (birim değil, bazıları içe / aşağı bakıyor) → tezgâh lekeli, üstü kararmış görünüyordu:
+    //   yüzeyler ayrılıp düz (flat) normaller yeniden hesaplanır; çift yüzlü çizimde arka yüz normali three.js'te çevrilir
+    const gd = g.toNonIndexed(); gd.deleteAttribute('normal'); gd.computeVertexNormals();
+    return { g: gd, mat: new THREE.MeshLambertMaterial({ map: tx, side: THREE.DoubleSide, alphaTest: 0.3 }) };
   }));
 }
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');   // KO: 1,000,000
