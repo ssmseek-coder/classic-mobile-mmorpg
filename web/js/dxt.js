@@ -194,6 +194,13 @@ export function buildMipChain(top, fmt, w, h, { punch = false, cutoff = 0 } = {}
 export const bellekTasarruf = () => {
   try { return matchMedia('(pointer: coarse)').matches || /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch { return false; }
 };
+/** (k168) iPhone: RGBA doku GPU'ya yüklenince JS tarafındaki kopyası bırakılır (aynı doku bellekte iki kez durmasın — Safari
+ *  bellek baskısında sekmeyi yeniden yüklüyordu). WebGL bağlamı geri gelirse dokular yeniden yüklenemeyeceği için sayfa yenilenir. */
+export function yukleyipBirak(tex) {
+  if (!tex || !bellekTasarruf()) return tex;
+  tex.onUpdate = () => { if (tex.image?.data) { tex.image.data = null; globalThis.__koDokuBirakildi = true; } tex.onUpdate = null; };
+  return tex;
+}
 export function kucultRGBA(rgba, w, h, tavan) {
   while (Math.max(w, h) > tavan && w > 1 && h > 1) {
     const nw = w >> 1, nh = h >> 1, out = new Uint8Array(nw * nh * 4);

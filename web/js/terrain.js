@@ -5,7 +5,7 @@
 //   aksi halde           : renk haritası
 // Uzakta (orijinaldeki düşük LOD yamaları gibi) renk haritasına yumuşak geçiş yapılır.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA, yukleyipBirak } from './dxt.js';
 import { mipChain } from './mips.js';
 
 let _s3tc = null;
@@ -125,7 +125,7 @@ function makeTileArrayDXT(buf, tt, renderer, runtimeMips) {
     const data = new Uint8Array(w2 * h2 * 4 * n);
     for (let i = 0; i < n; i++) data.set(kucultRGBA(decodeDXT(lv0.subarray(i * per, (i + 1) * per), tt.fmt, w, h), w, h, tavan).rgba, i * w2 * h2 * 4);
     tex = new THREE.DataArrayTexture(data, w2, h2, n); tex.format = THREE.RGBAFormat;
-    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; yukleyipBirak(tex);
   }
   tex.colorSpace = THREE.NoColorSpace; tex.magFilter = THREE.LinearFilter;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = 8; tex.needsUpdate = true;

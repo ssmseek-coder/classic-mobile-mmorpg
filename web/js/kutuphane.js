@@ -2,7 +2,7 @@
 // Yalnız GM kullanır, tembel yüklenir: kutup.json (dizin) + şekil başına mesh dosyası + doku başına dosya.
 // sekilKur(ad) → KO koordinatında (dünya grubunun içine konacak) THREE.Group; aynı şeklin geometri / malzemesi paylaşılır.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
+import { decodeDXT, bellekTasarruf, kucultRGBA, yukleyipBirak } from './dxt.js';
 import { rgbaCoz } from './mips.js';
 import { addWind, addShine, loadFrames, kapiKareleri } from './objects.js';
 
@@ -54,7 +54,7 @@ function doku(j, i) {
     const t = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
     t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
     t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true;
-    return t;
+    return yukleyipBirak(t);
   }).catch(() => null));
   return dokuP.get(i);
 }

@@ -1,5 +1,5 @@
 {
-  "v": "mxwa1671",
+  "v": "mxwb7l9w",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15478,8 +15478,8 @@
       "8e332ccb4eb5"
     ],
     "js/character.js": [
-      32865,
-      "0bb7c18e6562"
+      32895,
+      "bde0ed524599"
     ],
     "js/collision.js": [
       7657,
@@ -15526,8 +15526,8 @@
       "a32445e3fcf9"
     ],
     "js/dxt.js": [
-      12118,
-      "a6c333d3b941"
+      12630,
+      "c12367c73506"
     ],
     "js/ekran-koru.js": [
       7792,
@@ -15762,8 +15762,8 @@
       "21f8bba43b6d"
     ],
     "js/kutuphane.js": [
-      7170,
-      "0f98dd98ede7"
+      7200,
+      "c72bbadc7506"
     ],
     "js/launcher-sayfa.js": [
       7999,
@@ -15794,8 +15794,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      218913,
-      "3591721eec1a"
+      219033,
+      "b11d88f3cc68"
     ],
     "js/mineguard.js": [
       6321,
@@ -15886,8 +15886,8 @@
       "ea9f0ff423b7"
     ],
     "js/objects.js": [
-      16556,
-      "edb756a79527"
+      16591,
+      "e9b60465bd70"
     ],
     "js/onizleme-kart.js": [
       5015,
@@ -16038,8 +16038,8 @@
       "6f68a717e419"
     ],
     "js/terrain.js": [
-      22691,
-      "33733ed842cc"
+      22726,
+      "a1f02a188c0b"
     ],
     "js/ticaret.js": [
       87185,

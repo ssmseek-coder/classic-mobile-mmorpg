@@ -1,7 +1,7 @@
 // Bölge nesneleri (binalar, ağaçlar, çitler...) — CN3ShapeMgr/CN3Shape/CN3SPart karşılığı
 // Aynı mesh+doku+malzemeyi paylaşan parçalar tek InstancedMesh ile çizilir.
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA, yukleyipBirak } from './dxt.js';
 import { mipChain, rgbaCoz } from './mips.js';
 
 const RF = { ALPHA: 0x1, NOFOG: 0x2, DOUBLE: 0x4, BOARD_Y: 0x8, WINDY: 0x20, NOLIGHT: 0x40, NOZWRITE: 0x100 };
@@ -39,7 +39,7 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
       // (k166) iPhone tavanı 512 → 1024 (KO dokularının çoğu ≤512: pratikte orijinal kalite); (k167) çözme worker'da
       const kc = await rgbaCoz(top, t.fmt, t.w, t.h, { split: !!meta.texSplit, tavan: bellekTasarruf() ? 1024 : 1 << 30 });
       tex = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
-      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; yukleyipBirak(tex);
     }
     tex.flipY = false;                       // D3D UV başlangıcı sol üst
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

@@ -245,7 +245,7 @@ if (!renderer.capabilities.isWebGL2) { status('This browser does not support Web
     e.preventDefault(); console.warn('[KO] WebGL bağlamı kaybedildi'); uyari(true);
     clearTimeout(zam); zam = setTimeout(() => location.reload(), 6000);
   });
-  cv.addEventListener('webglcontextrestored', () => { console.warn('[KO] WebGL bağlamı geri geldi'); clearTimeout(zam); uyari(false); });
+  cv.addEventListener('webglcontextrestored', () => { console.warn('[KO] WebGL bağlamı geri geldi'); clearTimeout(zam); if (globalThis.__koDokuBirakildi) { location.reload(); return; } uyari(false); });   // (k168) bırakılmış dokular yeniden yüklenemez
 }
 // (7.11) siyah ekran yanıp sönmesi: tuvalin çizim tamponu boyutu (canvas.width / height) her atandığında — aynı değer bile olsa —
 //   tampon silinir ve bir sonraki çizime dek ekran SİYAH görünür. resize olayları (GM paneli / kısayol çubuğu / sohbet klavyesi

@@ -5,7 +5,7 @@
 // tam olarak gereken transpoz elde edilir.
 import { sesAnim } from './ses.js';
 import * as THREE from '../vendor/three.module.min.js';
-import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA } from './dxt.js';
+import { decodeDXT, joinDXT, bellekTasarruf, kucultRGBA, yukleyipBirak } from './dxt.js';
 import { mipChain, rgbaCoz } from './mips.js';
 import { PART_RF } from './npc-rf.js';
 // Storage/CDN önbelleği yüklemeden sonra eski meta dosyasını döndürmesin: 10 dakikalık sürüm parametresi
@@ -40,7 +40,7 @@ function dxtTexture(bin, t, alpha) {
     return rgbaCoz(lv(o, l), t.fmt, w, h, { tavan: bellekTasarruf() ? 1024 : 1 << 30 }).then((kc) => {
       const d = new THREE.DataTexture(kc.rgba, kc.w, kc.h, THREE.RGBAFormat);
       d.generateMipmaps = true; d.minFilter = THREE.LinearMipmapLinearFilter;
-      return dxtAyar(d);
+      return yukleyipBirak(dxtAyar(d));
     });
   }
   return dxtAyar(tex);
