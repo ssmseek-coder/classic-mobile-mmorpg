@@ -1108,7 +1108,9 @@ export async function startCombat(ctx) {
       const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 1500 ? mobVds.al(n.id, now) : null;
       if (vds) {
         if (vds.dead) { n.aggro = false; n.returning = false; n.moving = false; n.obj.visible = false; continue; }
-        n.pos.x = vds.x; n.pos.z = vds.z;
+        // (k165) yerel yürütmeden VDS'e geçişte (85 m görüş sınırı, kısa kopma) ışınlanma yok: fark kısa sürede kapanır (>15 m ise doğrudan)
+        { const fx = vds.x - n.pos.x, fz = vds.z - n.pos.z, fd = Math.hypot(fx, fz);
+          if (fd > 15 || fd < 0.5) { n.pos.x = vds.x; n.pos.z = vds.z; } else { const k = Math.min(1, dt * 8); n.pos.x += fx * k; n.pos.z += fz * k; } }
         n.yaw = vds.yaw; n.aggro = !!vds.aggro; n.returning = !!vds.returning;
         n.moving = !!vds.moving; n.uzKos = n.aggro || n.returning;
         engaged = n.aggro && !n.returning && !S.dead;
