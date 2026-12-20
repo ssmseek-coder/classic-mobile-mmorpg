@@ -1226,7 +1226,7 @@ function uyarlaCozunurluk(f, now) {
 function updateHud(dt) {
   const now = performance.now(); fpsN++;
   if (!fpsT) fpsT = now;
-  if (now - fpsT > 500) { const f = fpsN * 1000 / (now - fpsT); $('fps').textContent = Math.round(f) + ' FPS'; fpsT = now; fpsN = 0; uyarlaCozunurluk(f, now); }
+  if (now - fpsT > 500) { const f = fpsN * 1000 / (now - fpsT); $('fps').textContent = Math.round(f) + ' FPS'; if (hud?._fpsP) hud._fpsP.textContent = Math.round(f) + ' FPS'; fpsT = now; fpsN = 0; uyarlaCozunurluk(f, now); }
   const p = player.position;
   // yalnız değişince yaz/çiz (her karede DOM ve tuval yazmak gereksiz yük)
   const kt = `X ${p.x.toFixed(0)}  Z ${p.z.toFixed(0)}`;

@@ -177,7 +177,12 @@ function applyKO() {
         const b = document.createElement('div'); b.className = 'ko-mail-l'; b.textContent = 'L'; b.title = 'Posta kutusu (L)';
         Object.assign(b.style, { position: 'absolute', left: (P.offsetLeft + P.offsetWidth + 4) + 'px', top: P.offsetTop + 'px', width: P.offsetWidth + 'px', height: P.offsetHeight + 'px', zIndex: '60', pointerEvents: 'auto' });
         b.addEventListener('pointerdown', (ev) => ev.stopPropagation()); b.addEventListener('click', (ev) => { ev.stopPropagation(); hud._mail?.(); });
-        P.offsetParent.append(b); hud._mailL = b; return true;
+        P.offsetParent.append(b); hud._mailL = b;
+        // (k171) P düğmesinin altında FPS (main.js yarım saniyede bir yazar)
+        const f = document.createElement('div'); f.className = 'ko-fps-p'; f.textContent = '';
+        Object.assign(f.style, { position: 'absolute', left: (P.offsetLeft - 10) + 'px', top: (P.offsetTop + P.offsetHeight + 1) + 'px', width: (P.offsetWidth + 20) + 'px', zIndex: '60' });
+        P.offsetParent.append(f); hud._fpsP = f;
+        return true;
       };
       const iv = setInterval(() => { if (lKur() || ++deneme > 40) clearInterval(iv); }, 700); }
     for (const id of ['Text_HP', 'Text_MSP', 'text_level_id', 'Text_rest']) hp.text(id, '');
