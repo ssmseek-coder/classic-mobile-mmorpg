@@ -125,7 +125,7 @@ const ARENA = ZONE.startsWith('klanq_') ? KLAN_ARENA[ZONE.split('_')[1]] || null
 const HARITA = ARENA ? ARENA[0] : DUNYA_98 && ZONE === 'moradon' ? '14th_oldmoradon' : DUNYA_98 && ZONE === 'freezone_b' ? 'freezone_new' : DUNYA_98 && ZONE === 'elmo2004' && params.get('eskielmo') === '1' ? 'old_elmo' : ZONE;
 if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE, ZONE);
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
-const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|eslant|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);
+const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);   // (k172) Eslant: iki ulus ortak, PvP yok
 const ZONE_INFO = BOOT?.sb ? BOOT.sb.from('zones').select('name,start_x,start_z').eq('id', ZONE).maybeSingle().then(({ data }) => { if (data?.name && ZONE !== 'moradon' && !ARENA) hud.zone(data.name, ZONE); return data; }, () => null) : Promise.resolve(null);
 
  // Ronark Land (freezone_b): kullanıcı haritasındaki iki kırmızı yan bölge 2048×2048 oyun koordinatına çevrildi.
