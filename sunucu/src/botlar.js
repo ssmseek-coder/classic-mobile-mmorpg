@@ -11,23 +11,25 @@ import { postJson, getJson } from './db.js';
 const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
 const DAGILIM = [
-  { zone: 'moradon', n: 150, ulus: 0, sev: [12, 45], parti: true },
+  { zone: 'moradon', n: 100, ulus: 0, sev: [12, 45], parti: true },   // (k191) Moradon 100 bot
   { zone: 'elmo2004', n: 100, ulus: 2, sev: [35, 70], parti: true },
   { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
   { zone: 'freezone_b', n: 150, ulus: 0, sev: [70, 80], parti: false, pk: true },
-  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k180) pazar kuran botlar
+  { zone: 'moradon', n: 100, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k191) 100 pazarcı, Moradon örsünün çevresinde
   // (k184) yük testi: toplam 1000 bot — ek 450 bot aynı oranda
-  { zone: 'moradon', n: 135, ulus: 0, sev: [12, 45], parti: true, ek: 'b' },
   { zone: 'elmo2004', n: 90, ulus: 2, sev: [35, 70], parti: true, ek: 'b' },
   { zone: 'karus2004', n: 90, ulus: 1, sev: [35, 70], parti: true, ek: 'b' },
   { zone: 'freezone_b', n: 135, ulus: 0, sev: [70, 80], parti: false, pk: true, ek: 'b' },
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
-const PZ_ESYA = [[379021000, 800000, 1500000, 50], [379016000, 30000, 80000, 100], [379025000, 2000000, 4000000, 10], [379020000, 300000, 600000, 20], [700002000, 15000000, 40000000, 1],
-  [389014000, 200, 400, 500], [389082000, 300, 500, 500], [389015000, 500, 900, 300], [389013000, 150, 300, 500], [800015000, 500000, 1000000, 1], [800011000, 800000, 1500000, 1], [800010000, 800000, 1200000, 1],
-  [379256000, 5000000, 10000000, 3], [379257000, 8000000, 15000000, 3], [204001005, 3000000, 8000000, 1], [204003005, 2500000, 6000000, 1], [244002005, 3000000, 8000000, 1], [264001005, 3000000, 7000000, 1],
-  [284004005, 2000000, 5000000, 1], [245005517, 20000000, 40000000, 1]];
-const PZ_BASLIK = ['Ucuz BUS', 'Her sey uygun', 'Satilik +5 set', 'Pot satisi', 'Reverse burada', 'Trina var', 'Acil satilik', 'WTS cheap', 'Hesapli pazar', 'Gel bak'];
+// (k191) pazarcılar yalnız ucuz tüketimlik satar (iksir, holy water, ok, taş, düşük sınıf parşömen…): [eşya, NPC fiyatı, en çok adet]. Fiyat NPC fiyatının %80-130'u.
+const PZ_ESYA = [[391010000, 1, 3000], [389010000, 70, 300], [389011000, 160, 300], [389016000, 160, 300], [389012000, 600, 200], [389017000, 600, 200], [389013000, 2000, 200],
+  [389018000, 2000, 200], [389014000, 7000, 150], [389019000, 7000, 150], [389020000, 15000, 100], [379001000, 30, 200], [379002000, 300, 150], [379003000, 700, 100],
+  [370004000, 480, 50], [370005000, 480, 50], [370006000, 480, 50], [379059000, 520, 30], [379060000, 520, 30], [379061000, 520, 30], [379062000, 520, 30],
+  [389038000, 2500, 30], [389039000, 2500, 30], [389040000, 2500, 30], [389023000, 3600, 30], [389033000, 8000, 30], [389084000, 12500, 20], [389090000, 12500, 20],
+  [389087000, 12500, 20], [389155000, 2000, 50], [389156000, 2000, 50], [379221000, 10000, 30]];
+const PZ_BASLIK = ['Ucuz pot', 'Her sey uygun', 'Pot satisi', 'Holy water var', 'Ok satilik', 'Iksir burada', 'Hesapli pazar', 'Gel bak', 'Ucuz tas', 'Toptan pot'];
+const ORS = { x: 305, z: 353 };   // Moradon örsü (Blacksmith Hepa)
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
 // tohumlu rastgele (sunucu yeniden başlasa da aynı botlar, aynı adlar)
@@ -80,11 +82,14 @@ export function botlariUret() {
         hedef: null, wp: null, bekle: 0, atk: 0, vurus: 0, gerek: 0, olu: false, oluBitis: 0, diriltIstendi: 0, lider: null, ofs: null, r: rng(i * 7919 + d.zone.length * 104729),
       };
       b.gear = donanim(r, sinif, seviye);
-      if (d.pazar) {   // 5 sıra × 10 tezgâh, başlangıç noktasının çevresinde; satıcı sıranın ortasına bakar
-        const sira = Math.floor(i / 10), dz = [-12, 12, -20, 20, 28][sira] ?? 28;
-        b.pz = { k: -(1001 + i), dx: -27 + (i % 10) * 6, dz, yaw: dz > 0 ? Math.PI : 0, b: sec(r, PZ_BASLIK), l: [] };
-        const n = 3 + Math.floor(r() * 6), kul = new Set();
-        for (let j = 0; j < n; j++) { const e = sec(r, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]); const fiyat = Math.round((e[1] + r() * (e[2] - e[1])) / 1000) * 1000 || e[1]; b.pz.l.push([e[0], fiyat, e[3] > 1 ? 1 + Math.floor(r() * e[3]) : 1]); }
+      if (d.pazar) {   // (k191) örsün (Moradon, Blacksmith Hepa) çevresinde halkalar: 12 / 18 / 24 / 30 m, satıcı örse bakar
+        const halka = [[12, 14], [18, 22], [24, 30], [30, 34]]; let j = i, hr = 30, ha = 34; for (const [rr, nn] of halka) { if (j < nn) { hr = rr; ha = nn; break; } j -= nn; }
+        const ac = (j / ha) * Math.PI * 2 + hr * 0.1, dx = Math.sin(ac) * hr, dz = Math.cos(ac) * hr;
+        b.pz = { k: -(1001 + i), dx, dz, yaw: Math.atan2(-dx, -dz), b: sec(r, PZ_BASLIK), l: [] };
+        const n = 3 + Math.floor(r() * 5), kul = new Set();
+        for (let q = 0; q < n; q++) { const e = sec(r, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
+          const fiyat = Math.max(1, Math.round(e[1] * (0.8 + r() * 0.5))), adet = Math.max(1, Math.round(e[2] * (0.2 + r() * 0.8)));
+          b.pz.l.push([e[0], fiyat, adet]); }
       }
       b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 13111000));
       if (d.parti) {   // %40 parti: lider + 1-3 üye (aynı ulus)
@@ -143,7 +148,7 @@ export class BotMotoru {
       for (const d of DAGILIM) await this.spYukle(d.zone);
       for (const b of this.botlar) {
         const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
-        if (b.pz) { b.x = p.x + b.pz.dx; b.z = p.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
+        if (b.pz) { const o = ORS; b.x = o.x + b.pz.dx; b.z = o.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
         b.x = p.x + (b.r() - 0.5) * 16; b.z = p.z + (b.r() - 0.5) * 16; b.hazir = true; b.bekle = Date.now() + b.r() * 20000;   // girişte hepsi birden yürümesin
       }
       await this.kaydet();
@@ -151,10 +156,17 @@ export class BotMotoru {
   }
   async kaydet() {
     const rl = this.botlar.filter((b) => b.pk).map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
+    this.pazarKaydet(); setInterval(() => this.pazarKaydet(), 2 * 3600 * 1000).unref?.();
     if (!rl.length) { this.kayitli = true; return; }
     const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch((e) => ({ durum: 0, json: String(e) }));
     if (r.durum >= 200 && r.durum < 300) { this.kayitli = true; console.log('botlar: Ronark kaydı', r.json); }
     else { this.ist.bot_db_hata++; console.warn('botlar: kayıt hatası', r.durum, JSON.stringify(r.json).slice(0, 200)); setTimeout(() => this.kaydet(), 30000).unref?.(); }
+  }
+  async pazarKaydet() {   // (k191) bot pazarlarının stoğu: oyuncu bot_pazar_al ile satın alır; 2 saatte bir stok tazelenir
+    const l = []; for (const b of this.botlar) if (b.pz) b.pz.l.forEach(([item, price, count], idx) => l.push({ k: b.pz.k, idx, item, price, count, ad: b.ad, x: +b.x.toFixed(2), z: +b.z.toFixed(2) }));
+    if (!l.length || !SIR) return;
+    const r = await postJson(`${this.url}/rest/v1/rpc/bot_pazar_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: l }, 15000).catch((e) => ({ durum: 0, json: String(e) }));
+    if (r.durum < 200 || r.durum >= 300) { this.ist.bot_db_hata++; console.warn('bot pazar kayıt', r.durum, JSON.stringify(r.json).slice(0, 160)); setTimeout(() => this.pazarKaydet(), 60000).unref?.(); }
   }
   async spYukle(zone) {
     const r = await getJson(`${this.url}/rest/v1/spawners?zone=eq.${zone}&enabled=eq.true&select=id,x,z,egg`, { apikey: SIR, 'Accept-Profile': 'ko98' });

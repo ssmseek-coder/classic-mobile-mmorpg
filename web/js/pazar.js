@@ -497,6 +497,7 @@ export function initPazar({ sb, character, state, hud }) {
     const ben = window.__ko?.player?.position; if (!kendi && ben && Math.hypot(p.st.x - ben.x, p.st.z - ben.z) > 12) return hud.notice?.('You are too far away from the merchant.', 'hata');
     if (alis) alisKapat();
     // KO: bir pazara aynı anda yalnız bir oyuncu bakabilir
+    if (p.st.bot) { const { data: st } = await sb.from('bot_pazar').select('idx,item_num,count,price').eq('k', satici); if (st) { p.items = st.filter((x) => x.count > 0).map((x) => ({ char_id: satici, idx: x.idx, item_num: x.item_num, count: x.count, durability: null, price: x.price, kc: false })).sort((a, b) => a.idx - b.idx); await esyalar(p.items.map((x) => x.item_num)); tabela(p); } }
     if (!kendi && !p.st.bot) {
       const d = await rpc('pazar_bak', { p_satici: satici, p_ac: true }); if (!d) return;
       if (!d.ok) return hud.mesaj?.('Merchant', d.reason) || hud.notice?.(d.reason, 'hata');
@@ -530,7 +531,7 @@ export function initPazar({ sb, character, state, hud }) {
       L.text('text_money', fmt(state.combat?.stats?.gold));   // (5.11) KO: yalnız tutar (beyaz, ince); Noah simgesi solda
       L.text('text_sell_money', fmt(state.combat?.stats?.gold) + ' Noah'); L.text('text_sell_KnightCash', fmt(character.cash) + ' KC');   // alıcının Noah / Knight Cash'i
     };
-    alis = { L, satici, ciz, kendi, nabiz: kendi ? 0 : setInterval(() => rpc('pazar_bak', { p_satici: satici, p_ac: true }), 20000) };
+    alis = { L, satici, ciz, kendi, bot: !!p.st.bot, nabiz: kendi || p.st.bot ? 0 : setInterval(() => rpc('pazar_bak', { p_satici: satici, p_ac: true }), 20000) };
     // (2.11) kendi pazarında üstte açıklama yazısı yok
     ciz();
   }
@@ -553,11 +554,11 @@ export function initPazar({ sb, character, state, hud }) {
     addEventListener('pointermove', move, true); addEventListener('pointerup', up, true);
   }
   const alisKapat = () => {
-    if (alis && !alis.kendi) { clearInterval(alis.nabiz); rpc('pazar_bak', { p_satici: alis.satici, p_ac: false }); }
+    if (alis && !alis.kendi && !alis.bot) { clearInterval(alis.nabiz); rpc('pazar_bak', { p_satici: alis.satici, p_ac: false }); }
     alis?.L.el.remove(); alis = null; ipucuKapat();
     document.querySelectorAll('.ko-pazar.pz-al').forEach((e) => e.remove());   // takılı kalmış eski pencereler de kapanır
   };
-  addEventListener('beforeunload', () => { if (alis && !alis.kendi) sb.rpc('pazar_bak', { p_char: character.id, p_satici: alis.satici, p_ac: false }); });
+  addEventListener('beforeunload', () => { if (alis && !alis.kendi && !alis.bot) sb.rpc('pazar_bak', { p_char: character.id, p_satici: alis.satici, p_ac: false }); });
   let alSurer = false;
   async function al(satici, m) {
     if (alSurer) return;   // aynı eşyaya art arda tıklamada adet penceresi tekrar tekrar açılmasın
@@ -566,19 +567,20 @@ export function initPazar({ sb, character, state, hud }) {
   }
   async function al0(satici, m) {
     const it = IT.get(Number(m.item_num)); if (!it) return;
-    if (PAZAR.get(satici)?.st?.bot) return hud.notice?.('This is a test merchant; purchasing is disabled.', 'hata');   // (k180) yük testi pazarı
     let n = 1;
     if (m.count > 1) { n = await sorGir('co_tradecount', { baslik: `Quantity (max ${m.count})`, varsayilan: 1, enCok: m.count }); if (!n) return; }
     const tutar = Number(m.price) * n, kc = !!m.kc;
     if (kc ? tutar > Number(character.cash || 0) : tutar > Number(state.combat?.stats?.gold || 0)) return hud.notice?.(kc ? 'Not enough Knight Cash.' : 'Not enough coins.', 'hata');
     const evet = await onay(`[Price: ${fmt(tutar)} ] Will you buy this item? Please double check the price!`);
     if (!evet) return;
-    const p = window.__ko?.player?.position;
-    const d = await rpc('pazar_al', { p_satici: satici, p_idx: m.idx, p_count: n, p_x: p?.x ?? 0, p_z: p?.z ?? 0 }); if (!d) return;
+    const p = window.__ko?.player?.position, botP = !!PAZAR.get(satici)?.st?.bot;
+    const d = botP ? await rpc('bot_pazar_al', { p_k: satici, p_idx: m.idx, p_count: n, p_x: p?.x ?? 0, p_z: p?.z ?? 0 })   // (k191) bot pazarı: stok veritabanında
+      : await rpc('pazar_al', { p_satici: satici, p_idx: m.idx, p_count: n, p_x: p?.x ?? 0, p_z: p?.z ?? 0 }); if (!d) return;
     if (!d.ok) return hud.notice?.(d.reason, 'hata');
     if (d.kc) { character.cash = d.cash; dispatchEvent(new CustomEvent('ko-cash', { detail: d.cash })); } else state.combat?.applyStats?.({ gold: d.gold });
     await state.inv?.reload?.();
     hud.info?.(`Item Purchased: ${saatKO()} ; From: ${PAZAR.get(satici)?.st?.name || '-'} ; Item: ${d.ad}${d.adet > 1 ? ' x' + d.adet : ''}`, 'pazar-satis');
+    if (botP) { const bp = PAZAR.get(satici); if (bp) { bp.items = bp.items.map((x) => (x.idx === m.idx ? { ...x, count: d.kalan } : x)).filter((x) => x.count > 0); tabela(bp); } }
     await yukle(); alis?.ciz();
   }
 
