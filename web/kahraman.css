@@ -1,0 +1,134 @@
+/* EUROKO · ana sayfa sinematik giriş (k196): tam ekran sahne, büyük logo, Hemen Oyna, canlı sunucu şeridi, sınıf kartları */
+@font-face { font-family: 'EK Cinzel'; font-weight: 700; font-display: swap; src: url(k2d/launcher/font/cinzel-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+@font-face { font-family: 'EK Cinzel'; font-weight: 700; font-display: swap; src: url(k2d/launcher/font/cinzel-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F; }
+@font-face { font-family: 'EK Alegreya'; font-weight: 400; font-display: swap; src: url(k2d/launcher/font/alegreya-sans-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+@font-face { font-family: 'EK Alegreya'; font-weight: 400; font-display: swap; src: url(k2d/launcher/font/alegreya-sans-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-024F; }
+@font-face { font-family: 'EK Alegreya'; font-weight: 700; font-display: swap; src: url(k2d/launcher/font/alegreya-sans-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF; }
+@font-face { font-family: 'EK Alegreya'; font-weight: 700; font-display: swap; src: url(k2d/launcher/font/alegreya-sans-latin-ext-700-normal.woff2) format('woff2'); unicode-range: U+0100-024F; }
+
+:root {
+  --kh-gece: #080b12;      /* sahnenin altındaki gece */
+  --kh-kor: #f1bf62;       /* kor altını: tek vurgu */
+  --kh-kor-koyu: #a8661c;
+  --kh-sis: #d7d0bf;       /* metin */
+  --kh-sis-soluk: #9a937f;
+  --kh-karus: #d0493b;
+  --kh-elmo: #4c86e0;
+}
+
+/* ───── sahne */
+#kahraman {
+  position: relative; z-index: 1; isolation: isolate; overflow: hidden;
+  min-height: min(92svh, 860px); display: flex; flex-direction: column; justify-content: flex-end;
+  font-family: 'EK Alegreya', system-ui, sans-serif; color: var(--kh-sis);
+}
+.kh-sahne {
+  position: absolute; inset: 0; z-index: -2;
+  background: url(k2d/banner/sahne.webp) center 28% / cover no-repeat;
+  transform-origin: 50% 40%; animation: kh-yaklas 26s ease-out both;
+}
+#kahraman::before {   /* sahneyi geceye bağlayan karartma: üstte hafif, altta tam */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(120% 70% at 50% 35%, transparent 0%, rgba(8,11,18,.35) 55%, rgba(8,11,18,.85) 100%),
+    linear-gradient(180deg, rgba(8,11,18,.25) 0%, rgba(8,11,18,.1) 30%, rgba(8,11,18,.78) 68%, var(--kh-gece) 100%);
+}
+@keyframes kh-yaklas { from { transform: scale(1.12); } to { transform: scale(1); } }
+
+.kh-ic { width: min(1100px, 100%); margin: 0 auto; padding: 0 22px 34px; animation: kh-belir .9s .15s ease-out both; }
+@keyframes kh-belir { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+.kh-durum { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--kh-sis); text-shadow: 0 1px 8px #000; }
+.kh-durum i { width: 9px; height: 9px; border-radius: 50%; background: #48d16a; box-shadow: 0 0 0 4px rgba(72,209,106,.18); }
+
+.kh-logo {
+  margin: 10px 0 0; font: 700 clamp(64px, 15vw, 168px)/.9 'EK Cinzel', 'Cinzel', Georgia, serif; letter-spacing: .04em;
+  background: linear-gradient(180deg, #fff3cf 0%, #f6cf78 38%, #c47f25 62%, #f3c86c 78%, #8a5214 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(0,0,0,.75)) drop-shadow(0 0 30px rgba(241,191,98,.22));
+}
+.kh-slogan { margin: 14px 0 0; max-width: 34ch; font-size: clamp(20px, 2.6vw, 27px); line-height: 1.32; color: #f2ecdd; text-shadow: 0 2px 14px #000; }
+
+.kh-dugmeler { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 28px; }
+.kh-oyna {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 280px; padding: 20px 44px;
+  font: 700 22px/1 'EK Cinzel', 'Cinzel', Georgia, serif; letter-spacing: .06em; color: #24150a !important; text-decoration: none;
+  background: linear-gradient(180deg, #ffe3a1 0%, #f1bf62 45%, #c98a2f 100%);
+  border: 1px solid #ffe9b8; border-radius: 4px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(120,66,12,.55), 0 10px 30px rgba(0,0,0,.55), 0 0 42px rgba(241,191,98,.35);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.kh-oyna:hover { transform: translateY(-2px); filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(120,66,12,.55), 0 14px 34px rgba(0,0,0,.6), 0 0 56px rgba(241,191,98,.5); }
+.kh-oyna:active { transform: translateY(1px); }
+.kh-kayit { font-size: 19px; font-weight: 700; color: #fff1cf !important; text-decoration: underline; text-decoration-color: rgba(241,191,98,.6); text-underline-offset: 6px; text-shadow: 0 1px 8px #000; }
+.kh-kayit:hover { text-decoration-color: var(--kh-kor); }
+.kh-cihaz { margin-top: 18px; font-size: 16px; color: var(--kh-sis-soluk); text-shadow: 0 1px 8px #000; }
+.kh-oyna:focus-visible, .kh-kayit:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+/* ───── canlı şerit: oyundakiler · ulus dengesi · sıradaki savaş */
+.kh-serit {
+  position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 28px;
+  width: min(1100px, 100%); margin: 0 auto; padding: 18px 22px 22px;
+  border-top: 1px solid rgba(241,191,98,.28);
+}
+.kh-kutu span { display: block; font-size: 15px; color: var(--kh-sis-soluk); }
+.kh-kutu b { display: block; margin-top: 2px; font: 700 30px/1.1 'EK Cinzel', 'Cinzel', Georgia, serif; color: #fff3d6; font-variant-numeric: tabular-nums; }
+.kh-kutu.sag { text-align: right; }
+.kh-ulus-ad { display: flex; justify-content: space-between; font-size: 16px; }
+.kh-ulus-ad .k { color: #f08a7e; } .kh-ulus-ad .e { color: #8db5f2; }
+.kh-bar { display: flex; height: 8px; margin-top: 8px; border-radius: 4px; overflow: hidden; background: #1a1f2b; }
+.kh-bar i { display: block; height: 100%; transition: width .6s ease; }
+.kh-bar i:first-child { background: linear-gradient(90deg, #8f2219, var(--kh-karus)); }
+.kh-bar i:last-child { background: linear-gradient(90deg, var(--kh-elmo), #24539f); }
+
+/* ana sayfada sahnenin altı aynı gece rengiyle devam eder; içerik kutusu sahneye bağlanır */
+body.ana #sayfa { padding-top: 0; }
+body.ana #ust, body.ana #sol { display: none; }
+
+/* Cinzel yalnız büyük harf çizer: Türkçe büyük harfe çevrilir (ı → I, i → İ); İngilizce adlar lang="en" ile korunur */
+.kh-logo, .kh-oyna, .kh-kutu b, .sn-baslik, .sn-kart h3, .nd-izgara h3 { text-transform: uppercase; }
+body.ana #orta { margin-top: -1px; border-top-color: transparent; }
+body.ana .sifre-satir { display: none; }
+
+/* ───── sınıflar */
+.sn-baslik { margin: 6px 0 4px; font: 700 clamp(26px, 4vw, 34px)/1.15 'EK Cinzel', 'Cinzel', Georgia, serif; color: #fff1cf; }
+.sn-alt { margin: 0 0 18px; font: 17px/1.45 'EK Alegreya', system-ui, sans-serif; color: var(--kh-sis-soluk); max-width: 60ch; }
+.sn-izgara { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.sn-kart {
+  position: relative; padding: 18px 16px 16px; border: 1px solid #2a2f3b; border-top: 3px solid var(--sn-renk); border-radius: 4px;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,0)) , #0e121b;
+  font-family: 'EK Alegreya', system-ui, sans-serif;
+}
+.sn-kart h3 { font: 700 23px/1.1 'EK Cinzel', 'Cinzel', Georgia, serif; color: #fff3d6; }
+.sn-kart .sn-rol { margin-top: 6px; min-height: 44px; font-size: 16px; line-height: 1.35; color: var(--kh-sis); }
+.sn-set { display: grid; grid-template-columns: repeat(5, minmax(0, 46px)); gap: 5px; margin-top: 14px; }
+.sn-set img { width: 100%; height: auto; aspect-ratio: 1; border: 1px solid #4b5566; outline: 1px solid #000; background: #05070b; }
+.sn-alt-satir { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; margin-top: 10px; font-size: 15px; color: var(--kh-sis-soluk); }
+.sn-alt-satir b { color: var(--sn-renk); font-weight: 700; }
+
+/* ───── neden */
+.nd-izgara { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 36px; margin: 18px 0 6px; font-family: 'EK Alegreya', system-ui, sans-serif; }
+.nd-izgara h3 { font: 700 21px/1.25 'EK Cinzel', 'Cinzel', Georgia, serif; color: #fff1cf; }
+.nd-izgara p { margin-top: 6px; font-size: 17px; line-height: 1.5; color: var(--kh-sis); max-width: 46ch; }
+.ana-bolum { margin: 30px 0 8px; }
+
+@media (max-width: 900px) {
+  .sn-izgara { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 640px) {
+  #kahraman { min-height: calc(100svh - 54px); }
+  .kh-sahne { background-position: 32% 30%; }
+  .kh-ic { padding: 0 18px 22px; }
+  .kh-oyna { width: 100%; min-width: 0; padding: 20px 24px; font-size: 21px; }
+  .kh-dugmeler { flex-direction: column; align-items: stretch; text-align: center; }
+  .kh-cihaz { text-align: center; }
+  .kh-serit { grid-template-columns: 1fr 1fr; gap: 14px 18px; padding: 16px 18px 18px; }
+  .kh-ulus { grid-column: 1 / -1; grid-row: 2; }
+  .kh-kutu b { font-size: 26px; }
+  .sn-izgara { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sn-kart { padding: 14px 12px 12px; }
+  .sn-kart h3 { font-size: 20px; }
+  .sn-kart .sn-rol { font-size: 15px; min-height: 60px; }
+  .nd-izgara { grid-template-columns: 1fr; gap: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .kh-sahne, .kh-ic { animation: none; } .kh-oyna { transition: none; } }

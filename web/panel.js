@@ -62,6 +62,35 @@ const GUNCELLEMELER = [
   { tarih: '09.12.2026', metin: 'Dokunmatik Z ve R saldırı tuşları küçültüldü ve birbirine yaklaştırıldı.' },
   { tarih: '09.12.2026', metin: 'Oyun içi ve web adı EuroKo olarak güncellendi.' },
 ];
+const SINIFLAR = [
+  { ad: 'Savaşçı', kod: '04', renk: '#d0493b', set: 'Full Plate', def: 364, rol: 'Ön safın duvarı. En yüksek zırh, en ağır darbe.' },
+  { ad: 'Rogue', kod: '44', renk: '#53b86f', set: 'Rogue Full Plate', def: 269, rol: 'Uzaktan ok yağmuru ya da gölgeden hançer.' },
+  { ad: 'Büyücü', kod: '64', renk: '#5b94ec', set: 'Crystal', def: 240, rol: 'Ateş, buz, şimşek. Novalarla kalabalığı temizle.' },
+  { ad: 'Rahip', kod: '84', renk: '#e2b950', set: 'Priest Full Plate', def: 301, rol: 'Partinin can damarı. Şifa, buff ve diriltme.' },
+];
+// (k196) sıradaki savaş: [ad, haftanın günü (0 = pazar, null = her gün), saat, dakika] — Türkiye saati
+const SAVASLAR = [['Lunar War', 0, 20, 30], ['Delos War', 4, 21, 30], ['Bifrost', null, 19, 0]];
+function siradakiSavas(simdi = new Date()) {
+  const tr = new Date(simdi.getTime() + (simdi.getTimezoneOffset() + 180) * 60000);   // Türkiye saati (UTC+3)
+  let en = null;
+  for (const [ad, gun, sa, dk] of SAVASLAR) for (let g = 0; g < 8; g++) {
+    const t = new Date(tr); t.setDate(tr.getDate() + g); t.setHours(sa, dk, 0, 0);
+    if (t <= tr || (gun != null && t.getDay() !== gun)) continue;
+    if (!en || t < en.t) en = { ad, t }; break;
+  }
+  if (!en) return null;
+  const fark = Math.round((en.t - tr) / 60000), s = Math.floor(fark / 60), d = fark % 60;
+  return { ad: en.ad, kalan: s >= 24 ? `${Math.floor(s / 24)} gün ${s % 24} sa` : s ? `${s} sa ${d} dk` : `${d} dk` };
+}
+function kahramanGuncelle() {
+  const kh = document.getElementById('kahraman'); if (!kh || kh.hidden) return;
+  const set = (id, v) => { const x = document.getElementById(id); if (x) x.textContent = v; };
+  const k = ulusOnline(1), e = ulusOnline(2), t = k + e, kp = t ? Math.round(k * 100 / t) : 50;
+  set('kh-online', fmt(toplamOnline())); set('kh-kp', t ? '%' + kp : '—'); set('kh-ep', t ? '%' + (100 - kp) : '—');
+  const bk = document.getElementById('kh-bk'), be = document.getElementById('kh-be'); if (bk && be) { bk.style.width = kp + '%'; be.style.width = (100 - kp) + '%'; }
+  const s = siradakiSavas(); if (s) { set('kh-savas-ad', s.ad); set('kh-savas', s.kalan); }
+}
+setInterval(kahramanGuncelle, 1000);
 const ETKINLIKLER = [
   ['Lunar War', 'Pazar 20:30'],
   ['Delos War', 'Perşembe 21:30'],
@@ -73,23 +102,22 @@ const PAGES = {
   async anasayfa(el) {
     const kart = (h) => `<a class="hizli-kart" href="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span></a>`;
     el.innerHTML = `
-      <nav class="kisa-menu" aria-label="Kısayollar">
-        <a href="#rehber">Oyun Rehberi</a><a href="#drop">Drop Tablosu</a><a href="#siralama">Sıralama</a>
-        <a href="#anasayfa" class="km-yeni" data-yeni="YENİ">Notlar</a><a href="magaza.html">Mağaza</a><a href="#iletisim">İletişim</a>
-      </nav>
-      <a class="duyuru-kart" href="#rehber"><span>Duyuru</span><b>${esc(HABERLER[0].baslik)}</b></a>
-      <p class="sunucu-satir"><i class="ss-nokta"></i><b id="st-durum">Sunucu kontrol ediliyor…</b> <small id="st-ping"></small></p>
-      <div class="altin-serit" aria-hidden="true"></div>
-      <section class="online-kart" aria-label="Çevrimiçi oyuncu">
-        <div class="ok-ust"><span><i class="ss-nokta"></i>Çevrimiçi oyuncu</span><b id="st-online">0</b></div>
-        <div class="ok-alt"><span class="karus">Karus <b id="st-k">0</b> · <b id="st-kp">—</b></span><span class="elmo"><b id="st-ep">—</b> · El Morad <b id="st-e">0</b></span></div>
-        <div class="ulus-oran"><i class="uo-k" id="st-bk" style="width:50%"></i><i class="uo-e" id="st-be" style="width:50%"></i></div>
+      <section class="ana-bolum" aria-label="Sınıflar">
+        <h2 class="sn-baslik">Dört sınıf, hepsi +5 setle başlar</h2>
+        <p class="sn-alt">Ulusunu seç, sınıfını seç. Her yeni karakter sınıfının +5 zırh setiyle, 500 HP ve 500 MP iksiriyle oyuna girer.</p>
+        <div class="sn-izgara">${SINIFLAR.map((c) => `<article class="sn-kart" style="--sn-renk:${c.renk}"><h3>${c.ad}</h3><p class="sn-rol">${c.rol}</p>
+          <div class="sn-set">${[1, 2, 3, 4, 5].map((i) => `<img src="k2d/sinif/2_${c.kod}00_${i}0_0.webp" alt="" width="46" height="46" loading="lazy">`).join('')}</div>
+          <div class="sn-alt-satir"><span>${c.set} +5</span><b>${c.def} def</b></div></article>`).join('')}</div>
       </section>
-      <div class="dugme-izgara">
-        <a class="dg dg-mavi dg-tam" href="oyun.html">Oyuna giriş</a>
-        <a class="dg dg-altin" href="#kayit">Kayıt ol</a><a class="dg dg-koyu" href="#hesap">Hesabım</a>
-        <a class="dg dg-yesil dg-tam" href="magaza.html?kc=1">Knight Cash satın al</a>
-      </div>
+      <section class="ana-bolum" aria-label="Neden EUROKO">
+        <h2 class="sn-baslik">Neden EUROKO?</h2>
+        <div class="nd-izgara">
+          <div><h3>Cebinde <span lang="en">Knight Online</span></h3><p>Safari ya da Chrome'da aç, Ana Ekrana ekle. Dokunmatik ekran için tasarlanmış arayüzle tam ekran oyna.</p></div>
+          <div><h3>Her akşam ulus savaşı</h3><p>Bifrost her gün 19:00'da, Delos War perşembe 21:30'da, Lunar War pazar 20:30'da.</p></div>
+          <div><h3>Ronark Land'de açık PK</h3><p>Karşı ulusla karşılaştığın an savaş başlar. Ulus puanı topla, sıralamada yüksel.</p></div>
+          <div><h3>Beta hediyesi: 5.000 KC</h3><p>Beta süresince her yeni hesaba 5.000 Knight Cash. KC hesaba bağlı, tüm karakterlerinde ortak.</p></div>
+        </div>
+      </section>
       <p class="sifre-satir"><a href="#sifre">Şifremi unuttum</a></p>
       <a class="tg-kart" href="https://t.me/eurokopro" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2aabee"/><path d="M5.4 11.8l11.2-4.3c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.4c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/></svg>
@@ -315,6 +343,7 @@ const go = (p) => { if (decodeURIComponent(location.hash.slice(1)) === p) render
 function render() {
   const p = PAGES[current()] ? current() : 'anasayfa';
   document.querySelectorAll('#menu a').forEach((a) => a.classList.toggle('aktif', a.getAttribute('href') === '#' + p));
+  const kh = $('#kahraman'); if (kh) kh.hidden = p !== 'anasayfa'; document.body.classList.toggle('ana', p === 'anasayfa');   // (k196) sinematik giriş yalnız ana sayfada
   const el = $('#icerik'); el.innerHTML = '';
   Promise.resolve(PAGES[p](el)).catch((err) => { el.innerHTML = '<p class="soluk">Bu bölüm yüklenemedi.</p>'; console.warn(err); });
   if (innerWidth <= 1000 && p !== 'anasayfa') $('#orta').scrollIntoView({ behavior: 'smooth' });
