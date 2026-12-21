@@ -15,7 +15,14 @@ const DAGILIM = [
   { zone: 'elmo2004', n: 100, ulus: 2, sev: [35, 70], parti: true },
   { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
   { zone: 'freezone_b', n: 150, ulus: 0, sev: [70, 80], parti: false, pk: true },
+  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k180) pazar kuran botlar
 ];
+// pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
+const PZ_ESYA = [[379021000, 800000, 1500000, 50], [379016000, 30000, 80000, 100], [379025000, 2000000, 4000000, 10], [379020000, 300000, 600000, 20], [700002000, 15000000, 40000000, 1],
+  [389014000, 200, 400, 500], [389082000, 300, 500, 500], [389015000, 500, 900, 300], [389013000, 150, 300, 500], [800015000, 500000, 1000000, 1], [800011000, 800000, 1500000, 1], [800010000, 800000, 1200000, 1],
+  [379256000, 5000000, 10000000, 3], [379257000, 8000000, 15000000, 3], [204001005, 3000000, 8000000, 1], [204003005, 2500000, 6000000, 1], [244002005, 3000000, 8000000, 1], [264001005, 3000000, 7000000, 1],
+  [284004005, 2000000, 5000000, 1], [245005517, 20000000, 40000000, 1]];
+const PZ_BASLIK = ['Ucuz BUS', 'Her sey uygun', 'Satilik +5 set', 'Pot satisi', 'Reverse burada', 'Trina var', 'Acil satilik', 'WTS cheap', 'Hesapli pazar', 'Gel bak'];
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
 // tohumlu rastgele (sunucu yeniden başlasa da aynı botlar, aynı adlar)
@@ -60,7 +67,7 @@ export function botlariUret() {
     let parti = null, partiKalan = 0;
     for (let i = 0; i < d.n; i++) {
       const ulus = d.ulus || (i % 2 ? 2 : 1), sinif = 1 + Math.floor(r() * 4), seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0]));
-      const id = `bot:vds:${d.zone}:${String(i + 1).padStart(3, '0')}`;
+      const id = `bot:vds:${d.zone}${d.ek ? '_' + d.ek : ''}:${String(i + 1).padStart(3, '0')}`;
       const b = {
         id, zone: d.zone, anahtar: `${d.zone}|${KANAL}`, pk: !!d.pk, ulus, sinif, cls: sinif * 2 + 4, seviye, irk: sec(r, IRK[ulus][sinif]),
         yuz: Math.floor(r() * 8), sac: Math.floor(r() * 7), ad: adUret(r, kul), gear: null, yay: false,
@@ -68,6 +75,12 @@ export function botlariUret() {
         hedef: null, wp: null, bekle: 0, atk: 0, vurus: 0, gerek: 0, olu: false, oluBitis: 0, diriltIstendi: 0, lider: null, ofs: null, r: rng(i * 7919 + d.zone.length * 104729),
       };
       b.gear = donanim(r, sinif, seviye);
+      if (d.pazar) {   // 5 sıra × 10 tezgâh, başlangıç noktasının çevresinde; satıcı sıranın ortasına bakar
+        const sira = Math.floor(i / 10), dz = [-12, 12, -20, 20, 28][sira] ?? 28;
+        b.pz = { k: -(1001 + i), dx: -27 + (i % 10) * 6, dz, yaw: dz > 0 ? Math.PI : 0, b: sec(r, PZ_BASLIK), l: [] };
+        const n = 3 + Math.floor(r() * 6), kul = new Set();
+        for (let j = 0; j < n; j++) { const e = sec(r, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]); const fiyat = Math.round((e[1] + r() * (e[2] - e[1])) / 1000) * 1000 || e[1]; b.pz.l.push([e[0], fiyat, e[3] > 1 ? 1 + Math.floor(r() * e[3]) : 1]); }
+      }
       b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 13111000));
       if (d.parti) {   // %40 parti: lider + 1-3 üye (aynı ulus)
         if (partiKalan > 0 && parti && parti.ulus === ulus) { b.lider = parti; b.ofs = { x: (r() - 0.5) * 6, z: (r() - 0.5) * 6 }; partiKalan--; }
@@ -84,7 +97,9 @@ let kapaliMi = () => false;
 export function kapaliAyarla(f) { kapaliMi = f; }
 
 export function botMeta(b) {
-  return { name: b.ad, nation: b.ulus, race: b.irk, face: b.yuz, hair: b.sac, sr: 0, cls: b.cls, level: b.seviye, gear: b.gear, bot: 1 };
+  const m = { name: b.ad, nation: b.ulus, race: b.irk, face: b.yuz, hair: b.sac, sr: 0, cls: b.cls, level: b.seviye, gear: b.gear, bot: 1 };
+  if (b.pz) m.pz = { k: b.pz.k, x: +b.x.toFixed(2), z: +b.z.toFixed(2), yaw: b.pz.yaw, b: b.pz.b, l: b.pz.l };
+  return m;
 }
 
 export class BotMotoru {
@@ -116,6 +131,7 @@ export class BotMotoru {
       for (const d of DAGILIM) await this.spYukle(d.zone);
       for (const b of this.botlar) {
         const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
+        if (b.pz) { b.x = p.x + b.pz.dx; b.z = p.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
         b.x = p.x + (b.r() - 0.5) * 16; b.z = p.z + (b.r() - 0.5) * 16; b.hazir = true; b.bekle = Date.now() + b.r() * 20000;   // girişte hepsi birden yürümesin
       }
       await this.kaydet();
@@ -202,7 +218,8 @@ export class BotMotoru {
       if (!b.hazir) continue;
       const g = this.bolge.get(b.zone); if (!g) continue;
       const eskiX = b.x, eskiZ = b.z, eskiClip = b.clip; b.vx = 0; b.vz = 0; b.clip = 'breath';
-      if (b.olu) {
+      if (b.pz) b.clip = 'sit_breath';   // pazarcı: tezgâhın başında oturur
+      else if (b.olu) {
         if (b.oluBitis && simdi >= b.oluBitis && simdi - b.diriltIstendi > 3000) {   // kapıda yeniden doğ
           b.diriltIstendi = simdi; this.bekleyen.dirilt.push(b.id);
           const p = this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }

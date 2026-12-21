@@ -2163,7 +2163,8 @@ async function startMultiplayer({ sb, character }) {
       if (GMS.has(Number(id)) && (meta.gp || meta.yd)) setTimeout(() => { const r = remotes.get(id); if (r) gmEkUzak(id, r); }, 1500);
       if (meta.pt) setTimeout(() => state.pet?.uzak(id, meta.pt), 300);
       if (meta.gn) setTimeout(() => genieUzak(obj, true), 600);
-      if (meta.hayalet) remotes.get(id).hayalet = true;   // (2.11) sohbette "has entered the zone" yazılmaz
+      if (meta.hayalet) remotes.get(id).hayalet = true;
+      if (meta.pz) state.pazar?.botEkle?.(id, meta).catch?.(() => {});   // (k180) sunucu botunun pazarı (tezgâh + tabela)   // (2.11) sohbette "has entered the zone" yazılmaz
     }),
     onHp: (id, p) => { const r = remotes.get(id) || remotes.get(Number(id)); if (r) { r.hp = p.hp; r.max_hp = p.max_hp; } state.arena?.canYayini?.(id, p); },
     onMeta: (id, meta) => { const r = remotes.get(id) || remotes.get(Number(id)); if (!r) return; r.meta = { ...r.meta, ...meta }; gmEkUzak(id, r); gmAura(r.obj, GMS.has(Number(id)) && meta.gmfx !== false); if (!!r.obj.userData.genieIst !== !!meta.gn) genieUzak(r.obj, meta.gn); if (!!r.gz !== !!meta.gz) state.gorunmez?.uzakAyarla(r, meta.gz, meta.gzs); klanEtiketi(r.obj.userData.nameTag, meta.klan || null, !!meta.kl); unvanEtiketi(r.obj.userData.nameTag, meta.un || null);

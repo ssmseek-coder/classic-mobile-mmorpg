@@ -342,7 +342,7 @@ export function initPazar({ sb, character, state, hud }) {
       const p = PAZAR.get(k) || {}; p.st = s; p.items = (s.tur === 'al' ? ali || [] : its || []).filter((m) => Number(m.char_id) === k).sort((a, b) => a.idx - b.idx);
       PAZAR.set(k, p); tabela(p);
     }
-    for (const [k, p] of PAZAR) if (!yeni.has(k)) {
+    for (const [k, p] of PAZAR) if (!yeni.has(k) && !p.st?.bot) {   // (k180) sunucu botlarının pazarı veritabanında değil
       p.el?.remove(); p.tz?.removeFromParent(); PAZAR.delete(k);
       // KO: tüm eşyalar satılınca pazar kendiliğinden kapanır → satıcı ayağa kalkar
       if (k === Number(character.id) && state.pazarAcik && !kapaniyor) {
@@ -444,7 +444,7 @@ export function initPazar({ sb, character, state, hud }) {
     }
   }, 2000);
   // (2.11) bölgede görünmeyen satıcılar tezgâhın başında oturur (main.js pazarHayaletleri)
-  setInterval(() => { state.pazarHayaletleri?.([...PAZAR].filter(([id]) => id !== Number(character.id)).map(([id, p]) => ({ id, x: Number(p.st.x), z: Number(p.st.z), yaw: Number(p.st.yaw) || 0 }))); }, 3000);
+  setInterval(() => { state.pazarHayaletleri?.([...PAZAR].filter(([id, p]) => id !== Number(character.id) && !p.st?.bot).map(([id, p]) => ({ id, x: Number(p.st.x), z: Number(p.st.z), yaw: Number(p.st.yaw) || 0 }))); }, 3000);
   // (5.11) KO: satıcının eşya tabelası yalnız yakına gelince (5 m) görünür
   const TABELA_MESAFE = 5;
   // her karede tabelaları satıcının başının üstüne taşı
@@ -473,6 +473,17 @@ export function initPazar({ sb, character, state, hud }) {
   // ---------------- satın alma (co_tradebuyinventory)
   let alis = null, alisAciliyor = false;
   // (2.11) art arda tıklamada tek pencere: açılış sürerken yeni istek yok sayılır; aynı satıcının penceresi zaten açıksa yenisi açılmaz
+  // (k180) sunucu botlarının pazarı (yük testi): bilgisi bot meta'sında (pz) gelir; anahtar eksi sayı, satın alma kapalı
+  function botAnahtar(id) { const s = String(id); if (!s.startsWith('bot:')) return null; for (const [k, p] of PAZAR) if (p.st?.bot === s) return k; return null; }
+  async function botEkle(id, m) {
+    const pz = m?.pz; if (!pz || !Array.isArray(pz.l)) return;
+    const k = Number(pz.k); if (!(k < 0)) return;
+    const items = pz.l.map(([item_num, price, count], idx) => ({ char_id: k, idx, item_num, count: count || 1, durability: null, price, kc: false }));
+    await esyalar(items.map((x) => x.item_num));
+    const p = PAZAR.get(k) || {}; p.st = { char_id: k, name: m.name, zone: character.zone, x: pz.x, z: pz.z, yaw: pz.yaw || 0, tur: 'sat', baslik: pz.b || '', bot: String(id) }; p.items = items;
+    PAZAR.set(k, p); tabela(p); tezgahKoy(p).catch(() => {});
+  }
+  function botSil(id) { const k = botAnahtar(id); if (k == null) return; const p = PAZAR.get(k); p?.el?.remove(); p?.tz?.removeFromParent(); PAZAR.delete(k); if (alis?.satici === k) alisKapat(); }
   async function alisAc(satici) {
     if (PAZAR.get(Number(satici))?.st?.tur === 'al') return alim?.bak(Number(satici));   // (5.11) Buying Merchant
     if (alisAciliyor) return;
@@ -486,7 +497,7 @@ export function initPazar({ sb, character, state, hud }) {
     const ben = window.__ko?.player?.position; if (!kendi && ben && Math.hypot(p.st.x - ben.x, p.st.z - ben.z) > 12) return hud.notice?.('You are too far away from the merchant.', 'hata');
     if (alis) alisKapat();
     // KO: bir pazara aynı anda yalnız bir oyuncu bakabilir
-    if (!kendi) {
+    if (!kendi && !p.st.bot) {
       const d = await rpc('pazar_bak', { p_satici: satici, p_ac: true }); if (!d) return;
       if (!d.ok) return hud.mesaj?.('Merchant', d.reason) || hud.notice?.(d.reason, 'hata');
     }
@@ -555,6 +566,7 @@ export function initPazar({ sb, character, state, hud }) {
   }
   async function al0(satici, m) {
     const it = IT.get(Number(m.item_num)); if (!it) return;
+    if (PAZAR.get(satici)?.st?.bot) return hud.notice?.('This is a test merchant; purchasing is disabled.', 'hata');   // (k180) yük testi pazarı
     let n = 1;
     if (m.count > 1) { n = await sorGir('co_tradecount', { baslik: `Quantity (max ${m.count})`, varsayilan: 1, enCok: m.count }); if (!n) return; }
     const tutar = Number(m.price) * n, kc = !!m.kc;
@@ -743,5 +755,5 @@ export function initPazar({ sb, character, state, hud }) {
   setInterval(() => { kur?.ciz?.(); }, 1500);
 
   alim = initAlim({ sb, character, state, hud, IT, esyalar, pencere, ortala, ipucu, ipucuKapat, onay, fmt, rpc, oturt, yukle, PAZAR, benimPazar, kurBekliyor });
-  return { bozSor: () => bozSor(), duzenle: () => alisAc(Number(character.id)), kur: secimAc, satisKur: kurmaAc, kapat, liste: listeAc, ara: araAc, get acik() { return !!(benimPazar() || state.pazarAcik); }, yukle, saticiMi: (id) => PAZAR.has(Number(id)) && Number(id) !== Number(character.id), bak: (id) => alisAc(Number(id)) };
+  return { bozSor: () => bozSor(), duzenle: () => alisAc(Number(character.id)), kur: secimAc, satisKur: kurmaAc, kapat, liste: listeAc, ara: araAc, get acik() { return !!(benimPazar() || state.pazarAcik); }, yukle, saticiMi: (id) => (PAZAR.has(Number(id)) && Number(id) !== Number(character.id)) || botAnahtar(id) != null, bak: (id) => alisAc(botAnahtar(id) ?? Number(id)), botEkle, botSil };
 }
