@@ -22,13 +22,15 @@ const DAGILIM = [
   { zone: 'freezone_b', n: 135, ulus: 0, sev: [70, 80], parti: false, pk: true, ek: 'b' },
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
-// (k191) pazarcılar yalnız ucuz tüketimlik satar (iksir, holy water, ok, taş, düşük sınıf parşömen…): [eşya, NPC fiyatı, en çok adet]. Fiyat NPC fiyatının %80-130'u.
-const PZ_ESYA = [[391010000, 1, 3000], [389010000, 70, 300], [389011000, 160, 300], [389016000, 160, 300], [389012000, 600, 200], [389017000, 600, 200], [389013000, 2000, 200],
-  [389018000, 2000, 200], [389014000, 7000, 150], [389019000, 7000, 150], [389020000, 15000, 100], [379001000, 30, 200], [379002000, 300, 150], [379003000, 700, 100],
-  [370004000, 480, 50], [370005000, 480, 50], [370006000, 480, 50], [379059000, 520, 30], [379060000, 520, 30], [379061000, 520, 30], [379062000, 520, 30],
-  [389038000, 2500, 30], [389039000, 2500, 30], [389040000, 2500, 30], [389023000, 3600, 30], [389033000, 8000, 30], [389084000, 12500, 20], [389090000, 12500, 20],
-  [389087000, 12500, 20], [389155000, 2000, 50], [389156000, 2000, 50], [379221000, 10000, 30]];
-const PZ_BASLIK = ['Ucuz pot', 'Her sey uygun', 'Pot satisi', 'Holy water var', 'Ok satilik', 'Iksir burada', 'Hesapli pazar', 'Gel bak', 'Ucuz tas', 'Toptan pot'];
+// (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
+const PZ_ESYA = [
+  [379016000, 50000, 50], [379205000, 100000, 30], [379206000, 100000, 20], [379208000, 100000, 20], [379209000, 100000, 20], [379210000, 100000, 20], [379211000, 100000, 20], [379214000, 150000, 15],
+  [168410001, 383798, 1], [111210001, 1236104, 1], [156210001, 1161916, 1], [181110001, 747517, 1], [146210001, 1404800, 1],
+  [205001003, 576000, 1], [205002003, 345600, 1], [205003003, 230400, 1], [205004003, 115200, 1], [205005003, 115200, 1],
+  [245001003, 460800, 1], [245002003, 276480, 1], [245003003, 184320, 1], [245004003, 92160, 1], [245005003, 92160, 1],
+  [265001003, 518400, 1], [265002003, 311040, 1], [265003003, 207360, 1], [265004003, 103680, 1], [265005003, 103680, 1],
+  [285001003, 403200, 1], [285002003, 241920, 1], [285003003, 161280, 1], [285004003, 80640, 1], [285005003, 80640, 1]];
+const PZ_BASLIK = ['+3 Chitin set', 'Shard Raptor var', 'Upgrade scroll', 'Ucuz +1 silah', 'Crimson set', 'Iron Impact', 'Elixir Staff', 'Orta sinif esya', 'Hesapli pazar', 'Scroll toptan'];
 const ORS = { x: 305, z: 353 };   // Moradon örsü (Blacksmith Hepa)
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
@@ -88,7 +90,7 @@ export function botlariUret() {
         b.pz = { k: -(1001 + i), dx, dz, yaw: Math.atan2(-dx, -dz), b: sec(r, PZ_BASLIK), l: [] };
         const n = 3 + Math.floor(r() * 5), kul = new Set();
         for (let q = 0; q < n; q++) { const e = sec(r, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
-          const fiyat = Math.max(1, Math.round(e[1] * (0.8 + r() * 0.5))), adet = Math.max(1, Math.round(e[2] * (0.2 + r() * 0.8)));
+          const fiyat = Math.max(1000, Math.round(e[1] * (0.8 + r() * 0.5) / 1000) * 1000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + r() * 0.8))) : 1;
           b.pz.l.push([e[0], fiyat, adet]); }
       }
       b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 13111000));
