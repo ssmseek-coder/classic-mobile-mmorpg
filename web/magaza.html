@@ -50,6 +50,35 @@
   #kc-odeme > div { position: relative; width: min(560px, 96vw); height: min(760px, 92vh); background: #fff; border: 2px solid #c8963e; box-shadow: 0 10px 40px #000; }
   #kc-odeme iframe { width: 100%; height: 100%; border: 0; }
   #kc-odeme button { position: absolute; top: -14px; right: -14px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #c8963e; background: #1c120b; color: #f3d48a; font: bold 16px Tahoma; cursor: pointer; }
+  /* (k187) GB Al / Sat — TASLAK (yalnız ?taslak=1, örnek verilerle) */
+  .gb-uyari { max-width: 980px; margin: 0 auto 16px; padding: 8px 12px; font-size: 12px; color: #1b0f05; background: #e8b84a; }
+  .gb-alt-sekme { max-width: 980px; margin: 0 auto 16px; display: flex; gap: 2px; border-bottom: 1px solid #6b4a24; }
+  .gb-alt-sekme button { padding: 9px 16px; font: bold 13px Tahoma, sans-serif; color: #c9b48c; background: transparent; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+  .gb-alt-sekme button.aktif { color: #ffe7a6; border-bottom-color: #e8b84a; }
+  .gb-kutu { max-width: 980px; margin: 0 auto; }
+  .gb-filtre { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .gb-filtre select, .gb-form input, .gb-form select, .gb-form textarea, .gb-modal input { height: 34px; box-sizing: border-box; padding: 0 10px; font: 13px Tahoma, sans-serif; color: #f3e2bd; background: #140c07; border: 1px solid #6b4a24; }
+  .gb-tablo { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .gb-tablo th { text-align: left; padding: 8px 10px; font-size: 11px; color: #c9a96a; letter-spacing: .04em; border-bottom: 1px solid #6b4a24; }
+  .gb-tablo td { padding: 10px; border-bottom: 1px solid #2c1d10; vertical-align: middle; }
+  .gb-tablo tr:hover td { background: rgba(232,184,74,.05); }
+  .gb-tablo .sayi { font-variant-numeric: tabular-nums; text-align: right; } .gb-tablo th.sayi { text-align: right; }
+  .gb-fiyat { font-weight: bold; color: #ffe7a6; }
+  .gb-ulus1 { color: #ff8f7a; } .gb-ulus2 { color: #8fb8ff; }
+  .gb-btn { height: 32px; padding: 0 14px; font: bold 12px Tahoma, sans-serif; color: #1b0f05; background: linear-gradient(#f3d48a, #c8963e); border: 1px solid #f7e2aa; cursor: pointer; }
+  .gb-btn.ikincil { color: #f3d48a; background: #1c120b; border-color: #8a6a3a; }
+  .gb-form { display: grid; gap: 14px; max-width: 560px; }
+  .gb-form label { display: grid; gap: 5px; font-size: 12px; color: #c9b48c; }
+  .gb-form textarea { height: 70px; padding: 8px 10px; resize: vertical; }
+  .gb-form .ozet { padding: 12px; font-size: 13px; line-height: 1.7; background: #120a05; border: 1px solid #3a2814; }
+  .gb-not { font-size: 12px; color: #9c8866; line-height: 1.6; }
+  .gb-durum { display: inline-block; padding: 2px 8px; font-size: 11px; border: 1px solid; }
+  .gb-durum.acik { color: #9dff7a; border-color: #4f8a3a; } .gb-durum.rezerve { color: #ffd27a; border-color: #8a6a2a; } .gb-durum.bitti { color: #9c8866; border-color: #4a3a2a; }
+  .gb-modal { position: fixed; inset: 0; z-index: 9900; display: grid; place-items: center; background: rgba(0,0,0,.7); }
+  .gb-modal > div { box-sizing: border-box; width: min(440px, 94vw); padding: 20px; color: #e8dcc0; font-family: Tahoma, Verdana, sans-serif; background: #1a0f08; border: 1px solid #c8963e; box-shadow: 0 10px 40px #000; display: grid; gap: 12px; font-size: 13px; }
+  .gb-modal h3 { margin: 0; font: bold 17px Georgia, serif; color: #f3d48a; }
+  .gb-iban { padding: 10px; font: bold 14px monospace; color: #fff; background: #0d0704; border: 1px dashed #c8963e; word-break: break-all; }
+  @media (max-width: 640px) { .gb-tablo .mobil-gizle { display: none; } }
   body.mg-esya-gizli #pus-pencere, body.mg-esya-gizli #pus-perde { display: none !important; }
   #kc-durum.bekle { display: block; color: #f3e2bd; border-color: #8a6a3a; background: rgba(40,28,15,.6); }
 </style>
@@ -168,10 +197,97 @@ else {
       }
     } else if (qs.get('odeme') === 'hata') durum('Ödeme tamamlanmadı ya da onaylanamadı. Kartından çekim yapıldıysa sipariş numaranla bize yaz, KC elle yüklenir.', 'hata');
     if (qs.has('odeme')) history.replaceState(null, '', 'magaza.html?kc=1');
+    if (qs.get('taslak') === '1') gbTaslak(document.getElementById('gb-sayfa'), ctx);
     await pusAc(ctx);
     addEventListener('ko-pus-kapat', () => setTimeout(() => pusAc(ctx), 50));   // sitede mağaza hep açık kalır
     sekmeSec(qs.get('kc') === '1' ? 'kc' : qs.get('gb') === '1' ? 'gb' : 'esya');
   }
+}
+
+// ───────── (k187) GB Al / Sat — TASLAK: örnek verilerle, sunucuya hiçbir şey gitmez. Onaydan sonra veritabanına bağlanacak.
+//   Akış: satıcı ilan açar → ilandaki GB oyunda karakterinden emanete ayrılır (dolandırıcılığa karşı) → alıcı "Satın al" ile miktarı ayırtır (30 dk)
+//   → IBAN yalnız ayırtan alıcıya görünür → alıcı havale yapıp "Ödemeyi yaptım" der → satıcı parayı görünce "Ödeme geldi" der → GB alıcının posta kutusuna düşer.
+//   Satıcı onaylamazsa / anlaşmazlık olursa GM inceler (emanetteki GB kimseye geçmez).
+function gbTaslak(el, ctx) {
+  const GB = 100000000;   // 1 GB = 100.000.000 Noah (KO'daki yaygın kullanım) — onayla
+  const ornek = [
+    { id: 1, ad: 'KaraKartal', ulus: 2, gb: 250, kalan: 250, fiyat: 3.20, min: 10, sure: '12 dk önce' },
+    { id: 2, ad: 'Zeynox', ulus: 1, gb: 80, kalan: 45, fiyat: 3.05, min: 5, sure: '40 dk önce' },
+    { id: 3, ad: 'DenizHan', ulus: 2, gb: 1000, kalan: 1000, fiyat: 2.90, min: 50, sure: '1 sa önce' },
+    { id: 4, ad: 'MuratBey', ulus: 1, gb: 30, kalan: 30, fiyat: 3.50, min: 1, sure: '2 sa önce' },
+    { id: 5, ad: 'IronSlayer', ulus: 2, gb: 500, kalan: 120, fiyat: 3.00, min: 20, sure: '3 sa önce' },
+  ];
+  const benim = [{ id: 9, gb: 200, kalan: 140, fiyat: 3.10, durum: 'acik', bekleyen: { alici: 'Selin34', gb: 60, tutar: 186 } }, { id: 8, gb: 100, kalan: 0, fiyat: 3.25, durum: 'bitti' }];
+  const tl = (n) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
+  const s = (n) => Number(n).toLocaleString('tr-TR');
+  el.innerHTML = `<h2>GB Al / Sat</h2>
+    <p class="alt">Oyuncular arası oyun altını (GB) alım satımı. İlandaki GB satış bitene kadar sistemde emanette durur; alıcı ödemeyi yapıp satıcı onaylayınca GB alıcının posta kutusuna düşer.</p>
+    <div class="gb-uyari">TASLAK — burada gördüğün ilanlar örnektir, hiçbir işlem gerçekten yapılmaz.</div>
+    <div class="gb-alt-sekme"><button data-g="al" class="aktif">GB Al</button><button data-g="sat">GB Sat (İlan aç)</button><button data-g="benim">İlanlarım</button></div>
+    <div class="gb-kutu" id="gb-ic"></div>`;
+  const ic = el.querySelector('#gb-ic');
+  const ciz = {
+    al() {
+      ic.innerHTML = `<div class="gb-filtre"><select><option>Tüm uluslar</option><option>Karus</option><option>El Morad</option></select>
+        <select><option>En ucuz önce</option><option>En çok GB önce</option><option>En yeni önce</option></select></div>
+        <table class="gb-tablo"><thead><tr><th>Satıcı</th><th class="sayi">GB</th><th class="sayi">1 GB fiyatı</th><th class="sayi mobil-gizle">En az</th><th class="mobil-gizle">İlan</th><th></th></tr></thead><tbody>
+        ${[...ornek].sort((a, b) => a.fiyat - b.fiyat).map((i) => `<tr><td><span class="gb-ulus${i.ulus}">●</span> ${i.ad}</td><td class="sayi">${s(i.kalan)}${i.kalan < i.gb ? ` <span class="gb-not">/ ${s(i.gb)}</span>` : ''}</td>
+          <td class="sayi gb-fiyat">${tl(i.fiyat)}</td><td class="sayi mobil-gizle">${s(i.min)} GB</td><td class="mobil-gizle gb-not">${i.sure}</td><td><button class="gb-btn" data-al="${i.id}">Satın al</button></td></tr>`).join('')}
+        </tbody></table>`;
+    },
+    sat() {
+      ic.innerHTML = `<form class="gb-form" onsubmit="return false">
+        <label>Satış yapacak karakter<select><option>${ctx.character?.name || 'Karakterin'} — envanter: 412 GB</option></select></label>
+        <label>Satılacak GB miktarı<input type="number" min="1" value="100" id="gb-m"></label>
+        <label>1 GB fiyatı (TL)<input type="number" min="0.01" step="0.01" value="3.10" id="gb-f"></label>
+        <label>Tek seferde en az kaç GB alınabilsin<input type="number" min="1" value="10"></label>
+        <label>IBAN<input placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="32"></label>
+        <label>IBAN sahibinin adı soyadı<input placeholder="Banka hesabındaki ad soyad"></label>
+        <label>Not (isteğe bağlı)<textarea placeholder="Örn: 10:00 - 23:00 arası hızlı onay"></textarea></label>
+        <div class="ozet" id="gb-ozet"></div>
+        <p class="gb-not">İlanı açınca bu GB karakterinden alınıp emanete konur; ilanı kapatınca satılmayan kısım geri döner. IBAN'ın yalnızca senden alım ayırtan oyuncuya gösterilir, ilan listesinde görünmez.</p>
+        <div><button class="gb-btn" type="button" id="gb-ac">İlanı aç</button></div></form>`;
+      const oz = () => { const m = Number(ic.querySelector('#gb-m').value) || 0, f = Number(ic.querySelector('#gb-f').value) || 0;
+        ic.querySelector('#gb-ozet').innerHTML = `Satış: <b>${s(m)} GB</b> (${s(m * GB)} Noah)<br>Hepsi satılırsa toplam: <b class="gb-fiyat">${tl(m * f)}</b>`; };
+      ic.addEventListener('input', oz); oz();
+      ic.querySelector('#gb-ac').onclick = () => alert('Taslak: ilan açılmadı. Onaylarsan gerçek sisteme bağlanacak.');
+    },
+    benim() {
+      ic.innerHTML = `<table class="gb-tablo"><thead><tr><th>İlan</th><th class="sayi">Kalan</th><th class="sayi">Fiyat</th><th>Durum</th><th></th></tr></thead><tbody>
+        ${benim.map((i) => `<tr><td>#${i.id} · ${s(i.gb)} GB</td><td class="sayi">${s(i.kalan)} GB</td><td class="sayi gb-fiyat">${tl(i.fiyat)}</td>
+          <td><span class="gb-durum ${i.bekleyen ? 'rezerve' : i.durum}">${i.bekleyen ? 'Ödeme bekliyor' : i.durum === 'acik' ? 'Açık' : 'Satıldı'}</span></td>
+          <td>${i.bekleyen ? `<div class="gb-not">${i.bekleyen.alici} → ${s(i.bekleyen.gb)} GB · ${tl(i.bekleyen.tutar)}</div><button class="gb-btn" data-onay>Ödeme geldi</button> <button class="gb-btn ikincil" data-sorun>Ödeme gelmedi</button>`
+            : i.durum === 'acik' ? '<button class="gb-btn ikincil" data-kapat>İlanı kapat</button>' : ''}</td></tr>`).join('')}
+        </tbody></table><p class="gb-not" style="margin-top:12px">"Ödeme geldi"ye basınca GB alıcının posta kutusuna gönderilir. "Ödeme gelmedi" derse ayırtma iptal olur, GB tekrar satışa çıkar; anlaşmazlıkta GM inceler.</p>`;
+      ic.onclick = (e) => { if (e.target.matches('[data-onay],[data-sorun],[data-kapat]')) alert('Taslak: işlem yapılmadı.'); };
+    },
+  };
+  el.querySelector('.gb-alt-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of el.querySelectorAll('.gb-alt-sekme button')) x.classList.toggle('aktif', x === b); ic.onclick = null; ciz[b.dataset.g](); };
+  el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-al]'); if (!b) return;
+    const i = ornek.find((x) => x.id === Number(b.dataset.al));
+    const m = document.createElement('div'); m.className = 'gb-modal';
+    m.innerHTML = `<div><h3>${i.ad} — GB satın al</h3>
+      <label class="gb-not">Kaç GB? (en az ${s(i.min)}, en çok ${s(i.kalan)})<br><input type="number" id="gb-am" min="${i.min}" max="${i.kalan}" value="${i.min}"></label>
+      <div>Ödenecek: <b class="gb-fiyat" id="gb-at"></b></div>
+      <div class="gb-not">"Ayırt" deyince bu miktar 30 dakika senin için ayrılır ve satıcının IBAN'ı gösterilir.</div>
+      <div style="display:flex;gap:8px"><button class="gb-btn" id="gb-ay">Ayırt</button><button class="gb-btn ikincil" id="gb-vz">Vazgeç</button></div></div>`;
+    const top = () => { m.querySelector('#gb-at').textContent = tl((Number(m.querySelector('#gb-am').value) || 0) * i.fiyat); };
+    m.addEventListener('input', top); top(); document.body.append(m);
+    m.querySelector('#gb-vz').onclick = () => m.remove();
+    m.querySelector('#gb-ay').onclick = () => {
+      const n = Number(m.querySelector('#gb-am').value) || i.min;
+      m.firstElementChild.innerHTML = `<h3>Ödeme bilgileri</h3>
+        <div>${s(n)} GB için <b class="gb-fiyat">${tl(n * i.fiyat)}</b> gönder:</div>
+        <div class="gb-iban">TR12 3456 7890 1234 5678 9012 34</div><div>Alıcı adı: <b>Ö*** K***</b> (örnek)</div>
+        <div>Açıklamaya yaz: <b>GB-48213</b></div>
+        <div class="gb-not">Ayırtma 29:59 dakika geçerli. Havaleyi yaptıktan sonra "Ödemeyi yaptım" de; satıcı onaylayınca GB oyunda posta kutuna gelir.</div>
+        <div style="display:flex;gap:8px"><button class="gb-btn" id="gb-od">Ödemeyi yaptım</button><button class="gb-btn ikincil" id="gb-ip">Ayırtmayı iptal et</button></div>`;
+      m.querySelector('#gb-od').onclick = () => { alert('Taslak: satıcıya bildirim gitmedi.'); m.remove(); };
+      m.querySelector('#gb-ip').onclick = () => m.remove();
+    };
+  });
+  ciz.al();
 }
 </script>
 </body>
