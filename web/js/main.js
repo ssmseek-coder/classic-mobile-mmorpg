@@ -474,6 +474,18 @@ const DONANIM_BEKLEYEN = new Set();
 function donanimIzle(p) { if (!p?.then) return p; const q = Promise.resolve(p).catch(() => {}).finally(() => DONANIM_BEKLEYEN.delete(q)); DONANIM_BEKLEYEN.add(q); return p; }
 const _kal = { t: 0, izin: null, sayi: 0 };   // kalabalık sınırı (en yakın N oyuncu)
 const remotes = new Map();   // id -> { obj, target:{x,y,z,yaw} }
+const _botSira = new Map(); let _uzakKur = null, _botSiraT = 0;
+function _botSiraIsle() {
+  if (_botSiraT || !_botSira.size) return;
+  _botSiraT = setTimeout(() => {
+    _botSiraT = 0; if (!_uzakKur) return;
+    let en = null, ed = Infinity; const px = player.position.x, pz = player.position.z;
+    for (const [id, q] of _botSira) { const d = q.x == null ? 1e9 : (q.x - px) ** 2 + (q.z - pz) ** 2; if (d < ed) { ed = d; en = id; } }
+    const q = _botSira.get(en); _botSira.delete(en);
+    if (q && !remotes.has(en)) { _uzakKur(en, q.meta); if (q.x != null) state.uzakKonum?.(en, { x: q.x, y: 0, z: q.z, yaw: 0, s: 0 }); }
+    _botSiraIsle();
+  }, 90);
+}
 const _frus = new THREE.Frustum(), _frusM = new THREE.Matrix4(), _rwp = new THREE.Vector3(), _rsf = new THREE.Sphere(new THREE.Vector3(), 2.2), _rsf2 = new THREE.Sphere(new THREE.Vector3(), 3.5);   // (6.11) uzak oyuncu animasyon LOD
 const golgeler = createGolgeler({ world, player, remotes });   // hafif karakter gölgeleri (Seçenekler → DirectX)
 // GM'lerin ayaklarının altında sürekli KO efekti (GM Paneli → Genel'den kapatılabilir)
@@ -2146,7 +2158,13 @@ async function startMultiplayer({ sb, character }) {
       state.net?.halt?.(); const u = new URL(location.href); u.searchParams.delete('x'); u.searchParams.delete('z'); u.searchParams.delete('bolge'); u.searchParams.set('karakter', character.id);
       setTimeout(() => location.replace(u.toString()), 400);
     }),
+    // (k182) kalabalık: sunucu botları aynı anda onlarca gelince her birinin modeli aynı karede kuruluyordu (225 ms takılma).
+    //   Botlar sıraya girer, 90 ms'de bir tane (önce en yakını) kurulur; gerçek oyuncular beklemez.
     onJoin: (state.uzakKatil = (id, meta) => {
+      if (meta?.bot && String(id).startsWith('bot:vds') && !remotes.has(id)) { _botSira.set(id, { meta, x: null, z: null }); _botSiraIsle(); return; }
+      _uzakKur(id, meta);
+    }),
+    onJoinEski_: (_uzakKur = (id, meta) => {
       { const h = remotes.get(id); if (h?.hayalet) state.uzakAyril?.(id, { sebep: 'sessiz' }); }   // (2.11) pazar hayaleti yerine gerçek oyuncu
       const obj = makeAvatar(meta.nation, meta.race, { face: meta.face, hair: meta.hair, sacRenk: meta.sr ?? null }, meta.gear);
       // PvP bölgeleri (Ardream, Ronark Land, Ronark Land Base): düşman ulus isimleri her iki taraf için kırmızı
@@ -2182,9 +2200,9 @@ async function startMultiplayer({ sb, character }) {
     onKopuk: (id, v) => { const r = remotes.get(id); if (!r) return; const el = r.obj.userData.nameTag?.userData?.el; el?.classList.toggle('ad-kopuk', !!v); r.obj.userData.kopuk = !!v;
       if (v) addLine(null, `${r.meta.name} has lost connection.`); },
     onBaglanti: (st) => state.baglanti?.kanal?.(st),
-    onLeave: (state.uzakAyril = (id, bilgi = {}) => { const r = remotes.get(id); state.yardimci?.kaldir(String(id)); if (r) { r.obj.userData.chr?._gmPeri?.dispose?.(); r.obj.userData.gmFx?.stop(); genieUzak(r.obj, false); for (const g of Object.values(r.obj.userData.chr?._glow || {})) for (const b of g.b) b.dispose(); for (const b of r.obj.userData.chr?._pathos || []) b.dispose(); r.obj.userData.chr?._pathos?.splice(0); r.obj.userData.chr?._fxKanat?.(); for (const b of r.obj.userData.chr?._peri?.fx || []) b?.dispose?.(); r.obj.userData.chr?._bilezik?.dispose(); r.obj.userData.chr?._kollukFx?.dispose?.(); state.pet?.uzak(id, null); world.remove(r.obj); remotes.delete(id); if (bilgi.sebep === 'pvp_dc') addLine(null, `${r.meta.name} was disconnected from the game due to a lost connection.`); } }),   // (2.11) sohbette "has left." yazılmaz,
+    onLeave: (state.uzakAyril = (id, bilgi = {}) => { _botSira.delete(id); const r = remotes.get(id); state.yardimci?.kaldir(String(id)); if (r) { r.obj.userData.chr?._gmPeri?.dispose?.(); r.obj.userData.gmFx?.stop(); genieUzak(r.obj, false); for (const g of Object.values(r.obj.userData.chr?._glow || {})) for (const b of g.b) b.dispose(); for (const b of r.obj.userData.chr?._pathos || []) b.dispose(); r.obj.userData.chr?._pathos?.splice(0); r.obj.userData.chr?._fxKanat?.(); for (const b of r.obj.userData.chr?._peri?.fx || []) b?.dispose?.(); r.obj.userData.chr?._bilezik?.dispose(); r.obj.userData.chr?._kollukFx?.dispose?.(); state.pet?.uzak(id, null); world.remove(r.obj); remotes.delete(id); if (bilgi.sebep === 'pvp_dc') addLine(null, `${r.meta.name} was disconnected from the game due to a lost connection.`); } }),   // (2.11) sohbette "has left." yazılmaz,
     onPos: (state.uzakKonum = (id, p) => {
-      const r = remotes.get(id); if (!r) return;
+      const r = remotes.get(id); if (!r) { const q = _botSira.get(id); if (q) { q.x = Number(p.x); q.z = Number(p.z); } return; }
       if (r.meta?.bot && state.heightAt) { const hy = state.heightAt(p.x, p.z); if (Number.isFinite(hy)) p = { ...p, y: hy }; }   // sunucu botu zemin yüksekliği bilmez: y istemcideki araziden
       const now = performance.now();
       if (p.s && r.lastSeq && p.s <= r.lastSeq && r.lastSeq - p.s < 5000) return;   // geç gelen eski paket (çok geride kalan numara = yeniden giriş / eski sürüm: kabul)
