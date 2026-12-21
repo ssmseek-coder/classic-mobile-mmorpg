@@ -11,15 +11,12 @@ import { postJson, getJson } from './db.js';
 const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
 const DAGILIM = [
-  { zone: 'moradon', n: 100, ulus: 0, sev: [12, 45], parti: true },   // (k191) Moradon 100 bot
+  { zone: 'moradon', n: 50, ulus: 0, sev: [12, 45], parti: true },   // (k193) Moradon 50 bot
   { zone: 'elmo2004', n: 100, ulus: 2, sev: [35, 70], parti: true },
   { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
   { zone: 'freezone_b', n: 150, ulus: 0, sev: [70, 80], parti: false, pk: true },
-  { zone: 'moradon', n: 100, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k191) 100 pazarcı, Moradon örsünün çevresinde
-  // (k184) yük testi: toplam 1000 bot — ek 450 bot aynı oranda
-  { zone: 'elmo2004', n: 90, ulus: 2, sev: [35, 70], parti: true, ek: 'b' },
-  { zone: 'karus2004', n: 90, ulus: 1, sev: [35, 70], parti: true, ek: 'b' },
-  { zone: 'freezone_b', n: 135, ulus: 0, sev: [70, 80], parti: false, pk: true, ek: 'b' },
+  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
+  // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 // (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
@@ -252,6 +249,7 @@ export class BotMotoru {
           b.hedef = null; b.wp = null;
         }
       } else if (simdi < b.bekle) { /* bekliyor */ }
+      else if (b.takip) this.takipAdim(b, g, simdi, dt, animlar);   // (k193) oyuncunun partisindeki bot
       else if (b.lider && !b.lider.olu) this.uyeAdim(b, g, simdi, dt, animlar);
       else this.adim(b, g, simdi, dt, animlar);
       // yayın: hareket / klip değişince hemen (5 Hz), dururken saniyede bir
@@ -327,6 +325,34 @@ export class BotMotoru {
     if (!b.wp) b.wp = this.wpSec(b, g);
     if (!b.wp) return;
     if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 5000; }
+  }
+  // (k193) oyuncu bota parti daveti gönderir → bot kabul eder: oyuncuyu izler, oyuncunun vurduğu moba (görsel olarak) eşlik eder
+  partiKatil(o, id) {
+    const b = this.botlar.find((x) => x.id === id);
+    if (!b || !b.hazir || b.pz || b.olu) return { ok: false, reason: 'This character cannot join a party right now.' };
+    if (b.anahtar !== o.anahtar) return { ok: false, reason: 'You cannot invite a player in another zone.' };
+    if (b.ulus !== o.nation && b.zone !== 'moradon') return { ok: false, reason: 'You cannot invite a player of the other nation.' };
+    if (b.takip && b.takip !== o && !b.takip.kapali) return { ok: false, reason: b.ad + ' is already in a party.' };
+    if (Math.hypot(b.x - o.x, b.z - o.z) > 40) return { ok: false, reason: 'The player is too far away.' };
+    let n = 0; for (const x of this.botlar) if (x.takip === o) n++;
+    if (n >= 7) return { ok: false, reason: 'The party is full.' };
+    for (const x of this.botlar) if (x.lider === b) { x.lider = null; x.ofs = null; }   // botun kendi partisi dağılır
+    b.lider = null; b.hedef = null; b.wp = null; b.bekle = 0; b.takip = o; b.ofs = { x: (b.r() - 0.5) * 5, z: (b.r() - 0.5) * 5 };
+    return { ok: true, ad: b.ad, sv: b.seviye, sinif: b.cls, irk: b.irk, ulus: b.ulus };
+  }
+  partiBirak(o, id = null) { for (const b of this.botlar) if (b.takip === o && (!id || b.id === id)) { b.takip = null; b.hedef = null; b.wp = null; } }
+  takipAdim(b, g, simdi, dt, animlar) {
+    const o = b.takip;
+    if (o.kapali || o.anahtar !== b.anahtar || simdi - o.t > 120000) { b.takip = null; return; }
+    const m = o.hm != null && simdi - (o.hmT || 0) < 5000 ? g.mob.get(o.hm) : null;
+    if (m && !m.olu && Math.hypot(m.x - o.x, m.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur (öldürmez — tecrübe ve ganimet oyuncunun)
+      const ac = (b.uyeAci ??= b.r() * Math.PI * 2), mr = (b.yay ? UZAK : MELEE) * 0.85;
+      if (this.yuru(b, m.x + Math.sin(ac) * mr, m.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(m.x - b.x, m.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, m.x, m.z)) this.vur(b, simdi, animlar, { mob: m.id, x: m.x, z: m.z });
+      return;
+    }
+    const tx = o.x + b.ofs.x, tz = o.z + b.ofs.z;
+    if (Math.hypot(tx - b.x, tz - b.z) > 120) { b.x = tx; b.z = tz; return; }
+    this.yuru(b, tx, tz, dt, 1.2, Math.hypot(tx - b.x, tz - b.z) > 6 ? KOSU : YURU);
   }
   uyeAdim(b, g, simdi, dt, animlar) {   // parti üyesi: liderin mobuna vurur, yoksa liderin yanında yürür
     const L = b.lider;

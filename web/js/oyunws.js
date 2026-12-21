@@ -42,6 +42,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
       else if (m.t === 'bm' && Array.isArray(m.l)) { for (const b of m.l) try { onBotMeta(String(b.id), b.m); } catch {} }   // (k179) sunucu botlarının bilgisi (ad, ulus, donanım)
       else if (m.t === 'ba' && Array.isArray(m.l)) { for (const a of m.l) try { onBotAnim(a); } catch {} }   // bot vuruş animasyonu
+      else if (m.t === 'bpk') { try { dispatchEvent(new CustomEvent('ko-bot-parti', { detail: m })); } catch {} }   // (k193) bota parti daveti yanıtı
       else if (m.t === 'bf' && Array.isArray(m.l)) { for (const f of m.l) try { onBotFx(String(f.id), f.p); } catch {} }   // (k183) bot yetenek efekti
     };
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };
@@ -63,6 +64,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       if (!(hazir && ws?.readyState === 1)) return Promise.resolve(null);
       return new Promise((coz) => { const n = ++no; const z = setTimeout(() => { bekleyen.delete(n); coz(null); }, 9000); bekleyen.set(n, { coz, z }); try { gonderHam(JSON.stringify({ t: 'yet', n, skill, mob, mx, mz })); } catch { bekleyen.delete(n); clearTimeout(z); coz(null); } });
     },
+    ozel(o) { if (!(hazir && ws?.readyState === 1)) return false; try { gonderHam(JSON.stringify(o)); return true; } catch { return false; } },   // (k193) bot partisi mesajları
     kapat() { kapali = true; clearTimeout(zaman); try { ws?.close(); } catch {} },
     sayac, get hazir() { return hazir; },
   };

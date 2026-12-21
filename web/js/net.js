@@ -212,6 +212,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     canSon = now; ch.send({ type: 'broadcast', event: 'hp', payload: { id: me, ...can } });
   }
   return {
+    wsOzel: (o) => oyunWs?.ozel?.(o) || false,   // (k193) oyun sunucusuna özel mesaj (bot partisi)
     /** kendi canım değişti → diğer oyunculara (hedef çubukları anlık) */
     can(hp, max_hp, dead) { const y = { hp: Number(hp) || 0, max_hp: Number(max_hp) || 1, dead: !!dead }; if (can && can.hp === y.hp && can.max_hp === y.max_hp && can.dead === y.dead) return; can = y; canGonder(); },
     /** sohbet penceresi oyuncu listesi (KO: yalnız bu haritadaki iki ulusun oyuncuları): 'konum' = bu harita/kanal, 'bagli' = bu haritadaki herkes (tüm kanallar) */

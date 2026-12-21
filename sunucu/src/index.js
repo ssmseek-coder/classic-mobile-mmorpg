@@ -124,6 +124,13 @@ wss.on('connection', (ws) => {
       if (botMotoru) { const l = botMotoru.meta(anahtar); if (l.length) try { ws.send(JSON.stringify({ t: 'bm', l })); } catch {} }   // (k179) bölgedeki botların bilgisi
       return;
     }
+    if (o && m.t === 'bp') {                           // (k193) { t:'bp', b } → bota parti daveti: bot otomatik kabul eder
+      const b = String(m.b || '').slice(0, 64), r = botMotoru ? botMotoru.partiKatil(o, b) : { ok: false, reason: 'Bots are not available.' };
+      try { ws.send(JSON.stringify({ t: 'bpk', b, ...r })); } catch {}
+      return;
+    }
+    if (o && m.t === 'bpc') { botMotoru?.partiBirak(o, m.b ? String(m.b) : null); return; }   // botu partiden çıkar (b yoksa hepsi)
+    if (o && m.t === 'bh') { o.hm = Number.isFinite(Number(m.mob)) && m.mob !== null ? Number(m.mob) : null; o.hmT = Date.now(); return; }   // oyuncunun hedef mobu
     if (o && m.t === 'vur') {                          // { t:'vur', n, mob, mx, mz } → sv_mob_attack (yalnız bayraklı istemci gönderir)
       ist.vur++;
       if (!savasHazir()) { ws.send(JSON.stringify({ t: 'vur', n: m.n, hata: 'savas kapali' })); return; }
@@ -172,7 +179,7 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clearTimeout(sure);
-    if (o && typeof o === 'object') { const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
+    if (o && typeof o === 'object') { o.kapali = true; botMotoru?.partiBirak(o); const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
   });
   ws.on('error', () => {});
 });

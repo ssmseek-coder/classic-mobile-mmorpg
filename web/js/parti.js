@@ -16,7 +16,50 @@ export function initParti({ sb, character, hud, state, say }) {
   const hasar = new Map();   // üye id → toplam hasar (Party War Board)
 
   // ---------- davet gönder
+  // ---------- (k193) sunucu botlarıyla parti: bota davet → bot otomatik kabul eder (sunucuda oyuncuyu izler). Botlar partiye yalnız bu istemcide eklenir.
+  const BOTP = new Map();   // bot id → { id, ad, sv, sinif, irk, ulus }
+  const botMu = (id) => String(id ?? '').startsWith('bot:');
+  function botDavet(id, ad) {
+    if (P && P.parti !== 'bot' && Number(P.lider) !== me) return hud.notice?.('Only the party leader can invite.', 'hata');
+    if (BOTP.has(id)) return hud.notice?.(`${ad || 'The player'} is already in your party.`, 'hata');
+    if ((P?.uyeler?.length || 1) >= 8) return hud.notice?.('The party is full.', 'hata');
+    if (!state.net?.wsOzel?.({ t: 'bp', b: id })) return hud.notice?.('Not connected to the game server. Try again in a moment.', 'hata');
+    hud.info?.(`You have invited ${ad || 'the player'} to the party.`, 'soluk');
+  }
+  addEventListener('ko-bot-parti', (e) => {
+    const m = e.detail || {}; if (!m.b) return;
+    if (!m.ok) return hud.notice?.(m.reason || 'The player has declined your party invitation.', 'hata');
+    BOTP.set(String(m.b), { id: String(m.b), ad: m.ad, sv: m.sv, sinif: m.sinif, irk: m.irk, ulus: m.ulus });
+    hud.info?.(`${m.ad} has joined the party.`, 'soluk'); yukle();
+  });
+  function botCikar(id, sessiz = false) {
+    const b = BOTP.get(String(id)); if (!b) return;
+    BOTP.delete(String(id)); state.net?.wsOzel?.({ t: 'bpc', b: String(id) });
+    if (!sessiz) hud.info?.(`${b.ad} has left the party.`, 'soluk');
+    yukle();
+  }
+  function botlariBirak() { if (!BOTP.size) return; BOTP.clear(); state.net?.wsOzel?.({ t: 'bpc' }); }
+  async function atKomut(u) { if (botMu(u.id)) { botCikar(u.id); return true; } return rpc('parti_at', { p_hedef: u.id }); }
+  function birlestir(db) {   // veritabanı partisi + bot üyeler
+    if (!BOTP.size) return db;
+    if (db && Number(db.lider) !== me) { botlariBirak(); return db; }   // başkasının partisine katıldım → botlar ayrılır
+    const botlar = [...BOTP.values()].map((b) => ({ ...b, hp: 1, max_hp: 1, mp: 1, max_mp: 1, olu: false, cevrim: true, bot: true }));
+    if (db) return { ...db, uyeler: [...(db.uyeler || []), ...botlar].slice(0, 8) };
+    const S = state.combat?.stats || character;
+    return { parti: 'bot', lider: me, uyeler: [{ id: me, ad: character.name, sv: S.level ?? character.level, sinif: character.class, irk: character.race, ulus: character.nation,
+      hp: S.hp, max_hp: S.max_hp, mp: S.mp, max_mp: S.max_mp, olu: !!S.dead, zone: character.zone, cevrim: true }, ...botlar] };
+  }
+  // oyuncunun hedef mobu → partideki botlar o moba eşlik eder
+  let sonHedef = undefined, sonHedefT = 0;
+  setInterval(() => {
+    if (!BOTP.size) return;
+    const t = state.combat?.target, id = t?.id != null ? Number(t.id) : null;
+    if (id === sonHedef && performance.now() - sonHedefT < 3000) return;
+    sonHedef = id; sonHedefT = performance.now(); state.net?.wsOzel?.({ t: 'bh', mob: id });
+  }, 700);
+
   async function davetEt(id, ad) {
+    if (botMu(id)) { if (state.partiEngel) return hud.notice?.('You have blocked party requests.', 'hata'); return botDavet(String(id), ad); }
     if (state.partiEngel) return hud.notice?.('You have blocked party requests.', 'hata');
     const d = await rpc('parti_davet_et', { p_hedef: Number(id) }); if (!d) return;
     hud.info?.(`You have invited ${d.ad || ad || 'the player'} to the party.`, 'soluk');
@@ -76,8 +119,8 @@ export function initParti({ sb, character, hud, state, say }) {
     const { data, error } = await sb.rpc('parti_bilgi', { p_char: me });
     if (error) return;
     const eski = P?.parti ?? null;
-    P = data?.parti ? data : null;
-    if ((P?.parti ?? null) !== eski) { kanalKur(P?.parti ?? null); yer = null; sesAcik = false; dispatchEvent(new CustomEvent('ko-parti', { detail: { parti: P?.parti ?? null } })); }   // yeni parti → pencere yeniden sağda ortalı
+    P = birlestir(data?.parti ? data : null);
+    if ((P?.parti ?? null) !== eski) { kanalKur(P && P.parti !== 'bot' ? P.parti : null); yer = null; sesAcik = false; dispatchEvent(new CustomEvent('ko-parti', { detail: { parti: P?.parti ?? null } })); }   // yeni parti → pencere yeniden sağda ortalı
     if (eski && !P) { hud.info?.(ayrildim ? 'You have left the party.' : 'The party has been disbanded.', 'soluk'); hasar.clear(); }   // (3.11) parti dağılınca diğer üyelerde de pencere kapanır
     ayrildim = false;
     ciz();
@@ -143,7 +186,7 @@ export function initParti({ sb, character, hud, state, say }) {
         const u = P?.uyeler?.[i]; if (!u) return;
         if (Number(u.id) === me) return hud.soru?.('Party', 'Do you want to leave the party?', () => ayril(), null, ['Confirm', 'Cancel']);
         if (Number(P.lider) !== me) return;
-        hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
+        hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await atKomut(u)) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
       });
     }
     addEventListener('resize', () => konum());
@@ -180,7 +223,7 @@ export function initParti({ sb, character, hud, state, say }) {
     PK.addEventListener('click', (e) => {
       if (e.target.closest('.pk-kilit')) { pkKilit = !pkKilit; try { localStorage.setItem('ko-pk-kilit', pkKilit ? '1' : '0'); } catch {} kucukCiz(); return; }
       const at = e.target.closest('.pk-at');
-      if (at) { const u = P?.uyeler?.[Number(at.dataset.i)]; if (u && Number(P.lider) === me && Number(u.id) !== me) hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']); return; }
+      if (at) { const u = P?.uyeler?.[Number(at.dataset.i)]; if (u && Number(P.lider) === me && Number(u.id) !== me) hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await atKomut(u)) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']); return; }
       if (e.target.closest('.pk-cik')) return hud.soru?.('Party', 'Do you want to leave the party?', () => ayril(), null, ['Confirm', 'Cancel']);
       const r = e.target.closest('.pk-satir'); if (!r) return;
       const u = P?.uyeler?.[Number(r.dataset.i)]; if (!u) return; secili = u; kucukCiz(); hedefSec(u);
@@ -188,7 +231,7 @@ export function initParti({ sb, character, hud, state, say }) {
     PK.addEventListener('contextmenu', (e) => {   // liderde diğer üye satırı: partiden at
       const r = e.target.closest('.pk-satir'); const u = r && P?.uyeler?.[Number(r.dataset.i)];
       if (!u || Number(P.lider) !== me || Number(u.id) === me) return;
-      hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
+      hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await atKomut(u)) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']);
     });
     return PK;
   }
@@ -265,7 +308,7 @@ export function initParti({ sb, character, hud, state, say }) {
     W.click('btn_commander_zoom', () => { kucuk = !kucuk; ciz(); });
     // lider menüsü (Make party leader · Kick from party · Authorize Commander · Vote)
     W.click('btn_chief', () => { menuKapat(); hud.notice?.('Changing the party leader is not available yet.', 'hata'); });
-    W.click('btn_out', () => { const u = secili; menuKapat(); if (u) hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await rpc('parti_at', { p_hedef: u.id })) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']); });
+    W.click('btn_out', () => { const u = secili; menuKapat(); if (u) hud.soru?.('Party', `Kick ${u.ad} from the party?`, async () => { if (await atKomut(u)) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }, null, ['Confirm', 'Cancel']); });
     W.click('btn_commander', () => { menuKapat(); hud.notice?.('Commander is not available yet.', 'hata'); });
     W.click('btn_uservote', () => { menuKapat(); hud.notice?.('Voting is not available yet.', 'hata'); });
     for (let i = 0; i < 8; i++) {
@@ -418,7 +461,7 @@ export function initParti({ sb, character, hud, state, say }) {
     sesCiz();
     meterCiz();
   }
-  async function ayril() { ayrildim = true; if (await rpc('parti_ayril')) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }
+  async function ayril() { ayrildim = true; botlariBirak(); if (P?.parti === 'bot') { yukle(); return; } if (await rpc('parti_ayril')) { kanal?.send({ type: 'broadcast', event: 'yenile', payload: {} }); yukle(); } }
 
   // ---------- Party War Board (re_damagemeter_party): üyelerin hasar payı
   let D = null, benimHasar = 0;
@@ -468,7 +511,7 @@ export function initParti({ sb, character, hud, state, say }) {
     expYay(liste) { if (kanal && liste?.length) kanal.send({ type: 'broadcast', event: 'exp', payload: { liste } }); setTimeout(yukle, 400); },
     get partide() { return !!P; },
     uyeMi: (id) => !!P?.uyeler?.some((u) => Number(u.id) === Number(id)),
-    uyeler: () => (P?.uyeler || []).map((u) => Number(u.id)),
+    uyeler: () => (P?.uyeler || []).filter((u) => !botMu(u.id)).map((u) => Number(u.id)),
     /** parti sohbeti: true → gönderildi */
     sohbet(t) {
       if (!P || !kanal) { hud.info?.('You are not in a party.', 'hata'); return true; }
