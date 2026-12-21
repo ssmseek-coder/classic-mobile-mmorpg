@@ -195,7 +195,7 @@ export class BotMotoru {
   }
   yuru(b, tx, tz, dt, dur, hiz = KOSU) {   // hedefe 'dur' kadar yaklaşana dek koş; vardıysa true
     const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
-    if (d <= dur) { b.vx = 0; b.vz = 0; if (d > 0.01) b.yaw = Math.atan2(dx, dz); return true; }
+    if (d <= dur + 0.05) { b.vx = 0; b.vz = 0; if (d > 0.01) b.yaw = Math.atan2(dx, dz); return true; }   // (k190) pay: kayan nokta yüzünden hedefe hiç 'varamayan' (sonsuza dek milim milim yürüyen) botlar mob kesemiyordu
     const adim = Math.min(d - dur, hiz * dt);
     if (b.zone === 'freezone_b' && kapaliMi(b.x + dx / d * adim, b.z + dz / d * adim)) { b.vx = 0; b.vz = 0; b.wp = null; b.hedef = null; return true; }
     b.x += dx / d * adim; b.z += dz / d * adim; b.yaw = Math.atan2(dx, dz);
