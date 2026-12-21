@@ -58,7 +58,7 @@ export async function envanterBak({ sb, character, hud, state, hedef }) {
     const ct = { 1: 52, 2: 53, 3: 78 }[mbag]; const acik = E.has(ct);
     const ort = cos?.querySelector('[data-id="img_hide"]'); if (ort) ort.style.display = acik ? 'none' : '';
     for (const a of mbagAlan) a.style.visibility = acik ? '' : 'hidden';
-    const g = el.querySelector('[data-id="text_gold"]'); if (g) g.textContent = fmt(d.gold);
+    const g = el.querySelector('[data-id="text_gold"]'); if (g) g.textContent = d.gold == null ? '-' : fmt(d.gold);   // (k195) onay eşyası yoksa yalnız kuşanılanlar görünür, Noah gizli
   }
   ciz();
   // ipucu

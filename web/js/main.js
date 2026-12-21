@@ -621,6 +621,10 @@ function koPointerDown(e) {
     }
     // KO: saldırılamayan oyuncuya sol tık → seç (hedef çubuğunda adı; klan daveti vb. için)
     if (op && state.pazar?.saticiMi?.(op.id)) { state.seciliOyuncu = { id: String(op.id), meta: op.r.meta }; state.combat?.clearTarget?.(); state.npcs?.select?.(null); state.pazar.bak(op.id); return; }   // (2.11) pazar da yeşil halkayla seçilir   // KO: pazar kurmuş oyuncuya tıklayınca pazarı açılır
+    // (k195) dokunmatik ekranda sağ tık yok: yakındaki (7 m) oyuncuya dokununca oyuncu menüsü açılır (View Inventory, parti, takas…)
+    if (op && e.pointerType === 'touch' && state.takas && !PVP_BOLGE && !state.arena?.icinde?.()) {
+      const o = op.r.obj.position; if (Math.hypot(player.position.x - o.x, player.position.z - o.z) <= 7) { state.takas.oyuncuMenu(op.id, op.r.meta, e.clientX + 4, e.clientY + 4); }   // aşağıda oyuncu da seçilir
+    }
     if (op) { state.seciliOyuncu = { id: String(op.id), meta: op.r.meta }; state.combat?.clearTarget?.(); hud.target?.({ name: op.r.meta?.name || 'Oyuncu', level: op.r.meta?.level, hp: op.r.hp ?? 1, max_hp: op.r.max_hp ?? 1, enemy: Number(op.r.meta?.nation) > 0 && Number(op.r.meta?.nation) !== Number(BOOT?.character?.nation), oyuncu: true, id: String(op.id), nation: op.r.meta?.nation }); drag.surukle = true; return; }
     if (state.towers?.anitTikla?.(e, camera, canvas)) { state.combat?.cancel(); state.towers.anitSaldir?.(); state.arena?.birak(); return; }   // anıt: sol tık → hedef al ve vur
     state.towers?.anitBirak?.();
