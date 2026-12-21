@@ -220,7 +220,7 @@ export class BotMotoru {
   tick() {
     const simdi = Date.now(), dt = TICK / 1000, animlar = new Map();
     for (const [zone, g] of this.bolge) if (simdi - g.mobT > 5000) this.mobYukle(zone).catch(() => {});
-    for (const g of this.bolge.values()) for (const m of g.mob.values()) { m.vuran = 0; if (m.yerelOlu && m.yerelOlu < simdi) { m.yerelOlu = 0; } }
+    for (const g of this.bolge.values()) { let c = 0; for (const m of g.mob.values()) { m.vuran = 0; if (m.yerelOlu && m.yerelOlu < simdi) { m.yerelOlu = 0; } if (!m.olu) c++; } g.canliOran = g.mob.size ? c / g.mob.size : 1; }
     this.saldiran = new Map();   // hedef (oyuncu / bot) → kaç bot saldırıyor: bir oyuncuya en çok 3 bot
     for (const b of this.botlar) {
       if (b.hedef?.tur === 'mob' && !b.lider) { const m = this.bolge.get(b.zone)?.mob.get(b.hedef.id); if (m) m.vuran++; }
@@ -306,7 +306,7 @@ export class BotMotoru {
       return;
     }
     if (!b.mobT || simdi - b.mobT > 1500) {
-      b.mobT = simdi; const m = this.hedefSec(b, g);
+      b.mobT = simdi; const m = (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
       if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
     }
     // dolaş
