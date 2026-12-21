@@ -151,6 +151,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike,
     onBotMeta: (id, m) => { if (!m) return; botMeta.set(id, m); if (known.has(id)) metaGuncelle(id, m); },
+    onBotFx: (id, p) => { if (p && known.has(id)) onFx(id, p); },
     onBotAnim: (a) => { const id = String(a?.id ?? ''); if (id && known.has(id) && typeof a.n === 'string') { duy(id); onAnim(id, a); } },
     onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;
