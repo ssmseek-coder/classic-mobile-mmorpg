@@ -46,6 +46,10 @@
   #kc-durum { max-width: 980px; margin: 0 auto 18px; padding: 12px 16px; font-size: 14px; border: 1px solid; display: none; }
   #kc-durum.tamam { display: block; color: #d8ffcc; border-color: #6aa84f; background: rgba(40,70,30,.45); }
   #kc-durum.hata { display: block; color: #ffb8a8; border-color: #c4553a; background: rgba(80,25,15,.45); }
+  #kc-odeme { position: fixed; inset: 0; z-index: 9900; display: grid; place-items: center; background: rgba(0,0,0,.75); }
+  #kc-odeme > div { position: relative; width: min(560px, 96vw); height: min(760px, 92vh); background: #fff; border: 2px solid #c8963e; box-shadow: 0 10px 40px #000; }
+  #kc-odeme iframe { width: 100%; height: 100%; border: 0; }
+  #kc-odeme button { position: absolute; top: -14px; right: -14px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #c8963e; background: #1c120b; color: #f3d48a; font: bold 16px Tahoma; cursor: pointer; }
   body.mg-esya-gizli #pus-pencere, body.mg-esya-gizli #pus-perde { display: none !important; }
   #kc-durum.bekle { display: block; color: #f3e2bd; border-color: #8a6a3a; background: rgba(40,28,15,.6); }
 </style>
@@ -132,6 +136,12 @@ else {
         const { data: { session: s2 } } = await sb.auth.getSession();
         const r = await fetch(ODEME, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ paket: p.id, char: k.id }) });
         const j = await r.json().catch(() => ({}));
+        if (j.ok && j.iframe) {   // (k186) PayTR: güvenli ödeme sayfası bu sayfanın üstünde açılır
+          durum(`Sipariş #${j.siparis}: ödemeyi açılan pencerede tamamla.`, 'bekle');
+          const o = document.createElement('div'); o.id = 'kc-odeme'; o.innerHTML = '<div><iframe allow="payment" referrerpolicy="origin"></iframe><button title="Kapat">×</button></div>';
+          o.querySelector('iframe').src = j.iframe; o.querySelector('button').onclick = () => { o.remove(); durum('Ödeme penceresi kapatıldı. Ödemeyi tamamladıysan KC birkaç saniye içinde yüklenir.', 'bekle'); };
+          document.body.append(o); for (const x of document.querySelectorAll('#kc-liste button')) x.disabled = false; return;
+        }
         if (j.ok && j.url) { durum(`Sipariş #${j.siparis} açıldı, ödeme sayfasına yönlendiriliyorsun…`, 'bekle'); location.href = j.url; return; }
         durum(j.reason || 'Ödeme başlatılamadı, biraz sonra tekrar dene.', 'hata');
       } catch { durum('Ödeme sunucusuna ulaşılamadı, biraz sonra tekrar dene.', 'hata'); }
@@ -141,6 +151,21 @@ else {
     if (qs.get('odeme') === 'tamam') {
       durum(`Ödeme onaylandı: ${Number(qs.get('miktar') || 0).toLocaleString('tr-TR')} KC karakterine yüklendi. Teşekkürler!`, 'tamam');
       const { data: yeni } = await sb.rpc('web_hesap_karakterler'); for (const y of yeni || []) { const k = kar.find((x) => x.id === y.id); if (k) { k.cash = y.cash; const o = sec.querySelector(`option[value="${k.id}"]`); if (o) o.textContent = `${k.ad} (Lv ${k.seviye}) — ${Number(k.cash).toLocaleString('tr-TR')} KC`; } }
+    } else if (qs.get('odeme') === 'bekle' && Number(qs.get('s'))) {   // PayTR: ödeme bitti, onay bildirimi birkaç saniye sürebilir
+      if (window.top !== window) { window.top.location.href = location.href; }
+      durum('Ödemen alındı, onay bekleniyor…', 'bekle');
+      const sid = Number(qs.get('s'));
+      for (let i = 0; i < 20; i++) {
+        const { data: sp } = await sb.from('kc_siparis').select('durum,kc,char_id').eq('id', sid).maybeSingle();
+        if (sp?.durum === 'odendi') {
+          durum(`Ödeme onaylandı: ${Number(sp.kc).toLocaleString('tr-TR')} KC karakterine yüklendi. Teşekkürler!`, 'tamam');
+          const { data: yeni } = await sb.rpc('web_hesap_karakterler'); for (const y of yeni || []) { const k = kar.find((x) => x.id === y.id); if (k) { k.cash = y.cash; const o = sec.querySelector(`option[value="${k.id}"]`); if (o) o.textContent = `${k.ad} (Lv ${k.seviye}) — ${Number(k.cash).toLocaleString('tr-TR')} KC`; } }
+          break;
+        }
+        if (sp?.durum === 'hata') { durum('Ödeme onaylanamadı. Kartından çekim yapıldıysa sipariş #' + sid + ' numarasıyla bize yaz.', 'hata'); break; }
+        if (i === 19) durum('Onay biraz gecikti. Birkaç dakika içinde KC yüklenmezse sipariş #' + sid + ' numarasıyla bize yaz.', 'bekle');
+        await new Promise((r) => setTimeout(r, 1500));
+      }
     } else if (qs.get('odeme') === 'hata') durum('Ödeme tamamlanmadı ya da onaylanamadı. Kartından çekim yapıldıysa sipariş numaranla bize yaz, KC elle yüklenir.', 'hata');
     if (qs.has('odeme')) history.replaceState(null, '', 'magaza.html?kc=1');
     await pusAc(ctx);

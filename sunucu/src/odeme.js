@@ -12,7 +12,12 @@ const IYZ = (process.env.IYZICO_URL || 'https://api.iyzipay.com').replace(/\/$/,
 const SITE = (process.env.SITE_URL || 'https://www.euroko.pro').replace(/\/$/, '');
 const DONUS = (process.env.ODEME_DONUS_URL || 'https://ws.euroko.pro/odeme/donus');
 const SIR = process.env.SUPABASE_SECRET || '';
-export const odemeHazir = () => !!(API && GIZLI && SIR);
+// (k186) PayTR iFrame API: PAYTR_MERCHANT_ID, PAYTR_MERCHANT_KEY, PAYTR_MERCHANT_SALT, PAYTR_TEST (1 = deneme). PayTR anahtarı varsa PayTR kullanılır.
+const P_ID = process.env.PAYTR_MERCHANT_ID || '', P_KEY = process.env.PAYTR_MERCHANT_KEY || '', P_SALT = process.env.PAYTR_MERCHANT_SALT || '';
+const P_TEST = process.env.PAYTR_TEST === '1' ? '1' : '0';
+const paytrHazir = () => !!(P_ID && P_KEY && P_SALT && SIR);
+export const odemeHazir = () => paytrHazir() || !!(API && GIZLI && SIR);
+const paytrImza = (str) => crypto.createHmac('sha256', P_KEY).update(str).digest('base64');
 
 function iyzicoImza(yol, govde) {
   const rnd = Date.now() + '' + crypto.randomInt(100000000, 999999999);
@@ -57,6 +62,23 @@ export async function odemeIstek(q, s, { url: SB, anon, izinli }) {
       if (r.durum !== 200 || !sp?.ok) return json(s, 400, { ok: false, reason: sp?.reason || 'Sipariş açılamadı.' }, koken);
       const ip = String(q.headers['x-forwarded-for'] || q.socket.remoteAddress || '').split(',')[0].trim() || '85.34.78.112';
       const ad = String(sp.ad || 'Oyuncu').slice(0, 40);
+      if (paytrHazir()) {   // PayTR: sipariş numarası "KC<id>", tutar kuruş; ödeme sayfası sitede iframe içinde açılır
+        const oid = 'KC' + sp.id, tutar = String(Math.round(Number(sp.tutar) * 100)), eposta = sp.eposta || 'oyuncu@euroko.pro';
+        const sepet = Buffer.from(JSON.stringify([[`${sp.kc} Knight Cash`, para(sp.tutar), 1]])).toString('base64');
+        const ni = '1', mi = '0', pb = 'TL';
+        const alan = { merchant_id: P_ID, user_ip: ip, merchant_oid: oid, email: eposta, payment_amount: tutar, user_basket: sepet, no_installment: ni, max_installment: mi, currency: pb, test_mode: P_TEST,
+          paytr_token: paytrImza(P_ID + ip + oid + eposta + tutar + sepet + ni + mi + pb + P_TEST + P_SALT), debug_on: '0', timeout_limit: '30', lang: 'tr',
+          user_name: ad + ' EuroKo', user_address: 'Turkiye', user_phone: '05000000000',
+          merchant_ok_url: `${SITE}/magaza.html?kc=1&odeme=bekle&s=${sp.id}`, merchant_fail_url: `${SITE}/magaza.html?kc=1&odeme=hata&s=${sp.id}` };
+        const r2 = await fetch('https://www.paytr.com/odeme/api/get-token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(alan).toString(), signal: AbortSignal.timeout(15000) });
+        const c2 = await r2.json().catch(() => null);
+        if (c2?.status !== 'success' || !c2.token) {
+          await postJson(`${SB}/rest/v1/rpc/kc_siparis_isle`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_id: sp.id, p_token: null, p_hata: String(c2?.reason || 'başlatılamadı').slice(0, 200) }).catch(() => {});
+          return json(s, 502, { ok: false, reason: 'Ödeme sayfası açılamadı: ' + (c2?.reason || 'bilinmeyen hata') }, koken);
+        }
+        await postJson(`${SB}/rest/v1/rpc/kc_siparis_isle`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_id: sp.id, p_token: oid, p_hata: null });
+        return json(s, 200, { ok: true, iframe: 'https://www.paytr.com/odeme/guvenli/' + c2.token, siparis: sp.id }, koken);
+      }
       const cevap = await iyzico('/payment/iyzipos/checkoutform/initialize/auth/ecom', {
         locale: 'tr', conversationId: String(sp.id), price: para(sp.tutar), paidPrice: para(sp.tutar), currency: 'TRY', basketId: String(sp.id),
         paymentGroup: 'PRODUCT', callbackUrl: DONUS, enabledInstallments: [1],
@@ -90,6 +112,22 @@ export async function odemeIstek(q, s, { url: SB, anon, izinli }) {
       }
     } catch (e) { console.warn('odeme donus', e?.message || e); }
     s.writeHead(303, { location: hedef }); return s.end();
+  }
+  if (q.method === 'POST' && q.url === '/odeme/paytr') {   // PayTR bildirim adresi (PayTR paneline girilir): imza doğrulanır, "OK" dönülür
+    try {
+      const f = new URLSearchParams(await govdeOku(q));
+      const oid = f.get('merchant_oid') || '', st = f.get('status') || '', tt = f.get('total_amount') || '';
+      if (!paytrHazir() || paytrImza(oid + P_SALT + st + tt) !== f.get('hash')) { s.writeHead(400); return s.end('PAYTR notification failed: bad hash'); }
+      const id = Number(oid.replace(/^KC/, ''));
+      if (Number.isInteger(id) && id > 0) {
+        if (st === 'success') {
+          const r = await postJson(`${SB}/rest/v1/rpc/kc_siparis_onayla`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_id: id, p_token: oid, p_odeme_id: oid, p_odenen: Number(tt) / 100 });
+          if (r.durum !== 200) { s.writeHead(500); return s.end('db'); }   // PayTR tekrar dener
+          if (!r.json?.ok) console.warn('paytr onay', id, JSON.stringify(r.json).slice(0, 200));
+        } else await postJson(`${SB}/rest/v1/rpc/kc_siparis_isle`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_id: id, p_token: null, p_hata: String(f.get('failed_reason_msg') || 'ödeme başarısız').slice(0, 200) }).catch(() => {});
+      }
+      s.writeHead(200, { 'content-type': 'text/plain' }); return s.end('OK');
+    } catch (e) { console.warn('paytr bildirim', e?.message || e); s.writeHead(500); return s.end('hata'); }
   }
   return false;
 }
