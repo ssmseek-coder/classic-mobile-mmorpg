@@ -1,10 +1,10 @@
 {
-  "name": "ASGARD",
-  "short_name": "ASGARD",
-  "description": "ASGARD — tarayıcıdan oynanan çevrimiçi rol yapma oyunu.",
+  "name": "EUROKO",
+  "short_name": "EUROKO",
+  "description": "EUROKO — tarayıcıdan oynanan Knight Online 1299 tarzı çevrimiçi rol yapma oyunu.",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
   "background_color": "#070b12",
   "theme_color": "#070b12",
@@ -33,5 +33,10 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "id": "./index.html"
 }

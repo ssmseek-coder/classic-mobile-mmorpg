@@ -352,6 +352,30 @@ addEventListener('hashchange', render);
 
 // (k197) oyuncu adına tıklayınca ekipmanı (kuşanılan eşyalar) oyundaki envanter penceresiyle açılır — herkese açık
 document.addEventListener('click', (e) => { const a = e.target.closest?.('[data-ekipman]'); if (!a) return; e.preventDefault(); ekipmanAc(a.dataset.ekipman); });
+// (k198) "Telefona yükle": oyunu uygulama gibi ana ekrana ekler (tam ekran). Android / bilgisayar Chrome: yükleme penceresi;
+//   iPhone (Safari'de kod ile yüklenemez): adım adım yönerge
+let kurIstek = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); kurIstek = e; });
+const yuklu = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+addEventListener('appinstalled', () => { kurIstek = null; document.getElementById('kh-yukle')?.setAttribute('hidden', ''); flash('EUROKO ana ekranına eklendi. Simgesinden açınca tam ekran açılır.', 'tamam'); });
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest?.('#kh-yukle')) return;
+  if (kurIstek) { const k = kurIstek; kurIstek = null; k.prompt(); try { await k.userChoice; } catch {} return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  const adim = ios
+    ? ['Safari\'de ekranın altındaki <b>Paylaş</b> düğmesine dokun (yukarı oklu kare). Chrome\'daysan adres çubuğundaki paylaş simgesine dokun.', 'Listeyi aşağı kaydır, <b>Ana Ekrana Ekle</b>\'yi seç.', 'Sağ üstteki <b>Ekle</b>\'ye dokun.', 'Ana ekrandaki <b>EUROKO</b> simgesinden aç: oyun tam ekran, uygulama gibi açılır.']
+    : android
+      ? ['Chrome\'da sağ üstteki <b>⋮</b> menüsüne dokun.', '<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b>\'yi seç.', 'Ana ekrandaki <b>EUROKO</b> simgesinden aç: oyun tam ekran açılır.']
+      : ['Chrome ya da Edge\'de adres çubuğunun sağındaki <b>yükle</b> simgesine tıkla (ya da menü → <b>EUROKO\'yu yükle</b>).', 'Masaüstündeki <b>EUROKO</b> kısayolundan aç: oyun kendi penceresinde açılır.'];
+  const M = document.createElement('div'); M.className = 'ek-modal';
+  M.innerHTML = `<div class="ek-kutu yk-kutu" role="dialog" aria-modal="true" aria-label="Ana ekrana ekle"><div class="ek-bas"><b>Ana ekrana ekle</b><button type="button" class="ek-kapat" aria-label="Kapat">✕</button></div>
+    <ol class="yk-adim">${adim.map((a) => `<li>${a}</li>`).join('')}</ol><p class="ek-not">İndirme yok: yalnız bir kısayol eklenir, oyun her açılışta en güncel hâliyle gelir.</p></div>`;
+  M.addEventListener('click', (ev) => { if (ev.target === M || ev.target.closest('.ek-kapat')) M.remove(); });
+  document.body.append(M); M.querySelector('.ek-kapat').focus();
+});
+function yukleGorunum() { const b = document.getElementById('kh-yukle'); if (b) b.hidden = yuklu(); }
+yukleGorunum();
+
 function ekipmanAc(ad) {
   document.querySelector('.ek-modal')?.remove();
   const M = document.createElement('div'); M.className = 'ek-modal';
