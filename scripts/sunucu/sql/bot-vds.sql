@@ -103,4 +103,5 @@ revoke all on function ko98.bot_vds_tick(jsonb) from public, anon, authenticated
 grant execute on function ko98.bot_vds_kayit(jsonb) to service_role;
 grant execute on function ko98.bot_vds_tick(jsonb) to service_role;
 
+notify pgrst, 'reload schema';
 select 'bot_vds_kayit + bot_vds_tick hazır; mevcut vds botu: ' || count(*) from ko98.bot_registry where role = 'vds';
