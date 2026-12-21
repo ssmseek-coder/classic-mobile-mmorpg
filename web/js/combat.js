@@ -1282,11 +1282,15 @@ export async function startCombat(ctx) {
   // (31.10) alan yeteneği düşman oyunculara: yarıçaptaki rakipler (arena bölmesi / savaş bölgesi) sunucu pvp_alan ile vurulur
   async function alanPvp(s, alanP) {
     const R = Math.max(1, Number(s.alan) || 5) + 1;
-    const H = (state.arena?.zAdaylar?.() || []).map((o) => { const k = state.arena?.konum?.(o.id); return k ? { id: Number(o.id), x: +k.x.toFixed(2), z: +k.z.toFixed(2) } : null; })
+    const H0 = (state.arena?.zAdaylar?.() || []).map((o) => { const k = state.arena?.konum?.(o.id); return k ? { id: String(o.id), x: +k.x.toFixed(2), z: +k.z.toFixed(2) } : null; })
       .filter((o) => o && Math.hypot(o.x - alanP.x, o.z - alanP.z) <= R);
-    if (!H.length) return;
-    let res; try { res = await sb.rpc('pvp_alan', { p_char: me.id, p_skill: s.id, p_x: player.position.x, p_z: player.position.z, p_mx: alanP.x, p_mz: alanP.z, p_hedefler: H }); } catch { return; }
-    for (const d of res?.data?.sonuc || []) {
+    // (k203) oyuncular pvp_alan, CZ sunucu botları bot_pvp_skill (alan merkezine göre; MP / bekleme yalnız bir kez)
+    const H = H0.filter((o) => !o.id.startsWith('bot:')).map((o) => ({ ...o, id: Number(o.id) })), B = H0.filter((o) => o.id.startsWith('bot:')).map((o) => o.id);
+    if (!H.length && !B.length) return;
+    const sonuc = [];
+    if (H.length) { try { const r = await sb.rpc('pvp_alan', { p_char: me.id, p_skill: s.id, p_x: player.position.x, p_z: player.position.z, p_mx: alanP.x, p_mz: alanP.z, p_hedefler: H }); sonuc.push(...(r?.data?.sonuc || [])); } catch {} }
+    if (B.length) { try { const r = await sb.rpc('bot_pvp_skill', { p_char: me.id, p_skill: s.id, p_botlar: B, p_x: player.position.x, p_z: player.position.z, p_hx: alanP.x, p_hz: alanP.z, p_alan: true }); sonuc.push(...(r?.data?.sonuc || [])); if (r?.data?.ok) { Object.assign(S, { hp: r.data.hp, max_hp: r.data.max_hp, mp: r.data.mp, max_mp: r.data.max_mp }); showStats(); } } catch {} }
+    for (const d of sonuc) {
       const pid = String(d.hedef), bas = (state.arena?.konum?.(pid) || new THREE.Vector3(alanP.x, player.position.y, alanP.z)).clone().add(new THREE.Vector3(0, 2.1, 0));
       floatText(bas, d.miss ? 'Iska' : String(d.damage), d.miss ? 'iska' : 'o', true);
       hud.info?.(d.miss ? `${S.name || me.name} Missed.` : `${d.ad} received ${d.damage} damage`, d.miss ? 'iska' : 'o');
@@ -1347,7 +1351,9 @@ export async function startCombat(ctx) {
       if (S.dead) { skillBusy = false; mpGeri(); return false; }
     }
     let res;
-    try { res = await sb.rpc('pvp_skill', { p_char: me.id, p_skill: s.id, p_hedef: Number(pid), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z }); }
+    try { res = String(pid).startsWith('bot:')   // (k203) CZ sunucu botu: yetenek bot_pvp_skill ile işler
+      ? await sb.rpc('bot_pvp_skill', { p_char: me.id, p_skill: s.id, p_botlar: [String(pid)], p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z })
+      : await sb.rpc('pvp_skill', { p_char: me.id, p_skill: s.id, p_hedef: Number(pid), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z }); }
     finally { skillBusy = false; }
     const animDur = () => { pvFx?.dispose?.(); if (clip) { state.avatar?.stopOnce?.(); state.yetenekKlipBit = performance.now(); } };   // sunucu reddetti (uzak, bekleme…): kol animasyonu kesilir
     if (res.error) { ucus?.iptal(); mpGeri(); animDur(); hud.notice(res.error.message, 'hata'); return false; }
