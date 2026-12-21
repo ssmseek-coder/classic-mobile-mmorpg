@@ -16,6 +16,11 @@ const DAGILIM = [
   { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
   { zone: 'freezone_b', n: 150, ulus: 0, sev: [70, 80], parti: false, pk: true },
   { zone: 'moradon', n: 50, ulus: 0, sev: [40, 80], parti: false, pazar: true, ek: 'pz' },   // (k180) pazar kuran botlar
+  // (k184) yük testi: toplam 1000 bot — ek 450 bot aynı oranda
+  { zone: 'moradon', n: 135, ulus: 0, sev: [12, 45], parti: true, ek: 'b' },
+  { zone: 'elmo2004', n: 90, ulus: 2, sev: [35, 70], parti: true, ek: 'b' },
+  { zone: 'karus2004', n: 90, ulus: 1, sev: [35, 70], parti: true, ek: 'b' },
+  { zone: 'freezone_b', n: 135, ulus: 0, sev: [70, 80], parti: false, pk: true, ek: 'b' },
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 const PZ_ESYA = [[379021000, 800000, 1500000, 50], [379016000, 30000, 80000, 100], [379025000, 2000000, 4000000, 10], [379020000, 300000, 600000, 20], [700002000, 15000000, 40000000, 1],
