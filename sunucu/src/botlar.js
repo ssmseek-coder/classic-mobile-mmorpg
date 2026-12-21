@@ -242,7 +242,7 @@ export class BotMotoru {
       else this.adim(b, g, simdi, dt, animlar);
       // yayın: hareket / klip değişince hemen (5 Hz), dururken saniyede bir
       const h = this.harita(b.anahtar);
-      if (b.x !== eskiX || b.z !== eskiZ || b.clip !== eskiClip || simdi - b.sonGonder > 1000) {
+      if ((b.clip !== eskiClip && simdi - b.sonGonder > 150) || ((b.x !== eskiX || b.z !== eskiZ) && simdi - b.sonGonder >= 380) || simdi - b.sonGonder > 1000) {   // (k190) hareket 2,5 Hz: oyuncuya giden veri yarıya
         b.sonGonder = simdi; b.s++;
         h.izgara.koy(b.id, b.x, b.z);
         h.bekle.set(b.id, JSON.stringify({ id: b.id, s: b.s, ts: simdi, x: +b.x.toFixed(2), y: 0, z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), vx: +b.vx.toFixed(2), vz: +b.vz.toFixed(2), c: b.olu ? undefined : b.clip }));

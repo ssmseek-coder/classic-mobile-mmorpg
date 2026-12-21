@@ -481,6 +481,9 @@ function _botSiraIsle() {
     _botSiraT = 0; if (!_uzakKur) return;
     let en = null, ed = Infinity; const px = player.position.x, pz = player.position.z;
     for (const [id, q] of _botSira) { const d = q.x == null ? 1e9 : (q.x - px) ** 2 + (q.z - pz) ** 2; if (d < ed) { ed = d; en = id; } }
+    // (k190) kalabalıkta (Moradon'da 300 bot) hepsinin modeli kurulmaz: yalnız 70 m içindekiler ve en çok 40 bot; uzaktakiler yaklaşınca
+    let kurulu = 0; for (const id of remotes.keys()) if (String(id).startsWith('bot:vds')) kurulu++;
+    if (ed > 70 * 70 || kurulu >= 40) { _botSiraT = setTimeout(() => { _botSiraT = 0; _botSiraIsle(); }, 700); return; }
     const q = _botSira.get(en); _botSira.delete(en);
     if (q && !remotes.has(en)) { _uzakKur(en, q.meta); if (q.x != null) state.uzakKonum?.(en, { x: q.x, y: 0, z: q.z, yaw: 0, s: 0 }); }
     _botSiraIsle();
@@ -1125,6 +1128,7 @@ function tickIc() {
     const mesafe = Math.hypot(o.x - player.position.x, o.z - player.position.z);
     // görünmez (Stealth/Hide) ve Cat's/Lupine Eyes'ım yoksa: hiçbir şeyi çizilmez (uzak gibi)
     // GM gizlenme (gg): oyuncular gizli GM'i hiç görmez (GM'ler görür)
+    if (mesafe > 110 && String(r.id ?? '').startsWith('bot:vds') && !r._siliniyor) { r._siliniyor = true; const bid = r.id; setTimeout(() => { const rr = remotes.get(bid); if (rr && rr.obj.position.distanceTo(player.position) > 100) { const m = rr.meta; state.uzakAyril?.(bid, { sebep: 'sessiz' }); if (m) { _botSira.set(bid, { meta: m, x: null, z: null }); _botSiraIsle(); } } else if (rr) rr._siliniyor = false; }, 0); }
     const uzak = mesafe > _uzakSinir || (_kal.izin && !_kal.izin.has(r) && !(String(state.seciliOyuncu?.id ?? state.arena?.secili ?? state.arena?.hedef ?? '') === String(r.id ?? '-'))) || (r.meta?.gg && !state.ghost) || (r.gz && state.gorunmez ? !state.gorunmez.uzakGuncelle(r) : false);
     if (!r.gz && ((r._alfa != null && r._alfa < 1) || (r.korumaBit && performance.now() < r.korumaBit))) state.gorunmez?.uzakGuncelle(r);   // giriş/doğma koruması: yanıp sönme
     // (k177) ekran dışındaki oyuncu çizilmez: karakter parçaları frustumCulled=false (kemikli parçalar yanlış kırpılmasın diye),
