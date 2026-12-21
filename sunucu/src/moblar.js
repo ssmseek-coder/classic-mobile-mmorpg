@@ -98,7 +98,9 @@ export class MobOnbellek {
     } catch { return false; }
   }
 
-  eskiMi(zone) { const b = this.bolgeler.get(zone); return !b || Date.now() - b.zaman > 30000; }
+  eskiMi(zone, ms = 30000) { const b = this.bolgeler.get(zone); return !b || Date.now() - b.zaman > ms; }
+  // (k201) bot öldürdü: sunucu içinden hemen işaretle (gerçek doğuş zamanı / yeri bir sonraki tazelemede gelir)
+  botOldurdu(zone, mobId) { return this.sonucUygula(zone, mobId, { killed: true, respawn_at: new Date(Date.now() + 8000).toISOString() }); }
   ozet() {
     const o = {};
     for (const [z, b] of this.bolgeler) o[z] = { mob: b.mob.size, spawner: b.spawners?.size || 0, yas_sn: Math.round((Date.now() - b.zaman) / 1000) };

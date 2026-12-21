@@ -45,8 +45,11 @@ setInterval(() => { const c = process.cpuUsage(cpuSon), t = Date.now() - cpuT; c
 
 const moblar = new MobOnbellek({ url: SUPABASE_URL, anon: SUPABASE_ANON });
 const mobMotoru = new MobMotoru();
-const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE === '1'; // Varsayılan kapalı: yalnız test ortamında açıkça etkinleştirilir.
-const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN === '1'; // Ayrı opt-in: VDS shadow snapshot aktarımı.
+// (k201) mob motoru artık varsayılan AÇIK ve herkes için: moblar sunucuda yürür, saldırır, 5 Hz yayınlanır. Kapatmak için ortam: MOB_MOTORU_GOLGE=0
+const MOB_MOTORU_GOLGE = process.env.MOB_MOTORU_GOLGE !== '0';
+const MOB_MOTORU_YAYIN = MOB_MOTORU_GOLGE && process.env.MOB_MOTORU_YAYIN !== '0';
+const MOB_MOTORU_HERKES = process.env.MOB_MOTORU_HERKES !== '0';   // 0 → yalnız MOB_GOLGE_KARAKTERLERI listesi
+const SIR_ANAHTAR = process.env.SUPABASE_SECRET || '';
 // Canlı VDS'de gölge simülasyonuna yalnız açıkça izin verilen karakterler katılabilir.
 // Boş liste güvenli varsayılandır: hiçbir istemci gölge motorunu tetikleyemez.
 const MOB_GOLGE_KARAKTERLERI = mobGolgeIzinListesi(process.env.MOB_GOLGE_KARAKTERLERI);
@@ -76,6 +79,7 @@ async function dogrula(jeton, char, m = {}) {
 if (savasHazir() && !YUK_TESTI) sicakTut(SUPABASE_URL, process.env.SUPABASE_SECRET);
 kapaliAyarla(ronarkLandKapali);
 const botMotoru = YUK_TESTI ? null : new BotMotoru({ url: SUPABASE_URL, harita, ist });
+if (botMotoru) botMotoru.onMobOldu = (zone, id) => moblar.botOldurdu(zone, id);   // (k201) mob motoru bot öldürmelerini hemen görür
 
 const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
@@ -115,7 +119,7 @@ wss.on('connection', (ws) => {
       if (ws.readyState !== 1) return; // Kimlik sorgusu sürerken bağlantı kapandıysa oyuncuyu haritaya ekleme.
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
-      const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI);
+      const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && (MOB_MOTORU_HERKES || mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI));
       o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, nation: Number(k.nation) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
@@ -131,6 +135,14 @@ wss.on('connection', (ws) => {
     }
     if (o && m.t === 'bpc') { botMotoru?.partiBirak(o, m.b ? String(m.b) : null); return; }   // botu partiden çıkar (b yoksa hepsi)
     if (o && m.t === 'bh') { o.hm = Number.isFinite(Number(m.mob)) && m.mob !== null ? Number(m.mob) : null; o.hmT = Date.now(); return; }   // oyuncunun hedef mobu
+    // (k201) istemci vuruşu doğrudan veritabanına yaptığında motora bildirir: mh → mob saldırana döner, mk → mob öldü (doğuş yeri tazelenir)
+    if (o && m.t === 'mh') { const mob = Number(m.mob); if (Number.isInteger(mob) && mob > 0) mobMotoru.hedefle(o.zone, moblar.bolgeler.get(o.zone)?.mob, mob, o.id, Date.now()); return; }
+    if (o && m.t === 'mk') {
+      const mob = Number(m.mob); if (!(Number.isInteger(mob) && mob > 0)) return;
+      moblar.sonucUygula(o.zone, mob, { killed: true, respawn_at: new Date(Date.now() + 8000).toISOString() });
+      setTimeout(() => moblar.mobGuncelle(o.zone, mob, o.mobJeton || SIR_ANAHTAR).catch(() => {}), 400);
+      return;
+    }
     if (o && m.t === 'vur') {                          // { t:'vur', n, mob, mx, mz } → sv_mob_attack (yalnız bayraklı istemci gönderir)
       ist.vur++;
       if (!savasHazir()) { ws.send(JSON.stringify({ t: 'vur', n: m.n, hata: 'savas kapali' })); return; }
@@ -229,7 +241,7 @@ setInterval(() => {
     }
     if (!players.length) continue;
     // Aktif oyuncunun oturum jetonuyla önbelleği taze tut; başarısız istekler moblar.js içinde 5 sn kısıtlanır.
-    if (refreshToken && moblar.eskiMi(zone)) moblar.yukle(zone, refreshToken);
+    if (moblar.eskiMi(zone, 5000)) moblar.yukle(zone, SIR_ANAHTAR || refreshToken);   // (k201) 5 sn'de bir tazelenir (başka oyuncu / bot öldürmeleri, doğuşlar)
     const adim = mobMotoru.adim(zone, cached.mob, players, now);
     if (savasHazir() && !YUK_TESTI) for (const atak of adim.ataklar || []) {
       const hedef = players.find((p) => String(p.id) === String(atak.char));
@@ -255,6 +267,7 @@ setInterval(() => {
     }
     if (!MOB_MOTORU_YAYIN) continue;
 
+    if ((cached.tik = (cached.tik || 0) + 1) % 2) continue;   // (k201) yayın 5 Hz (motor 10 Hz): mobil veri yarıya
     const seq = (mobYayinSira.get(zone) || 0) + 1;
     mobYayinSira.set(zone, seq);
     const yayin = mobSnapshotYayin({ mobMap: cached.mob, players, zone, seq, now, epoch: baslangic });

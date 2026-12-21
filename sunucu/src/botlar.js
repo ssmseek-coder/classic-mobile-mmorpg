@@ -313,7 +313,7 @@ export class BotMotoru {
       const yakin = Math.hypot(ax - b.x, az - b.z) < 6;
       if (this.yuru(b, ax, az, dt, 0.3, yakin ? YURU : KOSU) && this.yuz(b, m.x, m.z) && this.vur(b, simdi, animlar, { mob: m.id, x: m.x, z: m.z })) {
         if (b.nova) { b.nova = false; b.vurus += 2; }
-        if (++b.vurus >= b.gerek) { b.aci = null; m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
+        if (++b.vurus >= b.gerek) { b.aci = null; m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); this.onMobOldu?.(b.zone, m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
       }
       return;
     }

@@ -50,8 +50,12 @@ export async function startCombat(ctx) {
   // yetenek RPC'si: ?sv=1 açıkken oyun sunucusundan; yanıt yoksa / hata varsa eski yol (Supabase RPC)
   const skillRpc = async (a) => {
     if (svYol.yet) { const r = await svYol.yet(a.p_skill, a.p_mob ?? null, a.p_mx ?? null, a.p_mz ?? null); if (r) return { data: r, error: null }; }
-    return sb.rpc('skill_use', a);
+    const r = await sb.rpc('skill_use', a);
+    // (k201) mob motoruna bildir: vurulan moblar saldırana döner, ölenlerin doğuşu tazelenir
+    for (const v of Array.isArray(r?.data?.sonuc) ? r.data.sonuc : []) if (v?.mob != null && v.ok !== false) { mobBildir('mh', v.mob); if (v.killed) mobBildir('mk', v.mob); }
+    return r;
   };
+  const mobBildir = (t, mob) => { try { state.net?.wsOzel?.({ t, mob: Number(mob) }); } catch {} };
   // moblar: GM'in açtığı doğurucuların canlıları (mob_instances + monsters şablonu, spawners = doğma alanı)
   // Supabase REST tek istekte en fazla 1000 satır verir (Ronark Land 1085 mob): sayfa sayfa
   const hepsi = async (yap) => { const out = []; for (let i = 0; ; i += 1000) { const { data } = await yap().range(i, i + 999); out.push(...(data || [])); if (!data || data.length < 1000) return { data: out }; } };
@@ -83,7 +87,7 @@ export async function startCombat(ctx) {
   // ---- canavarlar
   const npcs = new Map();
   const mobKarsilastirma = new MobKarsilastirma();
-  const mobVds = new MobInterpolasyon();
+  const mobVds = new MobInterpolasyon({ baseDelayMs: 260, minDelayMs: 220 });   // (k201) sunucu 5 Hz yayınlar: 200 ms aralık + pay
   let mobVdsSonPaket = 0;
   function mobVdsKarsilastir(packet) {
     const sonuc = mobKarsilastirma.ekle(packet, npcs, performance.now());
@@ -610,7 +614,7 @@ export async function startCombat(ctx) {
     // oyun sunucusu yolu (yalnız ?sv=1): vuruş Türkiye'deki sunucudan geçer; yanıt yoksa eski yola (Supabase RPC) dönülür
     let res = null;
     if (svYol.vur) { const sr = await svYol.vur(n.id, n.pos.x, n.pos.z); if (sr) res = { data: sr }; }
-    if (!res) res = await sb.rpc('mob_attack', { p_char: me.id, p_mob: n.id, p_x: player.position.x, p_z: player.position.z, p_mx: n.pos.x, p_mz: n.pos.z });
+    if (!res) { mobBildir('mh', n.id); res = await sb.rpc('mob_attack', { p_char: me.id, p_mob: n.id, p_x: player.position.x, p_z: player.position.z, p_mx: n.pos.x, p_mz: n.pos.z }); if (res?.data?.killed) mobBildir('mk', n.id); }
     busy = false;
     if (res.error || !res.data?.ok) { rGorsel = 0; okVardiMob(n); }
     if (res.error) { hud.notice(res.error.message, 'hata'); attacking = false; setSlotActive(false); return; }
@@ -1120,7 +1124,12 @@ export async function startCombat(ctx) {
       const petSahip = n.uz && now - n.uz.at < 1600 && n.uz.a && n.uz.h && Number(n.uz.h) !== meId;
       const vds = !n.petHedef && !petSahip && mobVdsSonPaket && now - mobVdsSonPaket <= 1500 ? mobVds.al(n.id, now) : null;
       if (vds) {
-        if (vds.dead) { n.aggro = false; n.returning = false; n.moving = false; n.obj.visible = false; continue; }
+        // (k201) sunucu 'öldü' diyor ama ölüm kaydı (realtime) henüz gelmedi: mob yerinde durur (kaybolmaz), 2,5 sn içinde ölüm gelir; gelmezse gizlenir
+        if (vds.dead) { n.vdsOlu ||= now; n.aggro = false; n.returning = false; n.moving = false;
+          if (now - n.vdsOlu > 2500) { n.obj.visible = false; continue; }
+          if (n.model) { if (!(n.atkUntil > now)) n.model.setClip('breath'); mobAnim(n, dt, dp); }
+          continue; }
+        n.vdsOlu = 0;
         // (k165) yerel yürütmeden VDS'e geçişte (85 m görüş sınırı, kısa kopma) ışınlanma yok: fark kısa sürede kapanır (>15 m ise doğrudan)
         { const fx = vds.x - n.pos.x, fz = vds.z - n.pos.z, fd = Math.hypot(fx, fz);
           if (fd > 15 || fd < 0.5) { n.pos.x = vds.x; n.pos.z = vds.z; } else { const k = Math.min(1, dt * 8); n.pos.x += fx * k; n.pos.z += fz * k; } }
