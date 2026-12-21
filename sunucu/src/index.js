@@ -83,6 +83,12 @@ const sunucu = http.createServer((q, s) => {
     return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, izinListesiHazir: MOB_GOLGE_KARAKTERLERI.size > 0, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, mob_vurus: { adet: ist.mob_vur, hata: ist.mob_vur_hata, ort_ms: ist.mob_vur_ms_adet ? Math.round(ist.mob_vur_ms_toplam / ist.mob_vur_ms_adet) : null, max_ms: ist.mob_vur_ms_max }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
   }
+  if (q.url === '/sayi') {   // (k181) site paneli: sunucu botlarının ulusa göre sayısı (oyundakiler sayısına eklenir)
+    const say = { 1: 0, 2: 0 }; for (const b of botMotoru?.botlar || []) if (b.hazir) say[b.ulus] = (say[b.ulus] || 0) + 1;
+    const koken = q.headers.origin && IZINLI_KOKEN.includes(q.headers.origin) ? q.headers.origin : IZINLI_KOKEN[0];
+    s.writeHead(200, { 'content-type': 'application/json', 'access-control-allow-origin': koken, 'cache-control': 'max-age=20' });
+    return s.end(JSON.stringify({ karus: say[1], elmo: say[2] }));
+  }
   s.writeHead(404); s.end();
 });
 

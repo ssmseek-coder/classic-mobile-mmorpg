@@ -118,8 +118,8 @@ const PAGES = {
       <div class="haber-izgara">${HABERLER.map((h) => `<article class="icerik-kutu"><span class="tarih">${h.tarih}</span><h3>${h.baslik}</h3><p>${h.metin}</p></article>`).join('')}</div>`;
     const sync = () => {
       const set = (id, v) => { const x = $(id, el); if (x) x.textContent = v; };
-      const k = onlineUlus[1] || 0, e = onlineUlus[2] || 0, t = k + e;
-      set('#st-online', fmt(online.size)); set('#st-k', fmt(k)); set('#st-e', fmt(e));
+      const k = ulusOnline(1), e = ulusOnline(2), t = k + e;
+      set('#st-online', fmt(toplamOnline())); set('#st-k', fmt(k)); set('#st-e', fmt(e));
       const kp = t ? Math.round(k * 100 / t) : 50; set('#st-kp', t ? '%' + kp : '—'); set('#st-ep', t ? '%' + (100 - kp) : '—');
       const bk = $('#st-bk', el), be = $('#st-be', el); if (bk && be) { bk.style.width = kp + '%'; be.style.width = (100 - kp) + '%'; }
     };
@@ -338,6 +338,11 @@ async function sideStats() {
 
 // oyundaki kullanıcılar: oyunun genel kanalına izleyici olarak katıl (kendimizi göstermeden)
 const online = new Map(); const onlineUlus = {};
+// (k181) oyun sunucusu botları da oyundakiler sayısına eklenir (https://ws.euroko.pro/sayi)
+const botSay = { 1: 0, 2: 0 };
+const toplamOnline = () => online.size + botSay[1] + botSay[2], ulusOnline = (u) => (onlineUlus[u] || 0) + botSay[u];
+function botSayGetir() { fetch('https://ws.euroko.pro/sayi').then((r) => r.json()).then((j) => { botSay[1] = Number(j.karus) || 0; botSay[2] = Number(j.elmo) || 0; const x = $('#b-online'); if (x) x.textContent = fmt(toplamOnline()); }).catch(() => {}); }
+botSayGetir(); setInterval(botSayGetir, 30000);
 const gmIdleri = new Set(); sb.from('gms').select('char_id').then(({ data }) => data?.forEach((r) => gmIdleri.add(Number(r.char_id))), () => {});
 function watchOnline() {
   const ch = sb.channel('oyun:genel', { config: { presence: { key: 'panel-' + Math.random().toString(36).slice(2) } } });
@@ -345,7 +350,7 @@ function watchOnline() {
     online.clear();
     for (const [key, metas] of Object.entries(ch.presenceState())) if (metas[0]?.name && !metas[0]?.gm && !gmIdleri.has(Number(key))) online.set(key, metas[0]);   // GM'ler listelenmez
     onlineUlus[1] = onlineUlus[2] = 0; for (const m of online.values()) if (onlineUlus[m.nation] != null) onlineUlus[m.nation]++;
-    $('#b-online').textContent = fmt(online.size);
+    $('#b-online').textContent = fmt(toplamOnline());
   }).subscribe();
 }
 
