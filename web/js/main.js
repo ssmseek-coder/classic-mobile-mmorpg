@@ -1223,6 +1223,15 @@ function uyarlaCozunurluk(f, now) {
   const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(window.__koDok ? Math.min(tavan, 1.5) : 1, tavan * (window.__koDok ? 0.75 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
   const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
   let yeni = cur;
+  // (k178) ısınma: telefon uzun oyunda ısınınca iOS işlemciyi kısıyor (aynı iş 3 kat uzun sürüyor, 57 → 28 FPS).
+  //   Dokunmatikte FPS 12 sn boyunca 36'nın altındaysa çözünürlük bir kademe daha iner (en az 1,2); 45 sn boyunca 57+ olursa bir kademe geri çıkar.
+  if (window.__koDok) {
+    _prO.dusuk = _prO.ort < 36 ? (_prO.dusuk || now) : 0;
+    _prO.iyi = _prO.ort > 57 ? (_prO.iyi || now) : 0;
+    const isi = Math.max(1.2, taban - 0.3);
+    if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= taban + 0.01 && cur > isi + 0.01) { renderer.setPixelRatio(isi); _prO.son = now; _prO.dusuk = 0; return; }
+    if (_prO.iyi && now - _prO.iyi > 45000 && cur < taban - 0.01) { renderer.setPixelRatio(taban); _prO.son = now; _prO.iyi = 0; return; }
+  }
   if (_prO.ort < dus && cur > taban + 0.01) yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05);   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
   else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
