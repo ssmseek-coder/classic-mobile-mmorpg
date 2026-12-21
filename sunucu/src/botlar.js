@@ -246,6 +246,7 @@ export class BotMotoru {
       }
     }
   }
+  yuz(b, tx, tz) { if (Math.hypot(tx - b.x, tz - b.z) > 0.05) b.yaw = Math.atan2(tx - b.x, tz - b.z); return true; }   // hedefe dön
   vur(b, simdi, animlar) {
     if (simdi - b.atk < VURUS) return false;
     b.atk = simdi; const l = animlar.get(b.anahtar) || []; l.push({ id: b.id, x: b.x, z: b.z }); animlar.set(b.anahtar, l);
@@ -260,7 +261,7 @@ export class BotMotoru {
       if (h && h.tur !== 'mob') {
         const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
         if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > PK_MESAFE + 15) { b.hedef = null; return; }
-        if (this.yuru(b, tx, tz, dt, menzil) && this.vur(b, simdi, animlar)) {
+        if (this.yuru(b, tx, tz, dt, menzil) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar)) {
           if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id });
         }
         return;
@@ -270,8 +271,10 @@ export class BotMotoru {
     if (b.hedef?.tur === 'mob') {
       const m = g.mob.get(b.hedef.id);
       if (!m || m.olu) { b.hedef = null; b.bekle = simdi + 500 + b.r() * 1500; return; }
-      if (this.yuru(b, m.x, m.z, dt, menzil) && this.vur(b, simdi, animlar)) {
-        if (++b.vurus >= b.gerek) { m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
+      const ac = b.aci ??= b.r() * Math.PI * 2, mr = menzil * 0.85, ax = m.x + Math.sin(ac) * mr, az = m.z + Math.cos(ac) * mr;
+      const yakin = Math.hypot(ax - b.x, az - b.z) < 6;
+      if (this.yuru(b, ax, az, dt, 0.3, yakin ? YURU : KOSU) && this.yuz(b, m.x, m.z) && this.vur(b, simdi, animlar)) {
+        if (++b.vurus >= b.gerek) { b.aci = null; m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
       }
       return;
     }
@@ -288,7 +291,8 @@ export class BotMotoru {
     const L = b.lider;
     if (L.hedef?.tur === 'mob') {
       const m = g.mob.get(L.hedef.id);
-      if (m && !m.olu) { if (this.yuru(b, m.x + b.ofs.x * 0.4, m.z + b.ofs.z * 0.4, dt, b.yay ? UZAK : MELEE)) this.vur(b, simdi, animlar); return; }
+      if (m && !m.olu) { const ac = (L.aci ?? 0) + (b.uyeAci ??= (1 + b.r() * 4) * (b.r() < 0.5 ? -0.5 : 0.5)), mr = (b.yay ? UZAK : MELEE) * 0.85;
+        if (this.yuru(b, m.x + Math.sin(ac) * mr, m.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(m.x - b.x, m.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, m.x, m.z)) this.vur(b, simdi, animlar); return; }
     }
     const tx = L.x + b.ofs.x, tz = L.z + b.ofs.z;
     if (Math.hypot(tx - b.x, tz - b.z) > 120) { b.x = tx; b.z = tz; return; }   // çok geride kaldıysa yanına (ışınlanma)
