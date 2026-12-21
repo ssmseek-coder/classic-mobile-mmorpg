@@ -122,6 +122,28 @@ export async function startCombat(ctx) {
     else show();
     setTimeout(show, 900);
   }
+  // (k202) partideki botun son vuruşu sunucuda oyuncu adına yazıldı (bot_parti_vur): tecrübe, Noah, sandık, görev, seviye bu istemcide işlenir
+  function botVurusSonuc(packet) {
+    const data = packet?.r; if (!data?.ok || !data.killed) return;
+    const n = npcs.get(Number(packet.mob));
+    { const eski = (Number(data.level) < Number(S.level)) || (Number(data.level) === Number(S.level) && Number(data.exp) < Number(S.exp) && !data.levelup);
+      if (data.gold != null) S.gold = Number(data.gold);
+      if (!eski && data.exp != null) Object.assign(S, { exp: Number(data.exp), level: data.level }); }
+    if (Number(data.gained) > 0) hud.info(`Earned ${data.gained} Experience Points`, 'exp');
+    if (n) {
+      n.dead_until = data.respawn_at; n.hp = 0; n.aggro = false;
+      if (!(n.olumYer && performance.now() - n.olumYer.t < 3000)) n.olumYer = { x: n.pos.x, z: n.pos.z, t: performance.now() };
+      if (data.box) { state.loot?.drop(data, { x: n.olumYer.x, z: n.olumYer.z, name: n.t.name, mob: n.id }); n.kutu = data.box; }
+      if (!(n.dying > performance.now())) { n.dying = performance.now() + (n.kutu != null && data.box ? 20000 : 10000); olum(n); }
+      if (target === n) clearTarget();
+    }
+    if (data.gorev?.length) state.gorev?.guncelle(data.gorev);
+    if (data.parti_exp?.length) state.parti?.expYay?.(data.parti_exp, data.gained);
+    if (data.pet) state.pet?.oldurmeBilgisi?.(data.pet);
+    if (data.levelup) { if (data.level != null) me.level = Number(data.level); hud.info(`Level Up! (Level ${data.level})`, 'seviye'); state.inv?.stats?.(); seviyeFx(); window.dispatchEvent(new CustomEvent('ko-seviye')); }
+    showStats();
+  }
+  addEventListener('ko-bot-vurus', (e) => { try { botVurusSonuc(e.detail); } catch {} });
   const group = new THREE.Group(); group.name = 'npcs'; world.add(group);
   const serverOffset = { v: 0 };   // sunucu saati farkı (yaklaşık)
   const isDead = (n) => n.dead_until && new Date(n.dead_until).getTime() > Date.now() + serverOffset.v;

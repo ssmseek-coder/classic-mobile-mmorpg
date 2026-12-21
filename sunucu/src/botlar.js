@@ -116,7 +116,7 @@ export class BotMotoru {
     this.url = url; this.harita = harita; this.ist = ist;
     this.botlar = BOTLAR_ACIK ? botlariUret() : [];
     this.bolge = new Map();    // zone → { mob: Map(id → {id,x,z,olu,boss}), sp: [{x,z}], bas: {1:{x,z},2:{x,z}}, mobT, spT }
-    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] };
+    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] }; this.partiVur = [];
     this.kayitli = false; this.dbMesgul = false; this.zones = null;
     this.ist.bot = this.botlar.length; this.ist.bot_db_hata = 0; this.ist.bot_mob_olum = 0; this.ist.bot_pk = 0;
     if (!this.botlar.length) return;
@@ -282,7 +282,8 @@ export class BotMotoru {
     if (hedef) {
       b.yetSay = (b.yetSay || 0) + 1;
       let fx = 0, nova = false;
-      if (b.sinif === 3) { b.elem ??= Math.floor(b.r() * 3); nova = b.seviye >= 45 && b.yetSay % 4 === 0; fx = nova ? (b.seviye >= 70 && b.r() < 0.3 ? 2901 : [2911, 2912, 2913][b.elem]) : [101, 302, 311][b.elem]; }
+      if (b.sinif === 3) { b.elem ??= Math.floor(b.r() * 3); nova = !hedef.parti && b.seviye >= 45 && b.yetSay % 4 === 0;   // (k202) parti botu tek hedef büyüsü atar (nova yağmuru yok)
+        fx = nova ? (b.seviye >= 70 && b.r() < 0.3 ? 2901 : [2911, 2912, 2913][b.elem]) : [101, 302, 311][b.elem]; }
       else if (b.yetSay % 2 === 0) fx = 10002;
       if (fx) a.fx = hedef.mob != null ? { k: 'z', id: fx, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: 0.9 }) } : { k: 'o', id: fx, o: String(hedef.o), b: nova ? 1 : 0.8 };
       if (nova) b.nova = true;
@@ -309,9 +310,10 @@ export class BotMotoru {
     if (b.hedef?.tur === 'mob') {
       const m = g.mob.get(b.hedef.id);
       if (!m || m.olu) { b.hedef = null; b.bekle = simdi + 500 + b.r() * 1500; return; }
-      const ac = b.aci ??= b.r() * Math.PI * 2, mr = menzil * 0.85, ax = m.x + Math.sin(ac) * mr, az = m.z + Math.cos(ac) * mr;
+      const k = this.mobKonum?.(b.zone, m.id) || m;   // (k202) mob motorundaki konum (oyuncuların gördüğü yer)
+      const ac = b.aci ??= b.r() * Math.PI * 2, mr = menzil * 0.85, ax = k.x + Math.sin(ac) * mr, az = k.z + Math.cos(ac) * mr;
       const yakin = Math.hypot(ax - b.x, az - b.z) < 6;
-      if (this.yuru(b, ax, az, dt, 0.3, yakin ? YURU : KOSU) && this.yuz(b, m.x, m.z) && this.vur(b, simdi, animlar, { mob: m.id, x: m.x, z: m.z })) {
+      if (this.yuru(b, ax, az, dt, 0.3, yakin ? YURU : KOSU) && this.yuz(b, k.x, k.z) && this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z })) {
         if (b.nova) { b.nova = false; b.vurus += 2; }
         if (++b.vurus >= b.gerek) { b.aci = null; m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); this.onMobOldu?.(b.zone, m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
       }
@@ -344,10 +346,12 @@ export class BotMotoru {
   takipAdim(b, g, simdi, dt, animlar) {
     const o = b.takip;
     if (o.kapali || o.anahtar !== b.anahtar || simdi - o.t > 120000) { b.takip = null; return; }
-    const m = o.hm != null && simdi - (o.hmT || 0) < 5000 ? g.mob.get(o.hm) : null;
-    if (m && !m.olu && Math.hypot(m.x - o.x, m.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur (öldürmez — tecrübe ve ganimet oyuncunun)
+    const m0 = o.hm != null && simdi - (o.hmT || 0) < 5000 ? g.mob.get(o.hm) : null;
+    const k = m0 && (this.mobKonum?.(b.zone, m0.id) || m0);   // (k202) mob motorundaki gerçek konum: vuruş / büyü mobun durduğu yere iner
+    if (m0 && !m0.olu && k && Math.hypot(k.x - o.x, k.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur; hasar gerçek, son vuruşun ödülü oyuncunun
       const ac = (b.uyeAci ??= b.r() * Math.PI * 2), mr = (b.yay ? UZAK : MELEE) * 0.85;
-      if (this.yuru(b, m.x + Math.sin(ac) * mr, m.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(m.x - b.x, m.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, m.x, m.z)) this.vur(b, simdi, animlar, { mob: m.id, x: m.x, z: m.z });
+      if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(k.x - b.x, k.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, k.x, k.z)
+        && this.vur(b, simdi, animlar, { mob: m0.id, x: k.x, z: k.z, parti: true })) this.partiVur.push({ o, mob: m0.id, x: k.x, z: k.z, zone: b.zone });
       return;
     }
     const tx = o.x + b.ofs.x, tz = o.z + b.ofs.z;
@@ -358,15 +362,30 @@ export class BotMotoru {
     const L = b.lider;
     if (L.hedef?.tur === 'mob') {
       const m = g.mob.get(L.hedef.id);
-      if (m && !m.olu) { const ac = (L.aci ?? 0) + (b.uyeAci ??= (1 + b.r() * 4) * (b.r() < 0.5 ? -0.5 : 0.5)), mr = (b.yay ? UZAK : MELEE) * 0.85;
-        if (this.yuru(b, m.x + Math.sin(ac) * mr, m.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(m.x - b.x, m.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, m.x, m.z)) this.vur(b, simdi, animlar, { mob: m.id, x: m.x, z: m.z }); return; }
+      if (m && !m.olu) { const k = this.mobKonum?.(b.zone, m.id) || m, ac = (L.aci ?? 0) + (b.uyeAci ??= (1 + b.r() * 4) * (b.r() < 0.5 ? -0.5 : 0.5)), mr = (b.yay ? UZAK : MELEE) * 0.85;
+        if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(k.x - b.x, k.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, k.x, k.z)) this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z }); return; }
     }
     const tx = L.x + b.ofs.x, tz = L.z + b.ofs.z;
     if (Math.hypot(tx - b.x, tz - b.z) > 120) { b.x = tx; b.z = tz; return; }   // çok geride kaldıysa yanına (ışınlanma)
     this.yuru(b, tx, tz, dt, 1.2, Math.hypot(tx - b.x, tz - b.z) > 6 ? KOSU : YURU);
   }
 
+  // (k202) parti botlarının vuruşları: bot_parti_vur (mob canı düşer; son vuruş oyuncu adına → tecrübe, ganimet, görev)
+  async partiVurIsle() {
+    if (!SIR || this.partiMesgul || !this.partiVur.length) return;
+    const l = this.partiVur.splice(0, 40); this.partiMesgul = true;
+    try {
+      for (const v of l) {
+        if (v.o.kapali) continue;
+        const r = await postJson(`${this.url}/rest/v1/rpc/bot_parti_vur`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_char: Number(v.o.id), p_mob: v.mob, p_mx: v.x, p_mz: v.z }, 5000).catch(() => null);
+        if (!r || r.durum < 200 || r.durum >= 300) { this.ist.bot_db_hata++; if (r && this.ist.bot_db_hata % 30 === 1) console.warn('bot_parti_vur', r.durum, JSON.stringify(r.json).slice(0, 160)); continue; }
+        const j = r.json || {};
+        if (j.killed) { this.onMobOldu?.(v.zone, v.mob); try { if (v.o.ws?.readyState === 1) v.o.ws.send(JSON.stringify({ t: 'bpv', mob: v.mob, r: j })); } catch {} }
+      }
+    } finally { this.partiMesgul = false; }
+  }
   async dbTick() {
+    this.partiVurIsle().catch(() => {});
     if (!SIR || this.dbMesgul || !this.botlar.length) return;
     const p = this.bekleyen; this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] };
     this.dbMesgul = true;

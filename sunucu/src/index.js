@@ -79,7 +79,8 @@ async function dogrula(jeton, char, m = {}) {
 if (savasHazir() && !YUK_TESTI) sicakTut(SUPABASE_URL, process.env.SUPABASE_SECRET);
 kapaliAyarla(ronarkLandKapali);
 const botMotoru = YUK_TESTI ? null : new BotMotoru({ url: SUPABASE_URL, harita, ist });
-if (botMotoru) botMotoru.onMobOldu = (zone, id) => moblar.botOldurdu(zone, id);   // (k201) mob motoru bot öldürmelerini hemen görür
+if (botMotoru) botMotoru.onMobOldu = (zone, id) => moblar.botOldurdu(zone, id);
+if (botMotoru) botMotoru.mobKonum = (zone, id) => { const s = moblar.bolgeler.get(zone)?.mob.get(Number(id))?.sim; return s && Number.isFinite(s.x) ? { x: s.x, z: s.z } : null; };   // (k202)   // (k201) mob motoru bot öldürmelerini hemen görür
 
 const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
