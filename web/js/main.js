@@ -474,7 +474,7 @@ const DONANIM_BEKLEYEN = new Set();
 function donanimIzle(p) { if (!p?.then) return p; const q = Promise.resolve(p).catch(() => {}).finally(() => DONANIM_BEKLEYEN.delete(q)); DONANIM_BEKLEYEN.add(q); return p; }
 const _kal = { t: 0, izin: null, sayi: 0 };   // kalabalık sınırı (en yakın N oyuncu)
 const remotes = new Map();   // id -> { obj, target:{x,y,z,yaw} }
-const _frus = new THREE.Frustum(), _frusM = new THREE.Matrix4(), _rwp = new THREE.Vector3(), _rsf = new THREE.Sphere(new THREE.Vector3(), 2.2);   // (6.11) uzak oyuncu animasyon LOD
+const _frus = new THREE.Frustum(), _frusM = new THREE.Matrix4(), _rwp = new THREE.Vector3(), _rsf = new THREE.Sphere(new THREE.Vector3(), 2.2), _rsf2 = new THREE.Sphere(new THREE.Vector3(), 3.5);   // (6.11) uzak oyuncu animasyon LOD
 const golgeler = createGolgeler({ world, player, remotes });   // hafif karakter gölgeleri (Seçenekler → DirectX)
 // GM'lerin ayaklarının altında sürekli KO efekti (GM Paneli → Genel'den kapatılabilir)
 const GM_FX = 32160;   // USKO GM efekti (jojo_mwsh_aaaallll22.fxb: dönen GM yazısı, yeşil ışık sütunu, yıldızlar, zemin halkası)
@@ -1115,8 +1115,12 @@ function tickIc() {
     // GM gizlenme (gg): oyuncular gizli GM'i hiç görmez (GM'ler görür)
     const uzak = mesafe > _uzakSinir || (_kal.izin && !_kal.izin.has(r) && !(String(state.seciliOyuncu?.id ?? state.arena?.secili ?? state.arena?.hedef ?? '') === String(r.id ?? '-'))) || (r.meta?.gg && !state.ghost) || (r.gz && state.gorunmez ? !state.gorunmez.uzakGuncelle(r) : false);
     if (!r.gz && ((r._alfa != null && r._alfa < 1) || (r.korumaBit && performance.now() < r.korumaBit))) state.gorunmez?.uzakGuncelle(r);   // giriş/doğma koruması: yanıp sönme
-    r.obj.visible = !uzak;
-    if (r.obj.userData.nameTag) r.obj.userData.nameTag.visible = mesafe <= 45;
+    // (k177) ekran dışındaki oyuncu çizilmez: karakter parçaları frustumCulled=false (kemikli parçalar yanlış kırpılmasın diye),
+    //   bu yüzden arkadaki / yandaki oyuncular da GPU'da kemik hesabıyla çiziliyordu (kalabalıkta en büyük yük). 3 m pay: kenarda pırpır yok
+    r.obj.getWorldPosition(_rwp); _rsf2.center.copy(_rwp); _rsf2.center.y += 1;
+    const ekranDisi = !_frus.intersectsSphere(_rsf2);
+    r.obj.visible = !uzak && !ekranDisi;
+    if (r.obj.userData.nameTag) r.obj.userData.nameTag.visible = !uzak && !ekranDisi && mesafe <= 45;   // isim etiketi de yalnız çizilen oyuncuda
     { const ch = r.obj.userData.chr; if (r.obj.userData.gmFx) r.obj.userData.gmFx.gizli = uzak; if (r.obj.userData.chr?._gmPeri) r.obj.userData.chr._gmPeri.gizli = uzak; if (r.obj.userData.genieFx) r.obj.userData.genieFx.gizli = uzak || !r.obj.visible;   // sonradan oluşan efektler de her karede işaretlenir
       const fxGizli = uzak || (!!ch?._don && !ch?._donGiy);   // canavara dönüşmüş oyuncunun silah/pathos efektleri görünmez (insan dönüşümlerinde görünür)
       for (const g of Object.values(ch?._glow || {})) for (const b of g.b || []) b.gizli = fxGizli;
@@ -2391,3 +2395,29 @@ state.sb = BOOT?.sb; state.zoneId = ZONE;
 state.benKonum = () => ({ x: player.position.x, z: player.position.z });
 state.engelTara = () => import('./engel-tara.js').then((M) => M.engelTara(state)).catch(() => {});
 try { if (new URLSearchParams(location.search).get('engeltara') === '1') { const t = setInterval(() => { if (state.col && state.heightAt && state.world) { clearInterval(t); setTimeout(() => state.engelTara(), 1500); } }, 1000); } } catch {}   // (k126) ?engeltara=1: harita engel taraması
+// (k177) kalabalık testi: ?kalabalik=100 → yalnız BU cihazda, senin donanımınla 100 sahte oyuncu etrafında koşar (sunucuya hiçbir şey gitmez).
+//   100 kişilik bir sahnede FPS'i ölçmek için (?perf=1 ile birlikte). Sayfa yenilenince kaybolur.
+try {
+  const N = Math.min(200, Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('kalabalik')) || 0)));
+  if (N) {
+    const t0 = setInterval(() => {
+      if (!state.uzakKatil || !state.uzakKonum || !state.heightAt || !BOOT?.character) return;
+      clearInterval(t0);
+      const c = BOOT.character, ids = [], m0 = performance.now();
+      for (let i = 0; i < N; i++) {
+        const id = 'kt' + i; ids.push({ id, r: 4 + (i % 10) * 3.2, a: (i * 2.399) % (Math.PI * 2), w: (i % 2 ? 1 : -1) * (0.25 + (i % 7) * 0.04), s: 0, kos: i % 3 !== 0 });
+        state.uzakKatil(id, { name: 'Test' + i, nation: c.nation, race: c.race, face: c.face, hair: c.hair, gear: state.gear || null });
+      }
+      const cx = player.position.x, cz = player.position.z;
+      setInterval(() => {
+        const t = (performance.now() - m0) / 1000;
+        for (const k of ids) {
+          const a = k.a + t * k.w * (k.kos ? 1 : 0.4), x = cx + Math.cos(a) * k.r, z = cz + Math.sin(a) * k.r;
+          const vx = -Math.sin(a) * k.r * k.w * (k.kos ? 1 : 0.4), vz = Math.cos(a) * k.r * k.w * (k.kos ? 1 : 0.4);
+          state.uzakKonum(k.id, { x, y: state.heightAt(x, z), z, yaw: Math.atan2(vx, vz), vx, vz, s: ++k.s, ts: performance.now() });
+        }
+      }, 100);
+      hud.notice?.(`Kalabalık testi: ${N} sahte oyuncu (yalnız bu cihazda)`, 'tamam');
+    }, 1000);
+  }
+} catch (e) { console.warn('kalabalik testi', e); }
