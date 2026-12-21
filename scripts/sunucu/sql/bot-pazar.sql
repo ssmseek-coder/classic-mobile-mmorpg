@@ -11,7 +11,7 @@ grant select on ko98.bot_pazar to anon, authenticated;
 create or replace function ko98.bot_pazar_kayit(p jsonb) returns integer language plpgsql security definer set search_path to 'ko98' as $$
 declare n int;
 begin
-  delete from bot_pazar;
+  delete from bot_pazar where true;   -- pg_safeupdate: WHERE zorunlu
   insert into bot_pazar (k, idx, item_num, count, price, ad, x, z)
     select (e->>'k')::int, (e->>'idx')::smallint, (e->>'item')::int, (e->>'count')::int, (e->>'price')::bigint, left(e->>'ad', 20), (e->>'x')::real, (e->>'z')::real
     from jsonb_array_elements(p) e join items i on i.num = (e->>'item')::int;
