@@ -12,6 +12,7 @@ import { mobGolgeIzinListesi, mobGolgeIzinli } from './mob-izin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, mobSaldir, savasHazir } from './savas.js';
 import { BotMotoru, kapaliAyarla } from './botlar.js';
+import { odemeIstek } from './odeme.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -82,6 +83,9 @@ const sunucu = http.createServer((q, s) => {
     s.writeHead(200, { 'content-type': 'application/json' });
     return s.end(JSON.stringify({ ok: true, calisma_sn: Math.round((Date.now() - baslangic) / 1000), oyuncu, harita: haritalar.size, ...ist, yet_ms_ort: ist.yet ? Math.round(ist.yet_ms_toplam / ist.yet) : null, vur_ms_ort: ist.vur_ms_adet ? Math.round(ist.vur_ms_toplam / ist.vur_ms_adet) : null, moblar: moblar.ozet(), mob_motoru: mobMotoru.ozet(), mob_yayin: { acik: MOB_MOTORU_YAYIN, izinListesiHazir: MOB_GOLGE_KARAKTERLERI.size > 0, paket: ist.mob_paket, mob: ist.mob_kayit, atlanan: ist.mob_atlanan }, mob_vurus: { adet: ist.mob_vur, hata: ist.mob_vur_hata, ort_ms: ist.mob_vur_ms_adet ? Math.round(ist.mob_vur_ms_toplam / ist.mob_vur_ms_adet) : null, max_ms: ist.mob_vur_ms_max }, gizli_anahtar: !!process.env.SUPABASE_SECRET, son_supheli: son,
       olcum: { cpu_yuzde: cpuYuzde, dongu_gecikme_ort_ms: +(gecikme.mean / 1e6).toFixed(2), dongu_gecikme_p99_ms: +(gecikme.percentile(99) / 1e6).toFixed(2), dongu_gecikme_max_ms: +(gecikme.max / 1e6).toFixed(2), bellek_mb: Math.round(process.memoryUsage().rss / 1048576) } }));
+  }
+  if (q.url === '/odeme/baslat' || q.url === '/odeme/donus') {   // (k185) Knight Cash satın alma (iyzico)
+    return void odemeIstek(q, s, { url: SUPABASE_URL, anon: SUPABASE_ANON, izinli: IZINLI_KOKEN }).then((r) => { if (r === false && !s.headersSent) { s.writeHead(404); s.end(); } });
   }
   if (q.url === '/sayi') {   // (k181) site paneli: sunucu botlarının ulusa göre sayısı (oyundakiler sayısına eklenir)
     const say = { 1: 0, 2: 0 }; for (const b of botMotoru?.botlar || []) if (b.hazir) say[b.ulus] = (say[b.ulus] || 0) + 1;

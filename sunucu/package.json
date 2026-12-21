@@ -6,7 +6,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "check": "node --check src/botlar.js && node --check src/index.js && node --check src/alan.js && node --check src/mob-motoru.js && node --check src/mob-yayin.js",
+    "check": "node --check src/odeme.js && node --check src/botlar.js && node --check src/index.js && node --check src/alan.js && node --check src/mob-motoru.js && node --check src/mob-yayin.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

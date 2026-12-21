@@ -24,16 +24,52 @@
   @keyframes mg-gel { from { opacity: 0; transform: translateY(8px); } }
   #mg-giris { position: fixed; inset: 0; display: grid; place-items: center; font: 14px Tahoma, sans-serif; color: #e8dcc0; text-align: center; }
   #mg-giris a { color: #f3d48a; font-weight: bold; }
+  /* (k185) sekmeler: Eşya Mağazası · Knight Cash · GB Al/Sat */
+  #mg-sekme { display: flex; gap: 2px; }
+  #mg-sekme button { height: 28px; padding: 0 14px; font: bold 12px Tahoma, sans-serif; color: #c9b48c; background: #1c120b; border: 1px solid #5a3f1e; cursor: pointer; }
+  #mg-sekme button.aktif { color: #1b0f05; background: linear-gradient(#f3d48a, #c8963e); border-color: #f3d48a; }
+  .mg-sayfa { position: fixed; left: 0; right: 0; top: 45px; bottom: 0; z-index: 9600; overflow: auto; padding: 28px 16px 60px; box-sizing: border-box; font-family: Tahoma, Verdana, sans-serif; color: #e8dcc0;
+    background: radial-gradient(ellipse at 50% 20%, #2a140a 0%, #0b0705 65%, #050302 100%); }
+  .mg-sayfa h2 { margin: 0 auto 6px; max-width: 980px; font: bold 22px Georgia, serif; color: #f3d48a; letter-spacing: .02em; }
+  .mg-sayfa .alt { margin: 0 auto 22px; max-width: 980px; color: #b8a27e; font-size: 13px; line-height: 1.5; }
+  #kc-liste { max-width: 980px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .kc-paket { position: relative; display: grid; gap: 10px; justify-items: center; padding: 22px 12px 16px; background: linear-gradient(180deg, #24160c, #120a05); border: 1px solid #6b4a24;
+    box-shadow: inset 0 1px 0 rgba(243,212,138,.15), 0 6px 18px rgba(0,0,0,.5); }
+  .kc-paket .miktar { font: bold 30px Georgia, serif; color: #ffe7a6; text-shadow: 0 2px 0 #000, 0 0 18px rgba(232,184,74,.35); line-height: 1; }
+  .kc-paket .birim { font-size: 11px; letter-spacing: .12em; color: #c9a96a; margin-top: -6px; }
+  .kc-paket .fiyat { font: bold 18px Tahoma, sans-serif; color: #fff; }
+  .kc-paket .kurus { font-size: 11px; color: #9c8866; }
+  .kc-paket button { width: 100%; height: 34px; font: bold 13px Tahoma, sans-serif; color: #1b0f05; background: linear-gradient(#f3d48a, #c8963e); border: 1px solid #f7e2aa; cursor: pointer; }
+  .kc-paket button:hover { filter: brightness(1.08); } .kc-paket button:disabled { filter: grayscale(.7); cursor: wait; }
+  .kc-paket.en-iyi { border-color: #e8b84a; } .kc-paket.en-iyi::before { content: 'En avantajlı'; position: absolute; top: -9px; padding: 1px 8px; font: bold 10px Tahoma, sans-serif; color: #1b0f05; background: #e8b84a; }
+  #kc-not { max-width: 980px; margin: 22px auto 0; font-size: 12px; color: #9c8866; line-height: 1.6; }
+  #kc-durum { max-width: 980px; margin: 0 auto 18px; padding: 12px 16px; font-size: 14px; border: 1px solid; display: none; }
+  #kc-durum.tamam { display: block; color: #d8ffcc; border-color: #6aa84f; background: rgba(40,70,30,.45); }
+  #kc-durum.hata { display: block; color: #ffb8a8; border-color: #c4553a; background: rgba(80,25,15,.45); }
+  body.mg-esya-gizli #pus-pencere, body.mg-esya-gizli #pus-perde { display: none !important; }
+  #kc-durum.bekle { display: block; color: #f3e2bd; border-color: #8a6a3a; background: rgba(40,28,15,.6); }
 </style>
 </head>
 <body>
 <div id="mg-ust">
   <a href="index.html">◀ Siteye dön</a>
+  <div id="mg-sekme"><button data-s="esya">Eşya Mağazası</button><button data-s="kc">Knight Cash Al</button><button data-s="gb">GB Al / Sat</button></div>
   <span class="bosluk"></span>
   <span class="not">Satın aldıkların oyundaki <b>posta kutuna</b> gelir (hesabındaki tüm karakterler görür).</span>
   <label>KC ödeyecek karakter <select id="mg-kar"></select></label>
 </div>
 <div id="mg-bilgi"></div>
+<section id="kc-sayfa" class="mg-sayfa" hidden>
+  <h2>Knight Cash satın al</h2>
+  <p class="alt">Paketi seç, güvenli ödeme sayfasında (iyzico) kartınla öde. Ödeme onaylanınca KC, üstte seçili karaktere <b>otomatik</b> yüklenir.</p>
+  <div id="kc-durum"></div>
+  <div id="kc-liste"></div>
+  <p id="kc-not">KC hangi karaktere yükleneceğini sağ üstteki listeden seçebilirsin. Ödeme sayfasını kapatırsan ya da ödeme başarısız olursa hesabından para çekilmez. Sorun yaşarsan sipariş numarasıyla İletişim bölümünden bize yaz.</p>
+</section>
+<section id="gb-sayfa" class="mg-sayfa" hidden>
+  <h2>GB Al / Sat</h2>
+  <p class="alt">Oyun içi altın (GB) alım satımı yakında burada olacak.</p>
+</section>
 <div id="mg-giris" hidden></div>
 <script type="module">
 import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, dunyaSar } from './js/config.js';
@@ -64,8 +100,52 @@ else {
       const k = kar.find((x) => x.id === ctx.character.id); if (!k || e.detail == null) return;
       k.cash = e.detail; const o = sec.querySelector(`option[value="${k.id}"]`); if (o) o.textContent = `${k.ad} (Lv ${k.seviye}) — ${Number(k.cash).toLocaleString('tr-TR')} KC`;
     });
+    // (k185) sekmeler
+    const sayfalar = { kc: document.getElementById('kc-sayfa'), gb: document.getElementById('gb-sayfa') };
+    const sekmeSec = (ad) => {
+      for (const b of document.querySelectorAll('#mg-sekme button')) b.classList.toggle('aktif', b.dataset.s === ad);
+      for (const [k, el] of Object.entries(sayfalar)) el.hidden = k !== ad;
+      document.body.classList.toggle('mg-esya-gizli', ad !== 'esya');
+      if (ad === 'kc') kcCiz();
+    };
+    document.getElementById('mg-sekme').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) sekmeSec(b.dataset.s); });
+    // Knight Cash paketleri → oyun sunucusu ödemeyi başlatır → iyzico ödeme sayfası
+    const ODEME = 'https://ws.euroko.pro/odeme/baslat';
+    const tl = (n) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' TL';
+    const durum = (m, t) => { const d = document.getElementById('kc-durum'); d.className = t || ''; d.textContent = m || ''; };
+    let paketler = null;
+    async function kcCiz() {
+      if (!paketler) { const { data } = await sb.from('kc_paket').select('id,kc,fiyat,sira').order('sira'); paketler = data?.length ? data : null; }
+      const liste = document.getElementById('kc-liste');
+      if (!paketler) { liste.innerHTML = '<p class="alt">Paketler yüklenemedi. Sayfayı yenile.</p>'; return; }
+      const enIyi = paketler.reduce((a, p) => (p.fiyat / p.kc < a.fiyat / a.kc ? p : a), paketler[0]);
+      liste.innerHTML = paketler.map((p) => `<div class="kc-paket${p.id === enIyi.id ? ' en-iyi' : ''}"><div class="miktar">${Number(p.kc).toLocaleString('tr-TR')}</div><div class="birim">KNIGHT CASH</div>
+        <div class="fiyat">${tl(p.fiyat)}</div><div class="kurus">1 KC = ${(p.fiyat / p.kc).toLocaleString('tr-TR', { maximumFractionDigits: 3 })} TL</div><button data-p="${p.id}">Satın al</button></div>`).join('');
+    }
+    document.getElementById('kc-liste').addEventListener('click', async (e) => {
+      const b = e.target.closest('button[data-p]'); if (!b) return;
+      const p = paketler.find((x) => x.id === Number(b.dataset.p)), k = ctx.character;
+      if (!confirm(`${Number(p.kc).toLocaleString('tr-TR')} KC — ${tl(p.fiyat)}\nKC "${k.name}" karakterine yüklenecek. Ödeme sayfasına geçilsin mi?`)) return;
+      for (const x of document.querySelectorAll('#kc-liste button')) x.disabled = true;
+      durum('Ödeme sayfası hazırlanıyor…', 'bekle');
+      try {
+        const { data: { session: s2 } } = await sb.auth.getSession();
+        const r = await fetch(ODEME, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ paket: p.id, char: k.id }) });
+        const j = await r.json().catch(() => ({}));
+        if (j.ok && j.url) { durum(`Sipariş #${j.siparis} açıldı, ödeme sayfasına yönlendiriliyorsun…`, 'bekle'); location.href = j.url; return; }
+        durum(j.reason || 'Ödeme başlatılamadı, biraz sonra tekrar dene.', 'hata');
+      } catch { durum('Ödeme sunucusuna ulaşılamadı, biraz sonra tekrar dene.', 'hata'); }
+      for (const x of document.querySelectorAll('#kc-liste button')) x.disabled = false;
+    });
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('odeme') === 'tamam') {
+      durum(`Ödeme onaylandı: ${Number(qs.get('miktar') || 0).toLocaleString('tr-TR')} KC karakterine yüklendi. Teşekkürler!`, 'tamam');
+      const { data: yeni } = await sb.rpc('web_hesap_karakterler'); for (const y of yeni || []) { const k = kar.find((x) => x.id === y.id); if (k) { k.cash = y.cash; const o = sec.querySelector(`option[value="${k.id}"]`); if (o) o.textContent = `${k.ad} (Lv ${k.seviye}) — ${Number(k.cash).toLocaleString('tr-TR')} KC`; } }
+    } else if (qs.get('odeme') === 'hata') durum('Ödeme tamamlanmadı ya da onaylanamadı. Kartından çekim yapıldıysa sipariş numaranla bize yaz, KC elle yüklenir.', 'hata');
+    if (qs.has('odeme')) history.replaceState(null, '', 'magaza.html?kc=1');
     await pusAc(ctx);
     addEventListener('ko-pus-kapat', () => setTimeout(() => pusAc(ctx), 50));   // sitede mağaza hep açık kalır
+    sekmeSec(qs.get('kc') === '1' ? 'kc' : qs.get('gb') === '1' ? 'gb' : 'esya');
   }
 }
 </script>

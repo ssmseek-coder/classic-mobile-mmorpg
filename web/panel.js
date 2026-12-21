@@ -88,7 +88,7 @@ const PAGES = {
       <div class="dugme-izgara">
         <a class="dg dg-mavi dg-tam" href="oyun.html">Oyuna giriş</a>
         <a class="dg dg-altin" href="#kayit">Kayıt ol</a><a class="dg dg-koyu" href="#hesap">Hesabım</a>
-        <a class="dg dg-yesil dg-tam" href="magaza.html">Knight Cash satın al</a>
+        <a class="dg dg-yesil dg-tam" href="magaza.html?kc=1">Knight Cash satın al</a>
       </div>
       <p class="sifre-satir"><a href="#sifre">Şifremi unuttum</a></p>
       <a class="tg-kart" href="https://t.me/eurokopro" target="_blank" rel="noopener">
