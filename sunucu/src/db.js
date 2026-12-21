@@ -1,7 +1,9 @@
 // Supabase'e kalıcı (keep-alive) bağlantı: her çağrıda TLS el sıkışması (İstanbul↔Frankfurt ≈ birkaç yüz ms) olmasın.
 import https from 'node:https';
+import http from 'node:http';
 
 const ajan = new https.Agent({ keepAlive: true, keepAliveMsecs: 20000, maxSockets: 16, maxFreeSockets: 8, scheduling: 'lifo' });
+const ajanHttp = new http.Agent({ keepAlive: true, keepAliveMsecs: 20000, maxSockets: 16, maxFreeSockets: 8, scheduling: 'lifo' });   // (k179) VDS'te Supabase yerel (http://127.0.0.1) olabilir
 
 // POST JSON → { durum, json }
 export function postJson(url, basliklar, govde, zamanAsimi = 8000) {
@@ -13,7 +15,8 @@ function istek(yontem, url, basliklar, govde, zamanAsimi) {
   return new Promise((coz, red) => {
     const u = new URL(url);
     const h = { ...basliklar, ...(govde != null ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(govde) } : {}) };
-    const r = https.request({ agent: ajan, method: yontem, hostname: u.hostname, port: u.port || 443, path: u.pathname + u.search, headers: h, timeout: zamanAsimi }, (cevap) => {
+    const duz = u.protocol === 'http:';
+    const r = (duz ? http : https).request({ agent: duz ? ajanHttp : ajan, method: yontem, hostname: u.hostname, port: u.port || (duz ? 80 : 443), path: u.pathname + u.search, headers: h, timeout: zamanAsimi }, (cevap) => {
       const parcalar = []; cevap.on('data', (c) => parcalar.push(c));
       cevap.on('end', () => { let json = null; try { json = JSON.parse(Buffer.concat(parcalar).toString('utf8')); } catch {} coz({ durum: cevap.statusCode, json }); });
     });
