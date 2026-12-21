@@ -159,12 +159,12 @@ const PAGES = {
     const hata = '<p class="soluk">Sıralama yüklenemedi.</p>';
     sira({ p_tur: 'oyuncu', p_olcut: 'np_ay', p_limit: 3 }).then((rows) => {
       $('#ay-top3', el).innerHTML = rows.length
-        ? rows.map((r, i) => `<div class="podyum-kart p${i + 1}"><i>${i + 1}</i><b>${esc(r.ad)}</b><span class="ulus-${r.ulus}">${esc(NATION[r.ulus] || '')} · ${esc(r.klan || 'Clan yok')}</span><em>${fmt(r.np_ay)} NP</em></div>`).join('')
+        ? rows.map((r, i) => `<div class="podyum-kart p${i + 1}"><i>${i + 1}</i><b><a href="#" class="ek-ac" data-ekipman="${esc(r.ad)}">${esc(r.ad)}</a></b><span class="ulus-${r.ulus}">${esc(NATION[r.ulus] || '')} · ${esc(r.klan || 'Clan yok')}</span><em>${fmt(r.np_ay)} NP</em></div>`).join('')
         : '<p class="soluk">Bu ay henüz Ulus Puanı kazanan yok.</p>';
     }, () => { $('#ay-top3', el).innerHTML = hata; });
     sira({ p_tur: 'oyuncu', p_olcut: 'seviye', p_limit: 10 }).then((rows) => {
       $('#top10-oyuncu', el).innerHTML = `<table class="liste"><thead><tr><th class="no">#</th><th>Karakter</th><th class="sag">Sv</th><th class="sag">NP</th></tr></thead><tbody>${
-        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b class="ulus-${r.ulus}">${esc(r.ad)}</b></td><td class="sag">${r.seviye}</td><td class="sag">${fmt(r.np)}</td></tr>`).join('') : '<tr><td colspan="4" class="bos">Henüz karakter yok. İlk sen ol!</td></tr>'}</tbody></table>`;
+        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b class="ulus-${r.ulus}"><a href="#" class="ek-ac" data-ekipman="${esc(r.ad)}">${esc(r.ad)}</a></b></td><td class="sag">${r.seviye}</td><td class="sag">${fmt(r.np)}</td></tr>`).join('') : '<tr><td colspan="4" class="bos">Henüz karakter yok. İlk sen ol!</td></tr>'}</tbody></table>`;
     }, () => { $('#top10-oyuncu', el).innerHTML = hata; });
     sira({ p_tur: 'klan', p_olcut: 'seviye', p_limit: 10 }).then((rows) => {
       $('#top10-clan', el).innerHTML = `<table class="liste"><thead><tr><th class="no">#</th><th>Clan</th><th class="sag">Üye</th><th class="sag">Puan</th></tr></thead><tbody>${
@@ -349,6 +349,24 @@ function render() {
   if (innerWidth <= 1000 && p !== 'anasayfa') $('#orta').scrollIntoView({ behavior: 'smooth' });
 }
 addEventListener('hashchange', render);
+
+// (k197) oyuncu adına tıklayınca ekipmanı (kuşanılan eşyalar) oyundaki envanter penceresiyle açılır — herkese açık
+document.addEventListener('click', (e) => { const a = e.target.closest?.('[data-ekipman]'); if (!a) return; e.preventDefault(); ekipmanAc(a.dataset.ekipman); });
+function ekipmanAc(ad) {
+  document.querySelector('.ek-modal')?.remove();
+  const M = document.createElement('div'); M.className = 'ek-modal';
+  M.innerHTML = `<div class="ek-kutu" role="dialog" aria-modal="true" aria-label="${esc(ad)} ekipmanı">
+    <div class="ek-bas"><b>${esc(ad)}</b><button type="button" class="ek-kapat" aria-label="Kapat">✕</button></div>
+    <iframe src="envanter.html?ad=${encodeURIComponent(ad)}" title="${esc(ad)} ekipmanı"></iframe>
+    <p class="ek-not">Kuşanılan eşyalar görünür. Eşyanın üstüne gel ya da dokun, bilgisi açılır.</p></div>`;
+  const kapat = () => { M.remove(); removeEventListener('keydown', tus); removeEventListener('message', boy); };
+  const tus = (e) => { if (e.key === 'Escape') kapat(); };
+  const fr = M.querySelector('iframe');
+  const boy = (e) => { if (e.source === fr.contentWindow && e.data?.tur === 'envanter-boy') fr.style.height = Math.min(e.data.h, innerHeight - 120) + 'px'; };
+  M.addEventListener('click', (e) => { if (e.target === M || e.target.closest('.ek-kapat')) kapat(); });
+  addEventListener('keydown', tus); addEventListener('message', boy);
+  document.body.append(M); M.querySelector('.ek-kapat').focus();
+}
 
 // ───────── yan kutular
 async function sideStats() {

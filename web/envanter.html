@@ -30,12 +30,12 @@ import { webEnvanter } from './js/web-envanter.js';
 const sb = dunyaSar(window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, dunyaSecenek()));
 const d = document.getElementById('env-durum'), kok = document.getElementById('kok');
 const durum = (m, h) => { d.textContent = m; d.className = h ? 'hata' : ''; };
-const id = Number(new URLSearchParams(location.search).get('c'));
+const q = new URLSearchParams(location.search), id = Number(q.get('c')), ad = q.get('ad');   // ?ad= : herkese açık ekipman (yalnız kuşanılanlar)
 // iframe genişliğine sığdır
 const sigdir = (w, h) => { const s = Math.min(1, (innerWidth - 8) / w); kok.style.transform = `scale(${s})`; parent?.postMessage?.({ tur: 'envanter-boy', h: Math.ceil(h * s) + 24 }, location.origin); };
 try {
-  if (!id) throw new Error('karakter seçilmedi');
-  const e = await webEnvanter({ sb, charId: id, kok, durum });
+  if (!id && !ad) throw new Error('karakter seçilmedi');
+  const e = await webEnvanter({ sb, charId: id, kok, durum, ...(ad ? { rpc: 'web_oyuncu_ekipman', arg: { p_ad: ad } } : {}) });
   const b = e.boyut(); sigdir(b.w, b.h); addEventListener('resize', () => sigdir(b.w, b.h));
   window.envanterYenile = () => e.yenile();
 } catch (err) { durum('Envanter açılamadı: ' + (err?.message || err), true); }

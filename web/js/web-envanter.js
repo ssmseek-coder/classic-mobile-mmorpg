@@ -10,7 +10,7 @@ const NATION = { 1: 'Karus', 2: 'El Morad' };
 const SINIF = { 1: 'Savaşçı', 2: 'Okçu', 3: 'Büyücü', 4: 'Rahip', 5: 'Berserker', 6: 'Guardian', 7: 'Hunter', 8: 'Penetrator', 9: 'Sorcerer', 10: 'Enchanter', 11: 'Shaman', 12: 'Dark Priest', 13: 'Kurian', 14: 'Uzman Kurian', 15: 'Usta Kurian' };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export async function webEnvanter({ sb, charId, kok, durum, aralik = 120000 }) {
+export async function webEnvanter({ sb, charId, kok, durum, aralik = 120000, rpc = 'web_gm_envanter', arg = null }) {   // (k197) rpc/arg: herkese açık ekipman görünümü (web_oyuncu_ekipman)
   await Promise.all([loadUI(UI_BASE), loadMeta()]); loadDesc().catch(() => {});
   if (!hasLayout('re_inventory')) throw new Error('re_inventory yerleşimi yok');
   const inv = buildLayout('re_inventory', { className: 'ko-inv ko-pencere web-inv' });
@@ -77,15 +77,15 @@ export async function webEnvanter({ sb, charId, kok, durum, aralik = 120000 }) {
     }
     const k = son?.karakter;
     if (k) {
-      inv.text('text_gold', fmt(k.gold));
+      inv.text('text_gold', k.gold == null ? '-' : fmt(k.gold));
       let ag = 0; for (const [s, e] of items) if (s >= 14 && s <= 41 || s <= 13) ag += (Number(e.it.Weight) || 0) * (Number(e.it.Countable) > 0 ? Math.max(1, Number(e.row.count) || 1) : 1);
       inv.text('text_weight', `${fmt(Math.round(ag / 10))}`);
       if (kar) kar.innerHTML = `<div class="web-inv-kart"><b class="ulus-${k.ulus}">${esc(k.ad)}</b><span>Lv ${k.seviye} · ${esc(SINIF[k.sinif] || '')}</span><span>${esc(NATION[k.ulus] || '')}</span>
-        <span class="${k.oyunda ? 'yesil' : 'gri'}">${k.oyunda ? '● Oyunda' : '○ Çevrimdışı'}</span><span>${esc(k.bolge)} (${Math.round(k.x)}, ${Math.round(k.z)})</span><span>KC: ${fmt(k.cash)}</span></div>`;
+        <span class="${k.oyunda ? 'yesil' : 'gri'}">${k.oyunda ? '● Oyunda' : '○ Çevrimdışı'}</span>${k.bolge != null ? `<span>${esc(k.bolge)} (${Math.round(k.x)}, ${Math.round(k.z)})</span>` : ''}${k.cash != null ? `<span>KC: ${fmt(k.cash)}</span>` : ''}</div>`;
     }
   }
   async function yukle() {
-    const { data, error } = await sb.rpc('web_gm_envanter', { p_char: charId });
+    const { data, error } = await sb.rpc(rpc, arg || { p_char: charId });
     if (error) { durum?.(`Envanter yüklenemedi: ${error.message}`, true); return; }
     son = data;
     items = new Map((data.esyalar || []).filter((r) => r.slot >= 0).map((r) => [r.slot, { row: r, it: r.it || fromDb(r.items || {}) }]));
@@ -95,7 +95,7 @@ export async function webEnvanter({ sb, charId, kok, durum, aralik = 120000 }) {
 
   // ipucu (oyundaki KO eşya bilgi penceresi)
   let tip = null;
-  inv.el.addEventListener('pointermove', (ev) => {
+  const ipucuGoster = (ev) => {
     const a = ev.target.closest?.('.inv-esya'); const e = a && items.get(Number(a.dataset.slot));
     if (!e) { tip?.remove(); return; }
     tip ||= Object.assign(document.createElement('div'), { id: 'ko-ipucu-yuzen', className: 'ko-ipucu' });
@@ -104,7 +104,9 @@ export async function webEnvanter({ sb, charId, kok, durum, aralik = 120000 }) {
     const w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.max(4, Math.min(innerWidth - w - 8, ev.clientX + 16)) + 'px';
     tip.style.top = Math.max(4, Math.min(innerHeight - h - 8, ev.clientY - 10)) + 'px';
-  });
+  };
+  inv.el.addEventListener('pointermove', ipucuGoster);
+  inv.el.addEventListener('pointerdown', ipucuGoster);   // (k197) dokunmatik: eşyaya dokununca bilgi
   inv.el.addEventListener('pointerleave', () => tip?.remove());
 
   await yukle();

@@ -44,7 +44,7 @@ export async function siralamaSayfa(el) {
     } else {
       const vurgu = (k) => (f.olcut === k ? ' sr-vurgu' : '');
       t.innerHTML = `<table class="liste"><thead><tr><th class="no">#</th><th>Karakter</th><th>Clan</th><th>Ulus</th><th>Sınıf</th><th class="sag${vurgu('seviye')}">Seviye</th><th class="sag${vurgu('np')}">Ulus Puanı</th><th class="sag${vurgu('np_ay')}">Aylık NP</th></tr></thead><tbody>${
-        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b>${esc(r.ad)}</b>${r.kral ? ' <span class="sr-kral" title="Kral">Kral</span>' : ''}</td><td>${esc(r.klan || '—')}</td><td class="ulus-${r.ulus}">${esc(NATION[r.ulus] || '')}</td><td>${esc(SINIF[r.sinif] || '')}</td><td class="sag${vurgu('seviye')}">${r.seviye}</td><td class="sag${vurgu('np')}">${fmt(r.np)}</td><td class="sag${vurgu('np_ay')}">${fmt(r.np_ay)}</td></tr>`).join('')
+        rows.length ? rows.map((r) => `<tr class="${r.sira <= 3 ? 'ilk' : ''}"><td class="no">${r.sira}</td><td><b><a href="#" class="ek-ac" data-ekipman="${esc(r.ad)}">${esc(r.ad)}</a></b>${r.kral ? ' <span class="sr-kral" title="Kral">Kral</span>' : ''}</td><td>${esc(r.klan || '—')}</td><td class="ulus-${r.ulus}">${esc(NATION[r.ulus] || '')}</td><td>${esc(SINIF[r.sinif] || '')}</td><td class="sag${vurgu('seviye')}">${r.seviye}</td><td class="sag${vurgu('np')}">${fmt(r.np)}</td><td class="sag${vurgu('np_ay')}">${fmt(r.np_ay)}</td></tr>`).join('')
         : '<tr><td colspan="8" class="bos">Bu filtreye uyan karakter yok.</td></tr>'}</tbody></table>`;
     }
   };
