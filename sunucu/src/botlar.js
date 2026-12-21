@@ -120,6 +120,13 @@ export class BotMotoru {
     setInterval(() => this.dbTick(), 1000).unref?.();
     this.hazirla();
   }
+  durum() {   // (k190) /saglik: bölge başına canlı mob ve botların ne yaptığı
+    const z = {};
+    for (const [zone, g] of this.bolge) z[zone] = { mob: g.mob.size, canli: [...g.mob.values()].filter((m) => !m.olu).length, sp: g.sp.length, bot: 0, mobda: 0, yolda: 0, bekliyor: 0, olu: 0, pazar: 0 };
+    const simdi = Date.now();
+    for (const b of this.botlar) { const d = z[b.zone]; if (!d) continue; d.bot++; if (b.pz) d.pazar++; else if (b.olu) d.olu++; else if (b.hedef) d.mobda++; else if (simdi < b.bekle) d.bekliyor++; else d.yolda++; }
+    return z;
+  }
   meta(anahtar) { return this.botlar.filter((b) => b.anahtar === anahtar).map((b) => ({ id: b.id, m: botMeta(b) })); }
   bas(b) {
     const z = this.zones?.get(b.zone); if (!z) return null;
