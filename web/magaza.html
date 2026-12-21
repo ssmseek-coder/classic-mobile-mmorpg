@@ -18,7 +18,7 @@
   #mg-ust .not { color: #b8a27e; }
   #pus-pencere .pus-kapat { display: none !important; }
   #pus-perde { background: transparent !important; }
-  #mg-bilgi { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9800; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
+  #mg-bilgi { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9950; display: grid; gap: 6px; justify-items: center; pointer-events: none; }
   #mg-bilgi div { padding: 8px 16px; font: 13px Tahoma, sans-serif; color: #fff; background: rgba(20,12,8,.94); border: 1px solid #8a6a3a; box-shadow: 0 4px 16px #000; border-radius: 3px; animation: mg-gel .25s ease-out; }
   #mg-bilgi div.hata { border-color: #c4553a; color: #ffb8a8; } #mg-bilgi div.tamam { border-color: #6aa84f; color: #d8ffcc; }
   @keyframes mg-gel { from { opacity: 0; transform: translateY(8px); } }
@@ -197,97 +197,134 @@ else {
       }
     } else if (qs.get('odeme') === 'hata') durum('Ödeme tamamlanmadı ya da onaylanamadı. Kartından çekim yapıldıysa sipariş numaranla bize yaz, KC elle yüklenir.', 'hata');
     if (qs.has('odeme')) history.replaceState(null, '', 'magaza.html?kc=1');
-    if (qs.get('taslak') === '1') gbTaslak(document.getElementById('gb-sayfa'), ctx);
+    gbPazar(document.getElementById('gb-sayfa'), ctx).catch((e) => console.warn('gb', e));
     await pusAc(ctx);
     addEventListener('ko-pus-kapat', () => setTimeout(() => pusAc(ctx), 50));   // sitede mağaza hep açık kalır
     sekmeSec(qs.get('kc') === '1' ? 'kc' : qs.get('gb') === '1' ? 'gb' : 'esya');
   }
 }
 
-// ───────── (k187) GB Al / Sat — TASLAK: örnek verilerle, sunucuya hiçbir şey gitmez. Onaydan sonra veritabanına bağlanacak.
-//   Akış: satıcı ilan açar → ilandaki GB oyunda karakterinden emanete ayrılır (dolandırıcılığa karşı) → alıcı "Satın al" ile miktarı ayırtır (30 dk)
-//   → IBAN yalnız ayırtan alıcıya görünür → alıcı havale yapıp "Ödemeyi yaptım" der → satıcı parayı görünce "Ödeme geldi" der → GB alıcının posta kutusuna düşer.
-//   Satıcı onaylamazsa / anlaşmazlık olursa GM inceler (emanetteki GB kimseye geçmez).
-function gbTaslak(el, ctx) {
-  const GB = 100000000;   // 1 GB = 100.000.000 Noah (KO'daki yaygın kullanım) — onayla
-  const ornek = [
-    { id: 1, ad: 'KaraKartal', ulus: 2, gb: 250, kalan: 250, fiyat: 3.20, min: 10, sure: '12 dk önce' },
-    { id: 2, ad: 'Zeynox', ulus: 1, gb: 80, kalan: 45, fiyat: 3.05, min: 5, sure: '40 dk önce' },
-    { id: 3, ad: 'DenizHan', ulus: 2, gb: 1000, kalan: 1000, fiyat: 2.90, min: 50, sure: '1 sa önce' },
-    { id: 4, ad: 'MuratBey', ulus: 1, gb: 30, kalan: 30, fiyat: 3.50, min: 1, sure: '2 sa önce' },
-    { id: 5, ad: 'IronSlayer', ulus: 2, gb: 500, kalan: 120, fiyat: 3.00, min: 20, sure: '3 sa önce' },
-  ];
-  const benim = [{ id: 9, gb: 200, kalan: 140, fiyat: 3.10, durum: 'acik', bekleyen: { alici: 'Selin34', gb: 60, tutar: 186 } }, { id: 8, gb: 100, kalan: 0, fiyat: 3.25, durum: 'bitti' }];
+// ───────── (k188) GB Al / Sat — oyuncular arası, IBAN ile, emanetli (1 GB = 100.000.000 Noah). Kurallar veritabanında (gb-pazar.sql).
+async function gbPazar(el, ctx) {
   const tl = (n) => Number(n).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TL';
   const s = (n) => Number(n).toLocaleString('tr-TR');
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const once = (z) => { const d = (Date.now() - Date.parse(z)) / 60000; return d < 60 ? `${Math.max(1, Math.round(d))} dk önce` : d < 1440 ? `${Math.round(d / 60)} sa önce` : `${Math.round(d / 1440)} gün önce`; };
+  const kalanSure = (z) => { const sn = Math.max(0, Math.round((Date.parse(z) - Date.now()) / 1000)); return `${Math.floor(sn / 60)}:${String(sn % 60).padStart(2, '0')}`; };
+  const rpc = async (ad, a = {}) => { const { data, error } = await sb.rpc(ad, a); if (error) { hud.notice(error.message, 'hata'); return null; } if (data?.ok === false) { hud.notice(data.reason, 'hata'); return null; } return data ?? {}; };
+  const gm = (await sb.rpc('web_gm_mi')).data === true;
+  let karakterler = (await sb.rpc('gb_karakterlerim')).data || [];
   el.innerHTML = `<h2>GB Al / Sat</h2>
-    <p class="alt">Oyuncular arası oyun altını (GB) alım satımı. İlandaki GB satış bitene kadar sistemde emanette durur; alıcı ödemeyi yapıp satıcı onaylayınca GB alıcının posta kutusuna düşer.</p>
-    <div class="gb-uyari">TASLAK — burada gördüğün ilanlar örnektir, hiçbir işlem gerçekten yapılmaz.</div>
-    <div class="gb-alt-sekme"><button data-g="al" class="aktif">GB Al</button><button data-g="sat">GB Sat (İlan aç)</button><button data-g="benim">İlanlarım</button></div>
+    <p class="alt">Oyuncular arası oyun altını (GB) alım satımı. 1 GB = 100.000.000 Noah. İlandaki GB satış bitene kadar sistemde emanette durur; alıcı ödemeyi yapıp satıcı onaylayınca GB alıcının karakterine eklenir.</p>
+    <div class="gb-alt-sekme"><button data-g="al" class="aktif">GB Al</button><button data-g="sat">GB Sat (İlan aç)</button><button data-g="benim">İlanlarım</button><button data-g="alimlar">Alımlarım</button>${gm ? '<button data-g="gm">İtirazlar (GM)</button>' : ''}</div>
     <div class="gb-kutu" id="gb-ic"></div>`;
   const ic = el.querySelector('#gb-ic');
+  let aktif = 'al', ilanlar = [];
+  const kSec = (id) => `<select id="${id}">${karakterler.map((k) => `<option value="${k.id}"${k.id === ctx.character?.id ? ' selected' : ''}>${esc(k.ad)} — ${s(Math.floor(k.gold / 1e8))} GB</option>`).join('')}</select>`;
   const ciz = {
-    al() {
-      ic.innerHTML = `<div class="gb-filtre"><select><option>Tüm uluslar</option><option>Karus</option><option>El Morad</option></select>
-        <select><option>En ucuz önce</option><option>En çok GB önce</option><option>En yeni önce</option></select></div>
-        <table class="gb-tablo"><thead><tr><th>Satıcı</th><th class="sayi">GB</th><th class="sayi">1 GB fiyatı</th><th class="sayi mobil-gizle">En az</th><th class="mobil-gizle">İlan</th><th></th></tr></thead><tbody>
-        ${[...ornek].sort((a, b) => a.fiyat - b.fiyat).map((i) => `<tr><td><span class="gb-ulus${i.ulus}">●</span> ${i.ad}</td><td class="sayi">${s(i.kalan)}${i.kalan < i.gb ? ` <span class="gb-not">/ ${s(i.gb)}</span>` : ''}</td>
-          <td class="sayi gb-fiyat">${tl(i.fiyat)}</td><td class="sayi mobil-gizle">${s(i.min)} GB</td><td class="mobil-gizle gb-not">${i.sure}</td><td><button class="gb-btn" data-al="${i.id}">Satın al</button></td></tr>`).join('')}
-        </tbody></table>`;
+    async al() {
+      ilanlar = (await sb.rpc('gb_ilanlar')).data || [];
+      const f = ic.dataset.ulus || '', sira = ic.dataset.sira || 'ucuz';
+      let l = ilanlar.filter((i) => !f || String(i.ulus) === f);
+      l.sort(sira === 'cok' ? (a, b) => b.kalan - a.kalan : sira === 'yeni' ? (a, b) => Date.parse(b.zaman) - Date.parse(a.zaman) : (a, b) => a.fiyat - b.fiyat);
+      ic.innerHTML = `<div class="gb-filtre"><select id="gb-fu"><option value="">Tüm uluslar</option><option value="1"${f === '1' ? ' selected' : ''}>Karus</option><option value="2"${f === '2' ? ' selected' : ''}>El Morad</option></select>
+        <select id="gb-fs"><option value="ucuz">En ucuz önce</option><option value="cok"${sira === 'cok' ? ' selected' : ''}>En çok GB önce</option><option value="yeni"${sira === 'yeni' ? ' selected' : ''}>En yeni önce</option></select>
+        <button class="gb-btn ikincil" id="gb-yen">Yenile</button></div>
+        ${l.length ? `<table class="gb-tablo"><thead><tr><th>Satıcı</th><th class="sayi">GB</th><th class="sayi">1 GB fiyatı</th><th class="sayi mobil-gizle">En az</th><th class="mobil-gizle">İlan</th><th></th></tr></thead><tbody>
+        ${l.map((i) => `<tr><td><span class="gb-ulus${i.ulus}">●</span> ${esc(i.ad)}${i.not ? `<div class="gb-not">${esc(i.not)}</div>` : ''}</td><td class="sayi">${s(i.kalan)}${i.kalan < i.gb ? ` <span class="gb-not">/ ${s(i.gb)}</span>` : ''}</td>
+          <td class="sayi gb-fiyat">${tl(i.fiyat)}</td><td class="sayi mobil-gizle">${s(Math.min(i.min, i.kalan))} GB</td><td class="mobil-gizle gb-not">${once(i.zaman)}</td>
+          <td>${i.benim ? '<span class="gb-not">Senin ilanın</span>' : `<button class="gb-btn" data-al="${i.id}">Satın al</button>`}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="gb-not">Şu an açık ilan yok. İlk ilanı sen aç!</p>'}`;
+      ic.querySelector('#gb-fu').onchange = (e) => { ic.dataset.ulus = e.target.value; ciz.al(); };
+      ic.querySelector('#gb-fs').onchange = (e) => { ic.dataset.sira = e.target.value; ciz.al(); };
+      ic.querySelector('#gb-yen').onclick = () => ciz.al();
     },
     sat() {
       ic.innerHTML = `<form class="gb-form" onsubmit="return false">
-        <label>Satış yapacak karakter<select><option>${ctx.character?.name || 'Karakterin'} — envanter: 412 GB</option></select></label>
-        <label>Satılacak GB miktarı<input type="number" min="1" value="100" id="gb-m"></label>
-        <label>1 GB fiyatı (TL)<input type="number" min="0.01" step="0.01" value="3.10" id="gb-f"></label>
-        <label>Tek seferde en az kaç GB alınabilsin<input type="number" min="1" value="10"></label>
-        <label>IBAN<input placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="32"></label>
-        <label>IBAN sahibinin adı soyadı<input placeholder="Banka hesabındaki ad soyad"></label>
-        <label>Not (isteğe bağlı)<textarea placeholder="Örn: 10:00 - 23:00 arası hızlı onay"></textarea></label>
+        <label>Satış yapacak karakter (GB bu karakterin Noah'ından alınır)${kSec('gb-k')}</label>
+        <label>Satılacak GB miktarı<input type="number" min="1" value="10" id="gb-m"></label>
+        <label>1 GB fiyatı (TL)<input type="number" min="0.01" step="0.01" value="3.00" id="gb-f"></label>
+        <label>Tek seferde en az kaç GB alınabilsin<input type="number" min="1" value="1" id="gb-mn"></label>
+        <label>IBAN<input placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="34" id="gb-ib" autocomplete="off"></label>
+        <label>IBAN sahibinin adı soyadı<input placeholder="Banka hesabındaki ad soyad" maxlength="60" id="gb-ia" autocomplete="off"></label>
+        <label>Not (isteğe bağlı)<textarea placeholder="Örn: 10:00 - 23:00 arası hızlı onay" maxlength="200" id="gb-n"></textarea></label>
         <div class="ozet" id="gb-ozet"></div>
-        <p class="gb-not">İlanı açınca bu GB karakterinden alınıp emanete konur; ilanı kapatınca satılmayan kısım geri döner. IBAN'ın yalnızca senden alım ayırtan oyuncuya gösterilir, ilan listesinde görünmez.</p>
+        <p class="gb-not">İlanı açınca bu GB karakterinden alınıp emanete konur; ilanı kapatınca satılmayan kısım karakterine geri döner. IBAN'ın yalnızca senden alım ayırtan oyuncuya gösterilir, ilan listesinde görünmez. Karakter oyundaysa Noah'ın oyunda bir sonraki yenilemede güncellenir.</p>
         <div><button class="gb-btn" type="button" id="gb-ac">İlanı aç</button></div></form>`;
       const oz = () => { const m = Number(ic.querySelector('#gb-m').value) || 0, f = Number(ic.querySelector('#gb-f').value) || 0;
-        ic.querySelector('#gb-ozet').innerHTML = `Satış: <b>${s(m)} GB</b> (${s(m * GB)} Noah)<br>Hepsi satılırsa toplam: <b class="gb-fiyat">${tl(m * f)}</b>`; };
-      ic.addEventListener('input', oz); oz();
-      ic.querySelector('#gb-ac').onclick = () => alert('Taslak: ilan açılmadı. Onaylarsan gerçek sisteme bağlanacak.');
+        ic.querySelector('#gb-ozet').innerHTML = `Satış: <b>${s(m)} GB</b> (${s(m * 1e8)} Noah)<br>Hepsi satılırsa toplam: <b class="gb-fiyat">${tl(m * f)}</b>`; };
+      ic.oninput = oz; oz();
+      ic.querySelector('#gb-ac').onclick = async (e) => {
+        const v = (id) => ic.querySelector(id).value;
+        if (!confirm(`${v('#gb-m')} GB, 1 GB = ${v('#gb-f')} TL fiyatla satışa çıkacak ve karakterinden emanete alınacak. Onaylıyor musun?`)) return;
+        e.target.disabled = true;
+        const r = await rpc('gb_ilan_ac', { p_char: Number(v('#gb-k')), p_gb: Number(v('#gb-m')), p_fiyat: Number(v('#gb-f')), p_min: Number(v('#gb-mn')), p_iban: v('#gb-ib'), p_iban_ad: v('#gb-ia'), p_not: v('#gb-n') });
+        e.target.disabled = false;
+        if (r) { hud.info(`İlan #${r.id} açıldı.`); karakterler = (await sb.rpc('gb_karakterlerim')).data || karakterler; sekme('benim'); }
+      };
     },
-    benim() {
-      ic.innerHTML = `<table class="gb-tablo"><thead><tr><th>İlan</th><th class="sayi">Kalan</th><th class="sayi">Fiyat</th><th>Durum</th><th></th></tr></thead><tbody>
-        ${benim.map((i) => `<tr><td>#${i.id} · ${s(i.gb)} GB</td><td class="sayi">${s(i.kalan)} GB</td><td class="sayi gb-fiyat">${tl(i.fiyat)}</td>
-          <td><span class="gb-durum ${i.bekleyen ? 'rezerve' : i.durum}">${i.bekleyen ? 'Ödeme bekliyor' : i.durum === 'acik' ? 'Açık' : 'Satıldı'}</span></td>
-          <td>${i.bekleyen ? `<div class="gb-not">${i.bekleyen.alici} → ${s(i.bekleyen.gb)} GB · ${tl(i.bekleyen.tutar)}</div><button class="gb-btn" data-onay>Ödeme geldi</button> <button class="gb-btn ikincil" data-sorun>Ödeme gelmedi</button>`
-            : i.durum === 'acik' ? '<button class="gb-btn ikincil" data-kapat>İlanı kapat</button>' : ''}</td></tr>`).join('')}
-        </tbody></table><p class="gb-not" style="margin-top:12px">"Ödeme geldi"ye basınca GB alıcının posta kutusuna gönderilir. "Ödeme gelmedi" derse ayırtma iptal olur, GB tekrar satışa çıkar; anlaşmazlıkta GM inceler.</p>`;
-      ic.onclick = (e) => { if (e.target.matches('[data-onay],[data-sorun],[data-kapat]')) alert('Taslak: işlem yapılmadı.'); };
+    async benim() {
+      const l = (await sb.rpc('gb_ilanlarim')).data || [];
+      ic.innerHTML = l.length ? `<table class="gb-tablo"><thead><tr><th>İlan</th><th class="sayi">Kalan</th><th class="sayi">Fiyat</th><th>Durum</th><th></th></tr></thead><tbody>
+        ${l.map((i) => `<tr><td>#${i.id} · ${s(i.gb)} GB<div class="gb-not">${esc(i.karakter)} · ${once(i.zaman)}</div></td><td class="sayi">${s(i.kalan)} GB${i.ayrili ? `<div class="gb-not">${s(i.ayrili)} ayrılı</div>` : ''}</td><td class="sayi gb-fiyat">${tl(i.fiyat)}</td>
+          <td><span class="gb-durum ${i.durum === 'acik' ? 'acik' : 'bitti'}">${i.durum === 'acik' ? 'Açık' : i.durum === 'kapali' ? 'Kapatıldı' : 'Bitti'}</span></td>
+          <td>${i.alimlar.map((a) => `<div style="margin-bottom:8px"><div class="gb-not">${esc(a.alici)} → ${s(a.gb)} GB · ${tl(a.tutar)} · <b>${esc(a.kod)}</b><br>${a.durum === 'bildirildi' ? 'Alıcı ödedim dedi' : a.durum === 'itiraz' ? 'İtiraz — GM inceliyor' : 'Ayırttı, ödeme bekleniyor (' + kalanSure(a.son) + ')'}</div>
+            ${a.durum === 'itiraz' ? '' : `<button class="gb-btn" data-onay="${a.id}">Ödeme geldi</button> <button class="gb-btn ikincil" data-gelmedi="${a.id}">Ödeme gelmedi</button>`}</div>`).join('')}
+            ${i.durum === 'acik' ? `<button class="gb-btn ikincil" data-kapat="${i.id}">İlanı kapat</button>` : ''}</td></tr>`).join('')}</tbody></table>
+        <p class="gb-not" style="margin-top:12px">"Ödeme geldi"ye bastığında GB alıcının karakterine eklenir — <b>yalnızca para hesabına gerçekten geçtiyse bas</b>. "Ödeme gelmedi": alıcı henüz ödedim dememişse ayırtma iptal olur; ödedim demişse itiraz açılır ve GM inceler.</p>`
+        : '<p class="gb-not">Henüz ilanın yok.</p>';
+    },
+    async alimlar() {
+      const l = (await sb.rpc('gb_alimlarim')).data || [];
+      const ad = { ayrildi: 'Ödeme bekleniyor', bildirildi: 'Satıcı onayı bekleniyor', tamam: 'Tamamlandı', iptal: 'İptal', itiraz: 'İtiraz — GM inceliyor', sure: 'Süresi doldu' };
+      ic.innerHTML = l.length ? l.map((a) => `<div class="icerik-kutu" style="margin-bottom:12px;padding:14px;background:#120a05;border:1px solid #3a2814;display:grid;gap:8px;font-size:13px">
+        <div><b>${s(a.gb)} GB</b> · <span class="gb-fiyat">${tl(a.tutar)}</span> · satıcı ${esc(a.satici)} → ${esc(a.karakter)} <span class="gb-durum ${a.durum === 'tamam' ? 'acik' : a.durum === 'iptal' || a.durum === 'sure' ? 'bitti' : 'rezerve'}">${ad[a.durum] || a.durum}</span></div>
+        ${a.iban ? `<div class="gb-iban">${esc(a.iban.replace(/(.{4})/g, '$1 ').trim())}</div><div>Alıcı adı: <b>${esc(a.iban_ad)}</b> · Açıklamaya yaz: <b>${esc(a.kod)}</b></div>` : ''}
+        ${a.durum === 'ayrildi' ? `<div class="gb-not">Ayırtma ${kalanSure(a.son)} dakika daha geçerli.</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="gb-btn" data-odedim="${a.id}">Ödemeyi yaptım</button><button class="gb-btn ikincil" data-iptal="${a.id}">Ayırtmayı iptal et</button></div>` : ''}
+        </div>`).join('') : '<p class="gb-not">Henüz alımın yok.</p>';
+    },
+    async gm() {
+      const l = (await sb.rpc('gb_gm_itirazlar')).data || [];
+      ic.innerHTML = l.length ? `<table class="gb-tablo"><thead><tr><th>Alım</th><th>Satıcı → Alıcı</th><th class="sayi">Tutar</th><th></th></tr></thead><tbody>
+        ${l.map((a) => `<tr><td>#${a.id} · ilan #${a.ilan}<div class="gb-not">${esc(a.kod)} · IBAN sahibi ${esc(a.iban_ad)}</div></td><td>${esc(a.satici)} → ${esc(a.alici)}</td><td class="sayi">${s(a.gb)} GB · ${tl(a.tutar)}</td>
+          <td><button class="gb-btn" data-gm1="${a.id}">Alıcı haklı (GB ver)</button> <button class="gb-btn ikincil" data-gm0="${a.id}">Ödeme yok (iptal)</button></td></tr>`).join('')}</tbody></table>` : '<p class="gb-not">İtiraz yok.</p>';
     },
   };
-  el.querySelector('.gb-alt-sekme').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of el.querySelectorAll('.gb-alt-sekme button')) x.classList.toggle('aktif', x === b); ic.onclick = null; ciz[b.dataset.g](); };
+  const sekme = (g) => { aktif = g; for (const x of el.querySelectorAll('.gb-alt-sekme button')) x.classList.toggle('aktif', x.dataset.g === g); ic.oninput = null; ciz[g](); };
+  el.querySelector('.gb-alt-sekme').onclick = (e) => { const b = e.target.closest('button'); if (b) sekme(b.dataset.g); };
+  ic.addEventListener('click', async (e) => {
+    const t = e.target, d = t.dataset; let r = null;
+    if (d.onay && confirm('Paranın hesabına geçtiğinden emin misin? GB alıcıya verilecek ve geri alınamaz.')) r = await rpc('gb_onay', { p_alim: Number(d.onay) });
+    else if (d.gelmedi && confirm('Ödeme gelmedi olarak işaretlensin mi?')) r = await rpc('gb_odeme_gelmedi', { p_alim: Number(d.gelmedi) });
+    else if (d.kapat && confirm('İlan kapatılsın mı? Ayrılmamış GB karakterine geri döner.')) r = await rpc('gb_ilan_kapat', { p_ilan: Number(d.kapat) });
+    else if (d.odedim && confirm('Havaleyi yaptın mı? Satıcıya bildirim gidecek.')) r = await rpc('gb_odedim', { p_alim: Number(d.odedim) });
+    else if (d.iptal && confirm('Ayırtma iptal edilsin mi?')) r = await rpc('gb_alim_iptal', { p_alim: Number(d.iptal) });
+    else if (d.gm1 && confirm('Alıcı haklı: GB alıcıya verilsin mi?')) r = await rpc('gb_gm_karar', { p_alim: Number(d.gm1), p_alici_hakli: true });
+    else if (d.gm0 && confirm('Ödeme yok: alım iptal edilsin mi?')) r = await rpc('gb_gm_karar', { p_alim: Number(d.gm0), p_alici_hakli: false });
+    else return;
+    if (r) { hud.info('Tamam.'); karakterler = (await sb.rpc('gb_karakterlerim')).data || karakterler; ciz[aktif](); }
+  });
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-al]'); if (!b) return;
-    const i = ornek.find((x) => x.id === Number(b.dataset.al));
+    const i = ilanlar.find((x) => x.id === Number(b.dataset.al)); if (!i) return;
+    const enAz = Math.min(i.min, i.kalan);
     const m = document.createElement('div'); m.className = 'gb-modal';
-    m.innerHTML = `<div><h3>${i.ad} — GB satın al</h3>
-      <label class="gb-not">Kaç GB? (en az ${s(i.min)}, en çok ${s(i.kalan)})<br><input type="number" id="gb-am" min="${i.min}" max="${i.kalan}" value="${i.min}"></label>
+    m.innerHTML = `<div><h3>${esc(i.ad)} — GB satın al</h3>
+      <label class="gb-not">Kaç GB? (en az ${s(enAz)}, en çok ${s(i.kalan)})<br><input type="number" id="gb-am" min="${enAz}" max="${i.kalan}" value="${enAz}"></label>
+      <label class="gb-not">GB hangi karakterine eklensin?<br>${kSec('gb-ak')}</label>
       <div>Ödenecek: <b class="gb-fiyat" id="gb-at"></b></div>
       <div class="gb-not">"Ayırt" deyince bu miktar 30 dakika senin için ayrılır ve satıcının IBAN'ı gösterilir.</div>
       <div style="display:flex;gap:8px"><button class="gb-btn" id="gb-ay">Ayırt</button><button class="gb-btn ikincil" id="gb-vz">Vazgeç</button></div></div>`;
     const top = () => { m.querySelector('#gb-at').textContent = tl((Number(m.querySelector('#gb-am').value) || 0) * i.fiyat); };
     m.addEventListener('input', top); top(); document.body.append(m);
     m.querySelector('#gb-vz').onclick = () => m.remove();
-    m.querySelector('#gb-ay').onclick = () => {
-      const n = Number(m.querySelector('#gb-am').value) || i.min;
-      m.firstElementChild.innerHTML = `<h3>Ödeme bilgileri</h3>
-        <div>${s(n)} GB için <b class="gb-fiyat">${tl(n * i.fiyat)}</b> gönder:</div>
-        <div class="gb-iban">TR12 3456 7890 1234 5678 9012 34</div><div>Alıcı adı: <b>Ö*** K***</b> (örnek)</div>
-        <div>Açıklamaya yaz: <b>GB-48213</b></div>
-        <div class="gb-not">Ayırtma 29:59 dakika geçerli. Havaleyi yaptıktan sonra "Ödemeyi yaptım" de; satıcı onaylayınca GB oyunda posta kutuna gelir.</div>
-        <div style="display:flex;gap:8px"><button class="gb-btn" id="gb-od">Ödemeyi yaptım</button><button class="gb-btn ikincil" id="gb-ip">Ayırtmayı iptal et</button></div>`;
-      m.querySelector('#gb-od').onclick = () => { alert('Taslak: satıcıya bildirim gitmedi.'); m.remove(); };
-      m.querySelector('#gb-ip').onclick = () => m.remove();
+    m.querySelector('#gb-ay').onclick = async () => {
+      const r = await rpc('gb_ayir', { p_ilan: i.id, p_char: Number(m.querySelector('#gb-ak').value), p_gb: Number(m.querySelector('#gb-am').value) });
+      if (!r) return;
+      m.remove(); hud.info('Ayırtıldı. Ödeme bilgileri Alımlarım bölümünde.'); sekme('alimlar');
     };
   });
-  ciz.al();
+  sekme('al');
 }
 </script>
 </body>
