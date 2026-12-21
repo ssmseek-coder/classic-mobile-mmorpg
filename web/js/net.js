@@ -27,6 +27,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const known = new Map();          // görünen oyuncular: id → meta
   const bekleyen = new Map();       // sessizliği yüzünden gizlenen (PvP dışı) oyuncular: id → meta (paket gelince geri döner)
   const duyuldu = new Map(), kopuk = new Set(), metaIst = new Map();
+  const botMeta = new Map();        // (k179) oyun sunucusu botları: bilgileri WS ile gelir (Realtime 'kim' sorusuna cevap veren yok)
   const GIZLE = 4000;               // PvP dışı: bu kadar sessiz kalan (bağlantısı yavaş/kopuk) oyuncu rakiplerde görünmez
   const PVP_AT = 10000;             // PvP: bağlantısı kopan karakter 10 sn sahada kalır (kaçamaz), sonra herkesten silinir
   const katil = (id, meta) => {
@@ -39,7 +40,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     duyuldu.set(id, performance.now());
     if (kopuk.delete(id)) onKopuk(id, false);
     if (known.has(id)) { if (meta) metaGuncelle(id, meta); return; }
-    const m = meta || bekleyen.get(id);
+    const m = meta || bekleyen.get(id) || botMeta.get(id);
     if (m) { katil(id, m); sayac(); return; }
     // meta'sı bilinmeyen oyuncudan paket geldi (biz sonradan girdik ya da meta kaçtı): bilgisini iste (sık değil)
     const t = metaIst.get(id) || 0; if (performance.now() - t > 1500) { metaIst.set(id, performance.now()); if (subscribed) ch.send({ type: 'broadcast', event: 'kim', payload: { id: me, h: id } }); }
@@ -148,7 +149,10 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
   const MOB_WS_TANI = (() => { try { return /[?&](?:mobws|perf)=1\b/.test(location.search) || localStorage.getItem('ko-mob-ws') === '1'; } catch { return false; } })();
   const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
-  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike, onMobSnapshot: (p) => {
+  const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike,
+    onBotMeta: (id, m) => { if (!m) return; botMeta.set(id, m); if (known.has(id)) metaGuncelle(id, m); },
+    onBotAnim: (a) => { const id = String(a?.id ?? ''); if (id && known.has(id) && typeof a.n === 'string') { duy(id); onAnim(id, a); } },
+    onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;
     const onceki = window.__koMobWs || { paket: 0, mob: 0, sira: 0 };
     mobInterpolasyon?.push(p, performance.now());

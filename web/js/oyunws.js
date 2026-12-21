@@ -15,7 +15,7 @@ export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
 
-export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, mobws = false }) {
+export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, mobws = false }) {
   const pingGizli = new Set();   // gizliyken gönderilen / yanıtı beklenirken sayfa gizlenen pingler
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
@@ -40,6 +40,8 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
       else if (m.t === 'mb' && Array.isArray(m.l)) { const ep = Number(m.epoch) || 0, q = Number(m.q) || 0; if (mobEpoch === ep && q <= mobSeq) { sayac.mobEski = (sayac.mobEski || 0) + 1; return; } if (mobEpoch !== ep) { mobEpoch = ep; mobSeq = 0; } mobSeq = q; sayac.mobPaket = (sayac.mobPaket || 0) + 1; sayac.mobKayit = (sayac.mobKayit || 0) + m.l.length; sayac.mobSonAt = Number(m.at) || Date.now(); sayac.mobSonSira = q; try { onMobSnapshot(m); } catch {} }
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
+      else if (m.t === 'bm' && Array.isArray(m.l)) { for (const b of m.l) try { onBotMeta(String(b.id), b.m); } catch {} }   // (k179) sunucu botlarının bilgisi (ad, ulus, donanım)
+      else if (m.t === 'ba' && Array.isArray(m.l)) { for (const a of m.l) try { onBotAnim(a); } catch {} }   // bot vuruş animasyonu
     };
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };
     ws.onclose = (e) => { durum('kopuk kod=' + (e?.code ?? '?')); kopt(); }; ws.onerror = () => { try { ws?.close(); } catch {} };

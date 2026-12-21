@@ -1,0 +1,304 @@
+// ASGARD — oyun sunucusu botları (k179). 500 bot bellekte, 5 Hz simüle edilir; konumları oyuncu konumlarıyla aynı ızgara yayınından
+// (yalnız yakındaki oyunculara) gider, bilgileri (ad, ulus, donanım) girişte WS ile gönderilir.
+//   Moradon 150 · El Morad Castle 100 (El Morad) · Luferson Castle 100 (Karus) · Ronark Land 150 (yarı yarıya)
+//   Her bot ulusunun başlangıç noktasından doğar, doğurucular (spawner) arasında rastgele dolaşır (sabit rota yok), yakındaki moba vurur, öldürür.
+//   Moradon ve kalelerde botların bir kısmı 2-4 kişilik parti: üyeler lideri izler, onun mobuna vurur.
+//   Ronark Land: karşı ulus oyuncusu / botu 30 m içindeyse saldırır (oyuncuya hasar gerçek). Oyuncu bu botlara bot_pvp_attack ile vurabilir (NP verir).
+//   Veritabanına saniyede tek çağrı: ko98.bot_vds_tick (mob ölümleri, oyuncuya / bota vuruşlar, dirilme) — yalnız service_role.
+// Kapatmak: ortam değişkeni BOTLAR=0.
+import { postJson, getJson } from './db.js';
+
+const SIR = process.env.SUPABASE_SECRET || '';
+export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
+const DAGILIM = [
+  { zone: 'moradon', n: 150, ulus: 0, sev: [12, 45], parti: true },
+  { zone: 'elmo2004', n: 100, ulus: 2, sev: [35, 70], parti: true },
+  { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
+  { zone: 'freezone_b', n: 150, ulus: 0, sev: [70, 80], parti: false, pk: true },
+];
+const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
+
+// tohumlu rastgele (sunucu yeniden başlasa da aynı botlar, aynı adlar)
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const sec = (r, a) => a[Math.floor(r() * a.length)];
+
+const ON = ['Kara', 'Ak', 'Demir', 'Kurt', 'Ejder', 'Gece', 'Buz', 'Ates', 'Kan', 'Golge', 'Yildiz', 'Firtina', 'Dark', 'Shadow', 'Blood', 'Iron', 'Storm', 'Night', 'Death', 'Fire', 'Silent', 'Mad', 'Lord', 'Kral', 'Asi', 'Deli', 'Sessiz', 'Kizil', 'Mavi', 'Gri'];
+const SON = ['Kartal', 'Kurt', 'Han', 'Bey', 'Pasa', 'Slayer', 'Hunter', 'Blade', 'Knight', 'Fang', 'Wolf', 'Hawk', 'Lion', 'Reaper', 'Killer', 'Arrow', 'Soul', 'Heart', 'Ruzgar', 'Yumruk', 'Kilic', 'Ok', 'Ejder', 'Aslan', 'Pars', 'Bora'];
+const AD = ['Emre', 'Mert', 'Burak', 'Can', 'Kaan', 'Arda', 'Efe', 'Baris', 'Onur', 'Serkan', 'Tolga', 'Volkan', 'Cem', 'Deniz', 'Ece', 'Selin', 'Elif', 'Zeynep', 'Melis', 'Asli', 'Kerem', 'Umut', 'Batu', 'Alp', 'Eren', 'Yigit', 'Oguz', 'Tuna', 'Ilkay', 'Sinan', 'Hakan', 'Murat', 'Furkan', 'Berk', 'Ozan'];
+const EK = ['KO', 'tr', 'TR', 'x', 'Pro', '1299', '35', '06', '34', '_', 'Bey', 'Han'];
+function adUret(r, kullanilan) {
+  for (let i = 0; i < 50; i++) {
+    const t = r(); let a;
+    if (t < 0.35) a = sec(r, ON) + sec(r, SON);
+    else if (t < 0.7) a = sec(r, AD) + sec(r, EK);
+    else if (t < 0.85) a = sec(r, AD) + sec(r, SON);
+    else a = sec(r, SON) + Math.floor(10 + r() * 89);
+    a = a.replace(/_$/, '').slice(0, 20);
+    if (a.length >= 3 && !kullanilan.has(a.toLowerCase())) { kullanilan.add(a.toLowerCase()); return a; }
+  }
+  const a = 'Oyuncu' + Math.floor(r() * 99999); kullanilan.add(a.toLowerCase()); return a;
+}
+
+// sınıf: 1 savaşçı (usta 6), 2 rogue (8), 3 büyücü (10), 4 priest (12)
+const IRK = { 1: { 1: [1], 2: [2], 3: [3], 4: [2, 4] }, 2: { 1: [11, 12], 2: [12, 13], 3: [12, 13], 4: [12, 13] } };
+const ZIRH = { 1: [204, 205], 2: [244, 245], 3: [264, 265], 4: [284, 285] };   // Full Plate / Chitin (büyücü: Crystal / Crimson)
+const SILAH = {
+  1: [[[6, 15621000, 0, 12070, 156210000, 0, 0]], [[6, 14621000, 0, 12130, 146210000, 0, 0]]],
+  2: [[[6, 11121000, 0, 0, 111210000, 0, 0], [8, 11121000, 0, 0, 111210000, 0, 0]], [[6, 13111000, 0, 12050, 131110000, 0, 0]]],
+  3: [[[6, 18111000, 0, 0, 181110000, 0, 0]]],
+  4: [[[6, 111335100, 0, 0, 1113351000, 0, 0], [8, 17910200, 0, 0, 179102000, 0, 0]]],
+};
+function donanim(r, sinif, seviye) {
+  const k = ZIRH[sinif][seviye >= 60 || r() < 0.3 ? 1 : 0], g = [];
+  for (const [yuva, parca] of [[1, 3], [4, 1], [10, 2], [12, 4], [13, 5]]) { const org = k * 1e6 + parca * 1e3; g.push([yuva, org / 10, 0, 0, org, 0, 0]); }
+  return g.concat(sec(r, SILAH[sinif]));
+}
+
+export function botlariUret() {
+  const r = rng(1299), kul = new Set(), botlar = [];
+  for (const d of DAGILIM) {
+    let parti = null, partiKalan = 0;
+    for (let i = 0; i < d.n; i++) {
+      const ulus = d.ulus || (i % 2 ? 2 : 1), sinif = 1 + Math.floor(r() * 4), seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0]));
+      const id = `bot:vds:${d.zone}:${String(i + 1).padStart(3, '0')}`;
+      const b = {
+        id, zone: d.zone, anahtar: `${d.zone}|${KANAL}`, pk: !!d.pk, ulus, sinif, cls: sinif * 2 + 4, seviye, irk: sec(r, IRK[ulus][sinif]),
+        yuz: Math.floor(r() * 8), sac: Math.floor(r() * 7), ad: adUret(r, kul), gear: null, yay: false,
+        x: 0, z: 0, yaw: r() * Math.PI * 2, vx: 0, vz: 0, clip: 'breath', s: 0, sonGonder: 0, hazir: false,
+        hedef: null, wp: null, bekle: 0, atk: 0, vurus: 0, gerek: 0, olu: false, oluBitis: 0, diriltIstendi: 0, lider: null, ofs: null, r: rng(i * 7919 + d.zone.length * 104729),
+      };
+      b.gear = donanim(r, sinif, seviye);
+      b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 13111000));
+      if (d.parti) {   // %40 parti: lider + 1-3 üye (aynı ulus)
+        if (partiKalan > 0 && parti && parti.ulus === ulus) { b.lider = parti; b.ofs = { x: (r() - 0.5) * 6, z: (r() - 0.5) * 6 }; partiKalan--; }
+        else if (r() < 0.15) { parti = b; partiKalan = 1 + Math.floor(r() * 3); }
+      }
+      botlar.push(b);
+    }
+  }
+  return botlar;
+}
+
+// Ronark Land kapalı bölgeleri (index.js ile aynı)
+let kapaliMi = () => false;
+export function kapaliAyarla(f) { kapaliMi = f; }
+
+export function botMeta(b) {
+  return { name: b.ad, nation: b.ulus, race: b.irk, face: b.yuz, hair: b.sac, sr: 0, cls: b.cls, level: b.seviye, gear: b.gear, bot: 1 };
+}
+
+export class BotMotoru {
+  constructor({ url, harita, ist }) {
+    this.url = url; this.harita = harita; this.ist = ist;
+    this.botlar = BOTLAR_ACIK ? botlariUret() : [];
+    this.bolge = new Map();    // zone → { mob: Map(id → {id,x,z,olu,boss}), sp: [{x,z}], bas: {1:{x,z},2:{x,z}}, mobT, spT }
+    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] };
+    this.kayitli = false; this.dbMesgul = false; this.zones = null;
+    this.ist.bot = this.botlar.length; this.ist.bot_db_hata = 0; this.ist.bot_mob_olum = 0; this.ist.bot_pk = 0;
+    if (!this.botlar.length) return;
+    setInterval(() => this.tick(), TICK).unref?.();
+    setInterval(() => this.dbTick(), 1000).unref?.();
+    this.hazirla();
+  }
+  meta(anahtar) { return this.botlar.filter((b) => b.anahtar === anahtar).map((b) => ({ id: b.id, m: botMeta(b) })); }
+  bas(b) {
+    const z = this.zones?.get(b.zone); if (!z) return null;
+    const x = b.ulus === 1 ? (z.karus_x ?? z.start_x) : (z.elmo_x ?? z.start_x), zz = b.ulus === 1 ? (z.karus_z ?? z.start_z) : (z.elmo_z ?? z.start_z);
+    return Number.isFinite(x) && Number.isFinite(zz) ? { x, z: zz } : null;
+  }
+  async hazirla() {
+    if (!SIR) { console.warn('botlar: SUPABASE_SECRET yok, botlar kapalı'); return; }
+    try {
+      const zl = DAGILIM.map((d) => d.zone).join(',');
+      const r = await getJson(`${this.url}/rest/v1/zones?id=in.(${zl})&select=id,start_x,start_z,karus_x,karus_z,elmo_x,elmo_z`, { apikey: SIR, 'Accept-Profile': 'ko98' });
+      if (r.durum !== 200 || !Array.isArray(r.json)) throw new Error('zones ' + r.durum);
+      this.zones = new Map(r.json.map((z) => [z.id, z]));
+      for (const d of DAGILIM) await this.spYukle(d.zone);
+      for (const b of this.botlar) {
+        const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
+        b.x = p.x + (b.r() - 0.5) * 16; b.z = p.z + (b.r() - 0.5) * 16; b.hazir = true; b.bekle = Date.now() + b.r() * 20000;   // girişte hepsi birden yürümesin
+      }
+      await this.kaydet();
+    } catch (e) { console.warn('botlar hazırlanamadı', e?.message || e); setTimeout(() => this.hazirla(), 30000).unref?.(); }
+  }
+  async kaydet() {
+    const rl = this.botlar.filter((b) => b.pk).map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
+    if (!rl.length) { this.kayitli = true; return; }
+    const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch((e) => ({ durum: 0, json: String(e) }));
+    if (r.durum >= 200 && r.durum < 300) { this.kayitli = true; console.log('botlar: Ronark kaydı', r.json); }
+    else { this.ist.bot_db_hata++; console.warn('botlar: kayıt hatası', r.durum, JSON.stringify(r.json).slice(0, 200)); setTimeout(() => this.kaydet(), 30000).unref?.(); }
+  }
+  async spYukle(zone) {
+    const r = await getJson(`${this.url}/rest/v1/spawners?zone=eq.${zone}&enabled=eq.true&select=id,x,z,egg`, { apikey: SIR, 'Accept-Profile': 'ko98' });
+    if (r.durum !== 200 || !Array.isArray(r.json)) throw new Error('spawners ' + zone + ' ' + r.durum);
+    const sp = r.json.filter((s) => !s.egg && Number.isFinite(s.x) && Number.isFinite(s.z) && !(zone === 'freezone_b' && kapaliMi(s.x, s.z))).map((s) => ({ x: s.x, z: s.z }));
+    const g = this.bolge.get(zone) || { mob: new Map(), sp: [], mobT: 0 }; g.sp = sp; this.bolge.set(zone, g);
+    await this.mobYukle(zone);
+  }
+  async mobYukle(zone) {
+    const g = this.bolge.get(zone); if (!g) return; g.mobT = Date.now();
+    const r = await getJson(`${this.url}/rest/v1/mob_instances?zone=eq.${zone}&select=id,x,z,dead_until,monsters(boss)`, { apikey: SIR, 'Accept-Profile': 'ko98' }, 10000).catch(() => null);
+    if (!r || r.durum !== 200 || !Array.isArray(r.json)) return;
+    const simdi = Date.now(), yeni = new Map();
+    for (const m of r.json) {
+      if (!Number.isFinite(m.x) || !Number.isFinite(m.z) || Number(m.monsters?.boss) > 0) continue;
+      const eski = g.mob.get(m.id), olu = m.dead_until ? Date.parse(m.dead_until) > simdi : false;
+      yeni.set(m.id, { id: m.id, x: m.x, z: m.z, olu: olu || (eski?.yerelOlu > simdi), yerelOlu: eski?.yerelOlu || 0, vuran: 0 });
+    }
+    g.mob = yeni;
+  }
+
+  hedefSec(b, g) {   // yakındaki canlı mob (aynı moba en çok 2 parti dışı bot)
+    let en = null, ed = MOB_ARA * MOB_ARA;
+    for (const m of g.mob.values()) {
+      if (m.olu || m.vuran >= 2) continue;
+      const d = (m.x - b.x) ** 2 + (m.z - b.z) ** 2; if (d < ed) { ed = d; en = m; }
+    }
+    return en;
+  }
+  wpSec(b, g) {   // sabit rota yok: 40-260 m içindeki rastgele bir doğurucu (Ronark'ta kapalı bölgeden geçmeyen)
+    const aday = g.sp.filter((p) => { const d = Math.hypot(p.x - b.x, p.z - b.z); return d > 40 && d < 260; });
+    for (let i = 0; i < 8 && aday.length; i++) {
+      const p = aday[Math.floor(b.r() * aday.length)];
+      if (b.zone === 'freezone_b') { let kotu = false; for (let k = 1; k < 10; k++) if (kapaliMi(b.x + (p.x - b.x) * k / 10, b.z + (p.z - b.z) * k / 10)) { kotu = true; break; } if (kotu) continue; }
+      return { x: p.x + (b.r() - 0.5) * 10, z: p.z + (b.r() - 0.5) * 10 };
+    }
+    return g.sp.length ? { ...g.sp[Math.floor(b.r() * g.sp.length)] } : null;
+  }
+  yuru(b, tx, tz, dt, dur, hiz = KOSU) {   // hedefe 'dur' kadar yaklaşana dek koş; vardıysa true
+    const dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
+    if (d <= dur) { b.vx = 0; b.vz = 0; if (d > 0.01) b.yaw = Math.atan2(dx, dz); return true; }
+    const adim = Math.min(d - dur, hiz * dt);
+    if (b.zone === 'freezone_b' && kapaliMi(b.x + dx / d * adim, b.z + dz / d * adim)) { b.vx = 0; b.vz = 0; b.wp = null; b.hedef = null; return true; }
+    b.x += dx / d * adim; b.z += dz / d * adim; b.yaw = Math.atan2(dx, dz);
+    b.vx = Math.sin(b.yaw) * hiz; b.vz = Math.cos(b.yaw) * hiz; b.clip = hiz > 3.6 ? 'run' : 'walk';
+    return false;
+  }
+  dusmanSec(b) {   // Ronark: 30 m içindeki karşı ulus oyuncusu, yoksa botu
+    const h = this.harita(b.anahtar), simdi = Date.now();
+    let en = null, ed = PK_MESAFE * PK_MESAFE;
+    for (const o of h.oyuncular.values()) {
+      if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
+      const d = (o.x - b.x) ** 2 + (o.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'oyuncu', id: o.id, o }; }
+    }
+    if (en) return en;
+    for (const k of this.botlar) {
+      if (!k.pk || k.olu || k.ulus === b.ulus || k.zone !== b.zone || !k.hazir || ((this.saldiran.get(k.id) || 0) >= 3 && b.hedef?.id !== k.id)) continue;
+      const d = (k.x - b.x) ** 2 + (k.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'bot', id: k.id, k }; }
+    }
+    return en;
+  }
+
+  tick() {
+    const simdi = Date.now(), dt = TICK / 1000, animlar = new Map();
+    for (const [zone, g] of this.bolge) if (simdi - g.mobT > 5000) this.mobYukle(zone).catch(() => {});
+    for (const g of this.bolge.values()) for (const m of g.mob.values()) { m.vuran = 0; if (m.yerelOlu && m.yerelOlu < simdi) { m.yerelOlu = 0; } }
+    this.saldiran = new Map();   // hedef (oyuncu / bot) → kaç bot saldırıyor: bir oyuncuya en çok 3 bot
+    for (const b of this.botlar) {
+      if (b.hedef?.tur === 'mob' && !b.lider) { const m = this.bolge.get(b.zone)?.mob.get(b.hedef.id); if (m) m.vuran++; }
+      else if (b.hedef && b.hedef.tur !== 'mob' && !b.olu) this.saldiran.set(b.hedef.id, (this.saldiran.get(b.hedef.id) || 0) + 1);
+    }
+    for (const b of this.botlar) {
+      if (!b.hazir) continue;
+      const g = this.bolge.get(b.zone); if (!g) continue;
+      const eskiX = b.x, eskiZ = b.z, eskiClip = b.clip; b.vx = 0; b.vz = 0; b.clip = 'breath';
+      if (b.olu) {
+        if (b.oluBitis && simdi >= b.oluBitis && simdi - b.diriltIstendi > 3000) {   // kapıda yeniden doğ
+          b.diriltIstendi = simdi; this.bekleyen.dirilt.push(b.id);
+          const p = this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }
+          b.hedef = null; b.wp = null;
+        }
+      } else if (simdi < b.bekle) { /* bekliyor */ }
+      else if (b.lider && !b.lider.olu) this.uyeAdim(b, g, simdi, dt, animlar);
+      else this.adim(b, g, simdi, dt, animlar);
+      // yayın: hareket / klip değişince hemen (5 Hz), dururken saniyede bir
+      const h = this.harita(b.anahtar);
+      if (b.x !== eskiX || b.z !== eskiZ || b.clip !== eskiClip || simdi - b.sonGonder > 1000) {
+        b.sonGonder = simdi; b.s++;
+        h.izgara.koy(b.id, b.x, b.z);
+        h.bekle.set(b.id, JSON.stringify({ id: b.id, s: b.s, ts: simdi, x: +b.x.toFixed(2), y: 0, z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), vx: +b.vx.toFixed(2), vz: +b.vz.toFixed(2), c: b.olu ? undefined : b.clip }));
+      }
+    }
+    // vuruş animasyonları: 80 m içindeki oyunculara
+    for (const [anahtar, l] of animlar) {
+      const h = this.harita(anahtar);
+      for (const o of h.oyuncular.values()) {
+        if (o.ws.readyState !== 1 || o.ws.bufferedAmount > 262144) continue;
+        const yakin = l.filter((a) => Math.abs(a.x - o.x) < 80 && Math.abs(a.z - o.z) < 80);
+        if (yakin.length) try { o.ws.send(JSON.stringify({ t: 'ba', l: yakin.map((a) => ({ id: a.id, n: 'attack', h: 0 })) })); } catch {}
+      }
+    }
+  }
+  vur(b, simdi, animlar) {
+    if (simdi - b.atk < VURUS) return false;
+    b.atk = simdi; const l = animlar.get(b.anahtar) || []; l.push({ id: b.id, x: b.x, z: b.z }); animlar.set(b.anahtar, l);
+    return true;
+  }
+  adim(b, g, simdi, dt, animlar) {
+    const menzil = b.yay ? UZAK : MELEE;
+    // Ronark: düşman önceliklidir
+    if (b.pk && this.kayitli) {
+      if (!b.dusmanT || simdi - b.dusmanT > 1000) { b.dusmanT = simdi; const d = this.dusmanSec(b); if (d && (!b.hedef || b.hedef.tur === 'mob' || b.hedef.id !== d.id)) { b.hedef = d; this.saldiran.set(d.id, (this.saldiran.get(d.id) || 0) + 1); } else if (!d && b.hedef && b.hedef.tur !== 'mob') b.hedef = null; }
+      const h = b.hedef;
+      if (h && h.tur !== 'mob') {
+        const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
+        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > PK_MESAFE + 15) { b.hedef = null; return; }
+        if (this.yuru(b, tx, tz, dt, menzil) && this.vur(b, simdi, animlar)) {
+          if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id });
+        }
+        return;
+      }
+    }
+    // farm: mob
+    if (b.hedef?.tur === 'mob') {
+      const m = g.mob.get(b.hedef.id);
+      if (!m || m.olu) { b.hedef = null; b.bekle = simdi + 500 + b.r() * 1500; return; }
+      if (this.yuru(b, m.x, m.z, dt, menzil) && this.vur(b, simdi, animlar)) {
+        if (++b.vurus >= b.gerek) { m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
+      }
+      return;
+    }
+    if (!b.mobT || simdi - b.mobT > 1500) {
+      b.mobT = simdi; const m = this.hedefSec(b, g);
+      if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
+    }
+    // dolaş
+    if (!b.wp) b.wp = this.wpSec(b, g);
+    if (!b.wp) return;
+    if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 5000; }
+  }
+  uyeAdim(b, g, simdi, dt, animlar) {   // parti üyesi: liderin mobuna vurur, yoksa liderin yanında yürür
+    const L = b.lider;
+    if (L.hedef?.tur === 'mob') {
+      const m = g.mob.get(L.hedef.id);
+      if (m && !m.olu) { if (this.yuru(b, m.x + b.ofs.x * 0.4, m.z + b.ofs.z * 0.4, dt, b.yay ? UZAK : MELEE)) this.vur(b, simdi, animlar); return; }
+    }
+    const tx = L.x + b.ofs.x, tz = L.z + b.ofs.z;
+    if (Math.hypot(tx - b.x, tz - b.z) > 120) { b.x = tx; b.z = tz; return; }   // çok geride kaldıysa yanına (ışınlanma)
+    this.yuru(b, tx, tz, dt, 1.2, Math.hypot(tx - b.x, tz - b.z) > 6 ? KOSU : YURU);
+  }
+
+  async dbTick() {
+    if (!SIR || this.dbMesgul || !this.botlar.length) return;
+    const p = this.bekleyen; this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] };
+    this.dbMesgul = true;
+    try {
+      const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_tick`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p }, 8000);
+      if (r.durum < 200 || r.durum >= 300) { this.ist.bot_db_hata++; if (this.ist.bot_db_hata % 30 === 1) console.warn('bot_vds_tick', r.durum, JSON.stringify(r.json).slice(0, 200)); return; }
+      const j = r.json || {};
+      this.ist.bot_mob_olum += Number(j.mob) || 0; this.ist.bot_pk += Number(j.pk) || 0;
+      if (Array.isArray(j.botlar)) {
+        const durum = new Map(j.botlar.map((a) => [a[0], a]));
+        for (const b of this.botlar) {
+          if (!b.pk) continue;
+          const a = durum.get(b.id); if (!a) continue;
+          const olu = a[3] != null;
+          if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; }
+          if (olu) b.oluBitis = Number(a[3]);
+          else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; }
+        }
+      }
+    } catch (e) { this.ist.bot_db_hata++; }
+    finally { this.dbMesgul = false; }
+  }
+}

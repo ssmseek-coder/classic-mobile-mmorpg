@@ -11,6 +11,7 @@ import { mobSnapshotYayin } from './mob-yayin.js';
 import { mobGolgeIzinListesi, mobGolgeIzinli } from './mob-izin.js';
 import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, mobSaldir, savasHazir } from './savas.js';
+import { BotMotoru, kapaliAyarla } from './botlar.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -60,10 +61,10 @@ function harita(a) {
 
 // Kimlik + sahiplik: istemcinin Supabase jetonuyla karakter satırı okunur (RLS yalnız kendi karakterini verir).
 async function dogrula(jeton, char, m = {}) {
-  if (YUK_TESTI && jeton === 'yuk') return { id: String(char), zone: String(m.zone || 'yuk'), x: Number(m.x) || 0, z: Number(m.z) || 0 };
+  if (YUK_TESTI && jeton === 'yuk') return { id: String(char), zone: String(m.zone || 'yuk'), x: Number(m.x) || 0, z: Number(m.z) || 0, nation: 0 };
   if (!SUPABASE_URL || !jeton || !/^\d+$/.test(String(char))) return null;
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z,nation&limit=1`, {
       headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + jeton, 'Accept-Profile': 'ko98' },
     });
     if (!r.ok) return null;
@@ -72,6 +73,8 @@ async function dogrula(jeton, char, m = {}) {
 }
 
 if (savasHazir() && !YUK_TESTI) sicakTut(SUPABASE_URL, process.env.SUPABASE_SECRET);
+kapaliAyarla(ronarkLandKapali);
+const botMotoru = YUK_TESTI ? null : new BotMotoru({ url: SUPABASE_URL, harita, ist });
 
 const sunucu = http.createServer((q, s) => {
   if (q.url === '/saglik') {
@@ -103,11 +106,12 @@ wss.on('connection', (ws) => {
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
       const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI);
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, nation: Number(k.nation) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
+      if (botMotoru) { const l = botMotoru.meta(anahtar); if (l.length) try { ws.send(JSON.stringify({ t: 'bm', l })); } catch {} }   // (k179) bölgedeki botların bilgisi
       return;
     }
     if (o && m.t === 'vur') {                          // { t:'vur', n, mob, mx, mz } → sv_mob_attack (yalnız bayraklı istemci gönderir)
