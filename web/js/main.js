@@ -607,7 +607,7 @@ function koPointerDown(e) {
     const op = pickRemote(e);
     // Sunucu botları oyuncu gibi görünür ancak PvP, ticaret veya hedef saldırısı yapılamaz.
     if (op?.r?.meta?.bot && !state.arena?.saldirabilir?.(op.id)) {   // aynı ulustaki / PvP dışı bot: yalnız hedef çubuğu; düşman bot PvP bölgesinde oyuncu gibi saldırılır
-      state.seciliOyuncu = null; state.combat?.clearTarget?.(); state.npcs?.select?.(null);
+      state.seciliOyuncu = { id: String(op.id), meta: op.r.meta, bot: true }; state.combat?.clearTarget?.(); state.npcs?.select?.(null);   // (k199) seçili kalır: /Party ile bota parti daveti
       hud.target?.({ name: op.r.meta?.name || 'Asgard Bot', level: op.r.meta?.level, hp: 1, max_hp: 1, enemy: false, bot: true, id: String(op.id), nation: op.r.meta?.nation });
       drag.surukle = true; return;
     }
