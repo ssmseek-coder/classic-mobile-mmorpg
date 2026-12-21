@@ -1070,11 +1070,23 @@ export async function startCombat(ctx) {
     n._adt = (n._adt || 0) + dt;
     _ms.center.copy(n.obj.position); _ms.center.y += 1; _ms.radius = 2 * ((n.t?.size || 100) / 100);
     const ekr = _mf.intersectsSphere(_ms);
-    const ara = n === target || n.atkUntil > performance.now() ? 0 : !ekr ? 0.25 : dp > 40 ? 1 / 15 : dp > 20 ? 1 / 30 : 0;
+    // (k194) ekrandaki yakın moblar ve ölüm klibi her kare: 20-40 m'de 30/15 Hz poz yaklaşan mobu ve devrilen cesedi takılır gösteriyordu
+    const ara = n === target || n.atkUntil > performance.now() || n.dying > performance.now() ? 0 : !ekr ? 0.25 : dp > 60 ? 1 / 15 : dp > 35 ? 1 / 30 : 0;
     if (n._adt >= ara) { n.model.update(n._adt); n._adt = 0; }
   }
+  // (k194) mob modelleri sırayla kurulur (karede en çok 1, kuyruk uzunsa 2) ve görüş sınırına girmeden önce hazırlanır:
+  //   birkaç mob aynı anda görünür olunca model kurulumu tek karede birikip oyunu takılttırıyordu
+  const yukKuyruk = [];
+  function yukIsle() {
+    if (!yukKuyruk.length) return;
+    const px = player.position.x, pz = player.position.z;
+    if (yukKuyruk.length > 1) yukKuyruk.sort((a, b) => Math.hypot(b.pos.x - px, b.pos.z - pz) - Math.hypot(a.pos.x - px, a.pos.z - pz));   // en yakın sonda
+    for (let k = yukKuyruk.length > 6 ? 2 : 1; k > 0 && yukKuyruk.length; k--) { const n = yukKuyruk.pop(); n._kuyrukta = false; if (npcs.get(n.id) === n && !n.model) n.load(); }
+  }
+  const yukIste = (n) => { if (!n.model && !n.loading && !n._kuyrukta) { n._kuyrukta = true; yukKuyruk.push(n); } };
   function update(dt, t) {
     mobSahip = [];
+    yukIsle();
     _mf.setFromProjectionMatrix(_mm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     // saldırı modunda silah duruşu; son vuruştan 5 sn sonra normal duruş
     state.savasDurus = (attacking && target) || performance.now() - (state.savasSon || -1e9) < 5000 ? savasDurusu() : null;
@@ -1095,9 +1107,10 @@ export async function startCombat(ctx) {
       const px = player.position.x, pz = player.position.z;
       const dp = Math.hypot(px - n.pos.x, pz - n.pos.z);
       // performans: 70 m ötesindeki moblar çizilmez ve yapay zekâları çalışmaz; isimler yalnızca 15 m içinde
+      if (dp < MOB_GORUS + 25) yukIste(n);   // görüşe girmeden hazırla
       if (dp > MOB_GORUS && !n.aggro) { n.obj.visible = false; continue; }
       n.tag.visible = dp <= 15 && FXN();
-      if (!n.model) n.load();
+      if (!n.model) yukIste(n);
       if (isDead(n)) { if (n.model) mobAnim(n, dt, dp); olumKare(n, dt); continue; }   // ceset: yerinde, ölüm pozunda
       const now = performance.now();
       // ---- çok oyunculu: herkes aynı mobu aynı yerde görsün.
@@ -1150,7 +1163,7 @@ export async function startCombat(ctx) {
           const tSn = Date.now() / 1000;
           const sersem = n.sersemBit > now, yavasK = n.yavasBit > now ? n.yavasK : 1;   // KO büyücü: şimşek sersemletir, buz yavaşlatır
           if (sersem) { /* yerinde kalır */ }
-          else if (engaged) { if (dh > n.t.attack_range * 0.8) { tx = hx; tz = hz; speed = n.t.run * yavasK; } }
+          else if (engaged) { if (dh > n.t.attack_range * (n.kovala ? 0.8 : 0.95)) { n.kovala = true; tx = hx; tz = hz; speed = n.t.run * yavasK; } else n.kovala = false; }   // (k194) eşik aralığı: dur-koş titremesi yok
           else if (n.returning) {   // ortak dolaşma yolundaki yerine koşar
             const g = gezPos(n, tSn); tx = g.x; tz = g.z; speed = n.t.run;
             if (Math.hypot(tx - n.pos.x, tz - n.pos.z) < 0.6) {
