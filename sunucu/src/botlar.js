@@ -56,8 +56,9 @@ function adUret(r, kullanilan) {
 const IRK = { 1: { 1: [1], 2: [2], 3: [3], 4: [2, 4] }, 2: { 1: [11, 12], 2: [12, 13], 3: [12, 13], 4: [12, 13] } };
 const ZIRH = { 1: [204, 205], 2: [244, 245], 3: [264, 265], 4: [284, 285] };   // Full Plate / Chitin (büyücü: Crystal / Crimson)
 const SILAH = {
-  1: [[[6, 15621000, 0, 12070, 156210000, 0, 0]], [[6, 14621000, 0, 12130, 146210000, 0, 0]]],
-  2: [[[6, 11121000, 0, 0, 111210000, 0, 0], [8, 11121000, 0, 0, 111210000, 0, 0]], [[6, 13111000, 0, 12050, 131110000, 0, 0]]],
+  // (k204) en çok +6: eşsiz silahların parıltısı (+7 ve üstü) yok. Rogue: çift Shard (suikastçı) ya da Iron Bow (okçu) — eskiden savaşçı kılıcı Deep Scar taşıyordu
+  1: [[[6, 15621000, 0, 0, 156210000, 0, 0]], [[6, 14621000, 0, 0, 146210000, 0, 0]]],
+  2: [[[6, 11121000, 0, 0, 111210000, 0, 0], [8, 11121000, 0, 0, 111210000, 0, 0]], [[6, 16841000, 0, 0, 168410000, 0, 0]]],
   3: [[[6, 18111000, 0, 0, 181110000, 0, 0]]],
   4: [[[6, 111335100, 0, 0, 1113351000, 0, 0], [8, 17910200, 0, 0, 179102000, 0, 0]]],
 };
@@ -90,7 +91,7 @@ export function botlariUret() {
           const fiyat = Math.max(1000, Math.round(e[1] * (0.8 + r() * 0.5) / 1000) * 1000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + r() * 0.8))) : 1;
           b.pz.l.push([e[0], fiyat, adet]); }
       }
-      b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 13111000));
+      b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 16841000));
       if (d.parti) {   // %40 parti: lider + 1-3 üye (aynı ulus)
         if (partiKalan > 0 && parti && parti.ulus === ulus) { b.lider = parti; b.ofs = { x: (r() - 0.5) * 6, z: (r() - 0.5) * 6 }; partiKalan--; }
         else if (r() < 0.15) { parti = b; partiKalan = 1 + Math.floor(r() * 3); }
