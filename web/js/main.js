@@ -752,7 +752,7 @@ window.visualViewport?.addEventListener('scroll', resize, { passive: true });
 resize();
 // (sekme değiştirince çıkan "Oyundan çık" sorusu kaldırıldı — oyun arkada sürer, arkaplan.js)
 
-let post = null;
+let post = null, postIsi = false, kalabalikIsi = false;   // kalabalikIsi (k200): ısınmanın 3. kademesi — çizilen oyuncu sınırı 20 → 12   // postIsi (k200): ısınma yüzünden ekran sonrası işlem geçici kapalı
 const clock = new THREE.Clock();
 let fpsT = 0, fpsN = 0;
 const KOSU_ANIM = 1;   // koşu/yürüme klibi normal hızda (yalnız hareket hızı düşük)
@@ -1100,7 +1100,7 @@ function tickIc() {
   // (17.12) kalabalık: yalnız en yakın N oyuncunun modeli çizilir / canlandırılır (KO "karakter gösterim sınırı" gibi).
   //   Dokunmatik 20, masaüstü 40; window.__koKalabalik ile değiştirilebilir. Liste yarım saniyede bir yenilenir.
   if (simdi - (_kal.t || 0) > 500) {
-    _kal.t = simdi; const N = Number(window.__koKalabalik) || (window.__koDok ? 20 : 40), px = player.position.x, pz = player.position.z;
+    _kal.t = simdi; const N = Number(window.__koKalabalik) || (window.__koDok ? (kalabalikIsi ? 12 : 20) : 40), px = player.position.x, pz = player.position.z;
     const l = []; for (const r of remotes.values()) { const o = r.obj.position; l.push([Math.hypot(o.x - px, o.z - pz), r]); }
     _kal.izin = l.length > N ? new Set(l.sort((a, b) => a[0] - b[0]).slice(0, N).map((x) => x[1])) : null;
     _kal.sayi = l.length;
@@ -1157,7 +1157,7 @@ function tickIc() {
       r._adt = (r._adt || 0) + dt;
       r.obj.getWorldPosition(_rwp); _rsf.center.copy(_rwp); _rsf.center.y += 1;
       const ekranda = _frus.intersectsSphere(_rsf);
-      const aralik = !ekranda ? 0.25 : mesafe > 50 ? 1 / 15 : mesafe > 30 ? 1 / 30 : (_animSik && mesafe > 12) ? 1 / 30 : 0;   // kalabalıkta 12 m ötesi 30 Hz
+      const aralik = !ekranda ? 0.25 : mesafe > 50 || (_animSik && window.__koDok && mesafe > 22) ? 1 / 15 : mesafe > 30 ? 1 / 30 : (_animSik && mesafe > 12) ? 1 / 30 : 0;   // (k200) telefonda kalabalıkta 22 m ötesi 15 Hz   // kalabalıkta 12 m ötesi 30 Hz
       if (r._adt >= aralik || (ekranda && c.onceBilgi?.())) {
         c.update(r._adt, ['run', 'walk', 'walk_back'].includes(want) ? KOSU_ANIM : 1); r._adt = 0;
         if (ekranda) etiketBasIzle(r.obj.userData.nameTag, c);
@@ -1174,7 +1174,7 @@ function tickIc() {
     if (state.izleyici?.aktif) state.izleyici.kare(dt, clock.elapsedTime);   // GM izleyici görüntüsü (panel tuvaline), ana çizimden önce
     const _r0 = PERF ? performance.now() : 0;
     if (PERF) { renderer.info.autoReset = false; renderer.info.reset(); }   // (Aşama 0) kare başına gerçek çizim komutu / üçgen (ekran sonrası geçiş dahil)
-    if (post && !window.__olc?.postYok) post.render(scene, camera); else renderer.render(scene, camera);
+    if (post && !window.__olc?.postYok && !postIsi) post.render(scene, camera); else renderer.render(scene, camera);
     if (PERF) { _perfR = performance.now() - _r0; _perfC = renderer.info.render.calls; _perfTri = renderer.info.render.triangles; }
     invPreview(dt); if (bubbles.size) tickBubbles(clock.elapsedTime);
     if (!window.__olc?.etiketYok) updateLabels();
@@ -1249,8 +1249,13 @@ function uyarlaCozunurluk(f, now) {
     _prO.dusuk = _prO.ort < 36 ? (_prO.dusuk || now) : 0;
     _prO.iyi = _prO.ort > 57 ? (_prO.iyi || now) : 0;
     const isi = Math.max(1.2, taban - 0.3);
+    // (k200) ilk kademe: ekran sonrası işlem (ton / parlama / pus) kapanır — tam ekran ikinci geçiş ısınan GPU'nun en pahalı işi; ikinci kademe: çözünürlük
+    if (_prO.dusuk && now - _prO.dusuk > 12000 && !postIsi && post?.durum?.()?.tam) { postIsi = true; _prO.dusuk = 0; return; }
     if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= taban + 0.01 && cur > isi + 0.01) { renderer.setPixelRatio(isi); _prO.son = now; _prO.dusuk = 0; return; }
+    if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= isi + 0.01 && !kalabalikIsi) { kalabalikIsi = true; _kal.t = 0; _prO.dusuk = 0; return; }
+    if (_prO.iyi && now - _prO.iyi > 45000 && kalabalikIsi) { kalabalikIsi = false; _kal.t = 0; _prO.iyi = 0; return; }
     if (_prO.iyi && now - _prO.iyi > 45000 && cur < taban - 0.01) { renderer.setPixelRatio(taban); _prO.son = now; _prO.iyi = 0; return; }
+    if (_prO.iyi && now - _prO.iyi > 45000 && postIsi) { postIsi = false; _prO.iyi = 0; return; }
   }
   if (_prO.ort < dus && cur > taban + 0.01) yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05);   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
   else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
