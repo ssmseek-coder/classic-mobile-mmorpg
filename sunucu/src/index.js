@@ -249,6 +249,11 @@ setInterval(() => {
   }
 }, 1000);
 
+// (k234) anıt / Chaos Stone yeniden doğuşu ve süresi dolan Chaos bosslarının temizliği (dakikada bir; başka bir zamanlayıcı yoksa)
+if (SUPABASE_URL && SIR_ANAHTAR && !YUK_TESTI) setInterval(() => {
+  for (const fn of ['anit_dogur', 'chaos_temizle']) fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SIR_ANAHTAR, 'Content-Type': 'application/json', 'Content-Profile': 'ko98' }, body: '{}' }).catch(() => {});
+}, 60000);
+
 // canlı olmayan bağlantıları temizle
 setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
 wss.on('connection', (ws) => { ws.canli = true; ws.on('pong', () => { ws.canli = true; }); });

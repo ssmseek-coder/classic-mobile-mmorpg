@@ -6,7 +6,7 @@ import { loadNpcMeta, hasNpc, createNpc } from './character.js';
 export const TOWER_MODEL = { 1: 'npc_30311', 2: 'npc_30211' };        // Karus / El Morad nöbetçi kulesi (NPC_Looks)
 export const TOWER_NAME = { 1: 'Karus Kulesi', 2: 'El Morad Kulesi' };
 const ULUS = { 0: 'Tarafsız', 1: 'Karus', 2: 'El Morad' };
-const adOf = (t) => t.kind === 'anit' ? `${t.ad || 'Anıt'} (${ULUS[t.nation] || ''})` : (t.ad || TOWER_NAME[t.nation] || 'Kule');
+const adOf = (t) => t.kind === 'anit' ? (t.ad === 'Chaos Stone' ? 'Chaos Stone' : `${t.ad || 'Anıt'} (${ULUS[t.nation] || ''})`) : (t.ad || TOWER_NAME[t.nation] || 'Kule');
 // GM panelinde seçilebilen kule modelleri (NPC_Looks görünümleri)
 export const TOWER_MODELS = [
   { m: 'npc_30311', n: 'Karus Nöbetçi Kulesi', u: 1 },
@@ -170,7 +170,8 @@ export async function startTowers({ zone, world, state, player, sb, character, n
       C()?.floatText?.(e.holder.position.clone().add(new THREE.Vector3(0, Math.min(e.top, 6) + 0.5, 0)), String(d.damage), 'o', true);
       animOyna(e, 'struck');
       e.t.hp = d.hp; e.t.max_hp = d.max_hp; e.t.nation = d.nation; hedefCiz(e);
-      if (d.ele) { e.t.sahip_ulus = d.sahip; hud?.notice?.(`You have destroyed ${e.t.ad || 'the Monument'}! Your nation will earn 10% more national points in this zone.`, 'seviye'); anitBirak(); }
+      if (d.ele && e.t.ad === 'Chaos Stone') { hud?.notice?.('You have destroyed the Chaos Stone! Bosses have appeared around it.', 'seviye'); anitBirak(); }   // (k234)
+      else if (d.ele) { e.t.sahip_ulus = d.sahip; hud?.notice?.(`You have destroyed ${e.t.ad || 'the Monument'}! Your nation will earn 10% more national points in this zone.`, 'seviye'); anitBirak(); }
     } finally { anitMesgul = false; }
   }
   function anitGuncelle() {
