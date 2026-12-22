@@ -4,7 +4,7 @@ import { loadMeta, fromDb, iconHtml, tooltipHtml } from './esya.js';
 import { toFront } from './ko-pencere.js';
 
 export const SANDIK_IKON = 810636000;
-const IT = new Map(), DROP = new Map();
+const IT = new Map(), DROP = new Map(), NOAH = new Map();
 let sbRef = null, pen = null, tip = null, acikSid = null;
 export const mobDropKur = (sb) => { sbRef = sb; };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -29,8 +29,13 @@ export function dropOnYukle(sid) {
   if (!sbRef || !sid) return Promise.resolve([]);
   if (!YUK.has(sid)) YUK.set(sid, (async () => {
     if (!DROP.has(sid)) {
-      const { data } = await sbRef.from('monster_drops').select('item_num,chance').eq('sid', sid).gt('chance', 0).order('chance', { ascending: false });
-      DROP.set(sid, [...new Set((data || []).map((r) => Number(r.item_num)).filter(Boolean))]);
+      // (k221) grup droplarını da açan sunucu fonksiyonu; yoksa (eski veritabanı) doğrudan tablo (grup satırları atlanır)
+      const { data: rp, error: re } = await sbRef.rpc('mob_drop_liste', { p_sid: Number(sid) });
+      if (!re && rp && Array.isArray(rp.items)) { DROP.set(sid, rp.items.map(Number).filter((n) => n > 0)); NOAH.set(sid, !!rp.noah); }
+      else {
+        const { data } = await sbRef.from('monster_drops').select('item_num,chance').eq('sid', sid).gt('chance', 0).order('chance', { ascending: false });
+        DROP.set(sid, [...new Set((data || []).map((r) => Number(r.item_num)).filter((n) => n > 0))]);
+      }
     }
     const l = DROP.get(sid); await esyalar(l); return l.filter((n) => IT.has(n));
   })().catch((e) => { YUK.delete(sid); throw e; }));
@@ -39,7 +44,7 @@ export function dropOnYukle(sid) {
 const renk = (it) => ([4, 12].includes(Number(it?.ItemType)) ? 'cg-u' : '');
 function izgaraHtml(liste) {
   const kol = Math.max(1, Math.min(liste.length, liste.length > 40 ? 10 : liste.length > 24 ? 8 : 6));
-  return `<div class="cg-drop-izgara" style="grid-template-columns:repeat(${kol}, 36px)">${liste.map((n) => `<div class="cg-drop-oge ${renk(IT.get(n))}" data-num="${n}">${iconHtml(IT.get(n), 34)}</div>`).join('') || '<p class="hd-drop-bos">No drops.</p>'}</div>`;
+  return `<div class="cg-drop-izgara" style="grid-template-columns:repeat(${kol}, 36px)">${liste.map((n) => `<div class="cg-drop-oge ${renk(IT.get(n))}" data-num="${n}">${iconHtml(IT.get(n), 34)}</div>`).join('') || `<p class="hd-drop-bos">${izgaraHtml.noah ? 'This monster only drops Noah.' : 'No drops.'}</p>`}</div>`;
 }
 export function dropAc(sid, ad, yer) {
   if (!sbRef || !sid) return;
@@ -64,7 +69,7 @@ export function dropAc(sid, ad, yer) {
     pen.style.left = Math.max(4, Math.min(innerWidth - w - 4, r ? r.left : innerWidth / 2 - w / 2)) + 'px'; pen.style.top = ((r ? r.bottom : 90) + 8) + 'px'; });
   dropOnYukle(sid).then((liste) => {
     if (pen !== benimPen || acikSid !== sid) return;
-    pen.querySelector('.hd-drop-ic').innerHTML = izgaraHtml(liste);
+    izgaraHtml.noah = !!NOAH.get(sid); pen.querySelector('.hd-drop-ic').innerHTML = izgaraHtml(liste);
     const r = yer?.getBoundingClientRect?.(), w = pen.offsetWidth; pen.style.left = Math.max(4, Math.min(innerWidth - w - 4, r ? r.left : innerWidth / 2 - w / 2)) + 'px';
   }).catch(() => { if (pen === benimPen) pen.querySelector('.hd-drop-ic').innerHTML = '<p class="hd-drop-bos">Could not load the drop list.</p>'; });
   void hazir;
