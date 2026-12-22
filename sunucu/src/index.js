@@ -144,6 +144,13 @@ wss.on('connection', (ws) => {
       for (const d of harita(o.anahtar).oyuncular.values()) if (d !== o && d.ws?.readyState === 1) try { d.ws.send(p); } catch {}
       return;
     }
+    // (k211) özel mesaj anında teslim: gönderen pm_gonder ile kaydettikten sonra { t:'pm', to, metin, id, at } → alıcının tüm bağlantılarına (realtime yedek)
+    if (o && m.t === 'pm') {
+      const to = String(Number(m.to) || ''), metin = String(m.metin || '').slice(0, 200), simdi = Date.now(); if (!to || !metin || simdi - (o.pmT || 0) < 300) return; o.pmT = simdi;
+      const p = JSON.stringify({ t: 'pm', id: Number(m.id) || null, from_char: Number(o.id), from_name: o.ad, to_char: Number(to), metin, created_at: m.at || new Date().toISOString() });
+      for (const h of haritalar.values()) { const d = h.oyuncular.get(to) || h.oyuncular.get(Number(to)); if (d?.ws?.readyState === 1) try { d.ws.send(p); } catch {} }
+      return;
+    }
     if (o && m.t === 'mh') { const mob = Number(m.mob); if (Number.isInteger(mob) && mob > 0) mobMotoru.hedefle(o.zone, moblar.bolgeler.get(o.zone)?.mob, mob, o.id, Date.now()); return; }
     if (o && m.t === 'mk') {
       const mob = Number(m.mob); if (!(Number.isInteger(mob) && mob > 0)) return;

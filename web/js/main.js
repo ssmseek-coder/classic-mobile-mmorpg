@@ -1558,7 +1558,7 @@ $('mini-dot').addEventListener('click', (e) => {
         state.combat = await startCombat({ sb: BOOT.sb, character: BOOT.character, world, camera, canvas, state, player, hud, nameSprite, namesOn: () => FX.monsterNames !== false });
         // KO özel mesaj (PM) ve posta kutusu (can çubuğunun yanındaki zarf)
         import('./pm.js').then(({ initPm }) => { state.pm = initPm({ sb: BOOT.sb, character: BOOT.character, hud }); }).catch((e) => console.warn('pm', e));
-        hud.onWhisper = () => { const s = state.seciliOyuncu; if (s?.id && String(s.id) !== String(BOOT.character.id)) state.pm?.ac?.(Number(s.id), s.meta?.name || ''); };   // (8.11) oyuncu seçiliyken sohbet Whisper sekmesi → o oyuncuyla PM penceresi
+        hud.onWhisper = () => { const s = state.seciliOyuncu; if (s?.id && String(s.id) !== String(BOOT.character.id)) state.pm?.ac?.(String(s.id).startsWith('bot:') ? String(s.id) : Number(s.id), s.meta?.name || ''); };   // (8.11) oyuncu seçiliyken sohbet Whisper sekmesi → o oyuncuyla PM penceresi
         import('./mail.js').then(({ initMail }) => { state.mail = initMail({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('mail', e));
         // KO dinlenme (oturma): görev çubuğu otur/kalk düğmesi, otururken EXP
         import('./dinlen.js').then(({ initDinlen }) => { state.dinlen = initDinlen({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('dinlenme', e));
@@ -2394,7 +2394,7 @@ async function startMultiplayer({ sb, character }) {
     }
   };
   hud.listeMenu = (id, ad, x, y) => !!state.arkadas?.listeMenu?.(id, ad, x, y);   // sohbetin solundaki oyuncu listesinde sağ tık (KO re_minimenu_userlist)
-  hud.ozelMesajAc = (id, ad) => (Number(id) ? state.pm?.ac?.(Number(id), ad) : state.pm?.adIle?.(ad));   // oyuncu listesinde sağ tık → özel mesaj penceresi
+  hud.ozelMesajAc = (id, ad) => (String(id).startsWith('bot:') ? state.pm?.ac?.(String(id), ad) : Number(id) ? state.pm?.ac?.(Number(id), ad) : state.pm?.adIle?.(ad));   // oyuncu listesinde sağ tık → özel mesaj penceresi
   hud.oyuncuKaynak = (tur) => {
     const a = state.net?.liste?.(tur) || [];
     if (!a.some((o) => o.ben) && BOOT?.character) a.push({ id: String(BOOT.character.id), name: BOOT.character.name, nation: BOOT.character.nation, level: BOOT.character.level, ben: true });

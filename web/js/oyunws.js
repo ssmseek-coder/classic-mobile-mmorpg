@@ -42,6 +42,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
       else if (m.t === 'bm' && Array.isArray(m.l)) { for (const b of m.l) try { onBotMeta(String(b.id), b.m); } catch {} }   // (k179) sunucu botlarının bilgisi (ad, ulus, donanım)
       else if (m.t === 'ba' && Array.isArray(m.l)) { for (const a of m.l) try { onBotAnim(a); } catch {} }   // bot vuruş animasyonu
+      else if (m.t === 'pm') { try { dispatchEvent(new CustomEvent('ko-ws-pm', { detail: m })); } catch {} }   // (k211) özel mesaj
       else if (m.t === 'c') { try { dispatchEvent(new CustomEvent('ko-ws-sohbet', { detail: m })); } catch {} }   // (k208) sohbet
       else if (m.t === 'bpv') { try { dispatchEvent(new CustomEvent('ko-bot-vurus', { detail: m })); } catch {} }   // (k202) parti botunun öldürdüğü mob (ödül bende)
       else if (m.t === 'bpk') { try { dispatchEvent(new CustomEvent('ko-bot-parti', { detail: m })); } catch {} }   // (k193) bota parti daveti yanıtı

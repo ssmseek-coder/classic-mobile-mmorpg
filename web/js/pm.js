@@ -59,20 +59,37 @@ export function initPm({ sb, character, hud }) {
     const ch = document.querySelector('.ko-chat'); const r = ch?.getBoundingClientRect();
     const alt = r && r.height ? Math.max(0, innerHeight - r.top) + 3 : 214;
     // ilk PM 2. sütun 4. satırdan başlar (bir sütun sağda, üç satır yukarıda), oradan yukarı doğru dizilir
-    if (sekmeler) sekmeler.style.bottom = (alt + 3 * 22) + 'px';
+    const dok = matchMedia('(pointer: coarse)').matches;   // (k211) telefonda küçültülen konuşmalar ekranın sol kenarında, üstten aşağı (USKO)
+    if (sekmeler) { if (dok) { sekmeler.style.top = '30%'; sekmeler.style.bottom = 'auto'; sekmeler.style.flexDirection = 'column'; } else sekmeler.style.bottom = (alt + 3 * 22) + 'px'; }
     let sag = 0; if (sekmeler?.isConnected) for (const c of sekmeler.children) if (!c.hidden) sag = Math.max(sag, c.getBoundingClientRect().right);
     const sol = sag ? sag + 4 : 4;
-    for (const k of kisiler.values()) if (k.el?.isConnected && !k.tasindi) { const z = k.L ? PMZ : 1; k.el.style.left = sol / z + 'px'; k.el.style.bottom = alt / z + 'px'; k.el.style.top = 'auto'; }   // KO pencere %80 (zoom): konum zoom'a bölünür
+    for (const k of kisiler.values()) if (k.el?.isConnected && !k.tasindi) { const z = k.L ? (k.zoom || PMZ) : 1; k.el.style.left = sol / z + 'px'; k.el.style.bottom = alt / z + 'px'; k.el.style.top = 'auto'; }   // KO pencere %80 (zoom): konum zoom'a bölünür
   }
   addEventListener('resize', yerlestir); setInterval(yerlestir, 1000);
   const silKey = (id) => `ko-pm-sil-${me}-${id}`;
   const silinen = (id) => { try { return Number(localStorage.getItem(silKey(id))) || 0; } catch { return 0; } };
   async function gecmisiSil(k) {
+    if (botMu(k.id)) return;
     let son = 0; try { const { data } = await sb.from('pm_mesaj').select('id').or(`and(from_char.eq.${me},to_char.eq.${k.id}),and(from_char.eq.${k.id},to_char.eq.${me})`).order('id', { ascending: false }).limit(1); son = Number(data?.[0]?.id) || 0; } catch {}
     try { localStorage.setItem(silKey(k.id), String(Math.max(son, k.sonId || 0))); } catch {}
   }
+  const botMu = (id) => String(id ?? '').startsWith('bot:');
+  // (k211) sunucu botuna özel mesaj: veritabanına gitmez, bot birkaç saniye içinde kısa bir cevap yazar
+  const BOT_CEVAP = ['Selam!', 'Şu an farm atıyorum, sonra konuşalım.', 'Partiye gel istersen.', 'Aleyküm selam.', 'Pazarda uygun fiyat var, bak istersen.', 'Bugün Bifrost\'a giriyor musun?', 'Afk değilim, kasıyorum :)', 'Tamamdır.', 'Ronark\'ta görüşürüz.', 'Teşekkürler, sana da iyi oyunlar.'];
+  function botCevap(k) {
+    const metin = BOT_CEVAP[Math.floor(Math.random() * BOT_CEVAP.length)];
+    setTimeout(() => gelen({ id: null, from_char: k.id, from_name: k.ad, to_char: me, metin, created_at: new Date().toISOString(), bot: true }), 1500 + Math.random() * 2500);
+  }
+  const gorulen = new Set();   // aynı mesaj iki yoldan (oyun sunucusu + realtime) gelirse bir kez
+  async function pmGonder(k, t) {
+    if (botMu(k.id)) { satir(k, { from_char: me, metin: t, created_at: new Date().toISOString() }); botCevap(k); return; }
+    const { data: d, error } = await sb.rpc('pm_gonder', { p_char: me, p_hedef: k.id, p_metin: t });
+    if (error || !d?.ok) { hud.notice?.(error?.message || d?.reason || 'The message could not be sent.', 'hata'); return; }
+    satir(k, { from_char: me, metin: d.metin, created_at: d.at });
+    dispatchEvent(new CustomEvent('ko-ws-gonder', { detail: { t: 'pm', to: k.id, metin: d.metin, id: d.id ?? null, at: d.at } }));
+  }
   function kisi(id, ad) {
-    id = Number(id);
+    id = botMu(id) ? String(id) : Number(id);
     let k = kisiler.get(id);
     if (!k) { k = { id, ad: ad || 'Oyuncu', el: null, sekme: null, okunmamis: 0, yuklendi: false }; kisiler.set(id, k); }
     if (ad) k.ad = ad;
@@ -125,6 +142,7 @@ export function initPm({ sb, character, hud }) {
   }
   async function gecmis(k) {
     if (k.yuklendi) return; k.yuklendi = true;
+    if (botMu(k.id)) return;
     const { data } = await sb.from('pm_mesaj').select('*').or(`and(from_char.eq.${me},to_char.eq.${k.id}),and(from_char.eq.${k.id},to_char.eq.${me})`).order('id', { ascending: false }).limit(30);
     const log = k.el?.querySelector('.pm-log'); if (log) log.innerHTML = '';
     const sinir = silinen(k.id);   // pencere kapatılınca geçmiş silinir: o andan önceki mesajlar bir daha gösterilmez
@@ -162,9 +180,7 @@ export function initPm({ sb, character, hud }) {
     const gonder = async () => {
       const t = inp.value.trim(); if (!t) return;
       inp.value = '';
-      const { data: d, error } = await sb.rpc('pm_gonder', { p_char: me, p_hedef: k.id, p_metin: t });
-      if (error || !d?.ok) { hud.notice?.(error?.message || d?.reason || 'The message could not be sent.', 'hata'); return; }
-      satir(k, { from_char: me, metin: d.metin, created_at: d.at });
+      await pmGonder(k, t);
     };
     el.addEventListener('click', (e) => {
       const em = e.target.closest('.pm-emolar span'); if (em) { inp.value += em.textContent; el.querySelector('.pm-emolar').hidden = true; inp.focus(); return; }
@@ -191,6 +207,13 @@ export function initPm({ sb, character, hud }) {
     const inp = L.input('edit_chat', { maxLength: 200 }); if (inp) inp.classList.add('pm-yazi');
     kutuKur(L, k);
     document.body.append(el);
+    // (k211) sağ alt köşeden sürükleyerek pencere büyür / küçülür (%60-%160); boyut hatırlanır
+    { k.zoom = PMZ * (Number(localStorage.getItem('ko-pm-olcek')) || 1); el.style.zoom = String(k.zoom);
+      const t = document.createElement('div'); t.className = 'pmo-boyut'; t.title = 'Boyutlandır'; el.append(t); let d = null;
+      t.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); const r = el.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, w: r.width, z: k.zoom }; t.setPointerCapture(e.pointerId); });
+      t.addEventListener('pointermove', (e) => { if (!d) return; const f = Math.max(0.6, Math.min(1.6, (d.w + Math.max(e.clientX - d.x, e.clientY - d.y)) / d.w * d.z / PMZ)); k.zoom = PMZ * f; el.style.zoom = String(k.zoom); });
+      const bit = () => { if (!d) return; d = null; try { localStorage.setItem('ko-pm-olcek', String(k.zoom / PMZ)); } catch {} yerlestir(); };
+      t.addEventListener('pointerup', bit); t.addEventListener('pointercancel', bit); }
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
     el.addEventListener('keydown', (e) => e.stopPropagation()); el.addEventListener('keyup', (e) => e.stopPropagation());
     // kaydırma çubuğu: ▲ / ▼, tekerlek, tutamak
@@ -203,7 +226,7 @@ export function initPm({ sb, character, hud }) {
     // başlıktan sürükle (çift tık: yerine koy)
     { const bar = document.createElement('div'); bar.className = 'pmo-tutma'; el.append(bar); let d = null;
       bar.addEventListener('pointerdown', (e) => { const r = el.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; bar.setPointerCapture(e.pointerId); e.preventDefault(); });
-      bar.addEventListener('pointermove', (e) => { if (!d) return; k.tasindi = true; el.style.left = Math.min(innerWidth - 60, Math.max(0, e.clientX - d.dx)) / PMZ + 'px'; el.style.top = Math.min(innerHeight - 30, Math.max(0, e.clientY - d.dy)) / PMZ + 'px'; el.style.bottom = 'auto'; });
+      bar.addEventListener('pointermove', (e) => { if (!d) return; k.tasindi = true; el.style.left = Math.min(innerWidth - 60, Math.max(0, e.clientX - d.dx)) / (k.zoom || PMZ) + 'px'; el.style.top = Math.min(innerHeight - 30, Math.max(0, e.clientY - d.dy)) / (k.zoom || PMZ) + 'px'; el.style.bottom = 'auto'; });
       const bit = () => (d = null); bar.addEventListener('pointerup', bit); bar.addEventListener('pointercancel', bit);
       bar.addEventListener('dblclick', () => { k.tasindi = false; yerlestir(); }); }
     // (+) seçenek: yazı boyu (Small / Medium / Large) + saydamlık (◀ ▶) + Store
@@ -222,9 +245,7 @@ export function initPm({ sb, character, hud }) {
     const gonder = async () => {
       const t = inp.value.trim(); if (!t) return;
       inp.value = '';
-      const { data: d, error } = await sb.rpc('pm_gonder', { p_char: me, p_hedef: k.id, p_metin: t });
-      if (error || !d?.ok) { hud.notice?.(error?.message || d?.reason || 'The message could not be sent.', 'hata'); return; }
-      satir(k, { from_char: me, metin: d.metin, created_at: d.at });
+      await pmGonder(k, t);
     };
     inp?.addEventListener('keydown', (e) => { if (e.key === 'Enter') gonder(); if (e.key === 'Escape') { el.hidden = true; sekmeGuncelle(k); } });
     k.el = el; k.gonder = gonder;
@@ -244,6 +265,7 @@ export function initPm({ sb, character, hud }) {
   // gelen mesaj
   function gelen(m) {
     if (Number(m.to_char) !== me) return;
+    if (!m.bot) { const an = m.id ? 'i' + m.id : `${m.from_char}|${m.metin}`; if (gorulen.has(an)) return; gorulen.add(an); if (gorulen.size > 300) gorulen.clear(); }
     // KO Whisper Mode Settings: PM · Common / Clan/Union / Friend — kapalı türden gelen mesaj gösterilmez
     { const S = window.koSecenek || {}, gonderen = Number(m.from_char);
       const arkadas = (window.koArkadasIdleri?.() || []).includes(gonderen), klan = (window.koKlanUyeIdleri?.() || []).includes(gonderen);
@@ -256,9 +278,13 @@ export function initPm({ sb, character, hud }) {
     if (!k.el?.isConnected || k.el.hidden) { k.okunmamis++; hud.info?.(`${m.from_name} has sent you a private message.`, 'ozel'); }
     sekmeGuncelle(k);
   }
+  addEventListener('ko-ws-pm', (e) => { const m = e.detail; if (m?.from_char && m.metin) gelen(m); });   // (k211) oyun sunucusundan anında
   sb.channel('pm-' + me).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pm_mesaj', filter: `to_char=eq.${me}` }, ({ new: m }) => { if (m) gelen(m); }).subscribe();
   // sohbetten: /pm Ad mesaj
   async function adIle(ad, metin) {
+    { const R = window.__ko?.remotes, al = String(ad || '').toLowerCase();   // (k211) sunucu botu adıyla
+      if (R) for (const [id, r] of R) if (String(id).startsWith('bot:') && String(r?.meta?.name || '').toLowerCase() === al) {
+        await ac(String(id), r.meta.name); const k = kisiler.get(String(id)); if (metin && k) pmGonder(k, metin); return; } }
     const { data: d } = await sb.rpc('pm_ad', { p_char: me, p_ad: ad });
     if (!d?.ok) { hud.notice?.(d?.reason || 'The player could not be found.', 'hata'); return; }
     await ac(d.id, d.name);

@@ -6602,3 +6602,7 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 /* (k173) mobil oyuncu çerçevesi (k99_hp): HP kırmızı, P altında FPS */
 .mc-kui [data-id="Progress_HP"] .st1, .mc-kui [data-id="Progress_HP"] > .kui-img:last-child { background: linear-gradient(#ff4a4a, #d01010 55%, #860000) !important; filter: none !important; }
 .mc-kui .mc-fps { position: absolute; display: block; line-height: 12px; font-size: 10px; }
+
+/* (k211) özel mesaj penceresi boyutlandırma tutamağı */
+.ko-pmo .pmo-boyut { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; cursor: nwse-resize; touch-action: none; z-index: 5;
+  background: linear-gradient(135deg, transparent 50%, rgba(232,205,150,.55) 50%, rgba(232,205,150,.55) 58%, transparent 58%, transparent 70%, rgba(232,205,150,.55) 70%, rgba(232,205,150,.55) 78%, transparent 78%); }

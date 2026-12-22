@@ -106,6 +106,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   };
   ch.on('broadcast', { event: 'chat' }, ({ payload }) => sohbetAl(payload));
   addEventListener('ko-ws-sohbet', (e) => sohbetAl(e.detail));
+  addEventListener('ko-ws-gonder', (e) => { try { oyunWs?.ozel?.(e.detail); } catch {} });   // (k211) başka modüllerden oyun sunucusuna mesaj (özel mesaj)
 
   let ilkBaglanti = true, sonDurum = '';
   ch.subscribe(async (status) => {
