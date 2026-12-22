@@ -77,6 +77,9 @@ export async function iletisimIstek(q, s, izinli) {
   l.push(simdi); sinir.set(ip, l); if (sinir.size > 5000) sinir.clear();
   const kayit = { t: new Date().toISOString(), ip, ad, eposta, konu, metin };
   appendFile('/tmp/asgard-iletisim.jsonl', JSON.stringify(kayit) + '\n').catch(() => {});   // yedek kayıt
+  // (k217) sunucu firması dışarıya SMTP'yi (465/587) kapatıyor: varsayılan olarak mesaj yalnız yedeğe yazılır, e-postayı site (FormSubmit) gönderir.
+  //   SMTP_ACIK=1 ile eski yol (doğrudan Gmail) yeniden açılır.
+  if (process.env.SMTP_ACIK !== '1') { console.log('[iletisim] kayıt:', ad, eposta, konu); return cevap(200, { ok: true, yedek: true }); }
   const user = process.env.SMTP_USER, pass = process.env.SMTP_PASS;
   if (!user || !pass) { console.warn('[iletisim] SMTP ayarlı değil, mesaj yalnız yedeğe yazıldı'); return cevap(503, { ok: false, reason: 'Mesaj sistemi henüz hazır değil, lütfen daha sonra dene.' }); }
   try {

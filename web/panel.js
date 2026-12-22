@@ -321,12 +321,18 @@ const PAGES = {
       <p class="soluk"><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`;
     $('#f-iletisim', el).addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f));
+      if (d.web) return;   // bot tuzağı
+      if (String(d.mesaj || '').trim().length < 10) return flash('Mesajın en az 10 karakter olmalı.');
       busy(f, true);
+      // (k217) e-posta FormSubmit ile gider (sunucu firması SMTP'yi kapatıyor); oyun sunucusuna da yedek kayıt düşülür
+      fetch('https://ws.euroko.pro/iletisim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }).catch(() => {});
       try {
-        const r = await fetch('https://ws.euroko.pro/iletisim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
+        const r = await fetch('https://formsubmit.co/ajax/ssmseek@gmail.com', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ Ad: d.ad, 'E-posta': d.eposta, Konu: d.konu, Mesaj: d.mesaj, email: d.eposta, _replyto: d.eposta, _subject: `[EUROKO İletişim] ${d.konu} — ${d.ad}`, _template: 'table', _captcha: 'false' }) });
         const j = await r.json().catch(() => ({}));
-        if (r.ok && j.ok) { flash('Mesajın gönderildi. En kısa sürede e-posta ile dönüş yapacağız.', 'tamam'); f.reset(); }
-        else flash(j.reason || 'Mesaj gönderilemedi, lütfen daha sonra tekrar dene.');
+        if (r.ok && String(j.success) === 'true') { flash('Mesajın gönderildi. En kısa sürede e-posta ile dönüş yapacağız.', 'tamam'); f.reset(); }
+        else if (/activat/i.test(j.message || '')) flash('Mesaj sistemi ilk kez kuruluyor; yönetici onayladıktan sonra mesajlar iletilecek. Lütfen biraz sonra tekrar dene.');
+        else flash('Mesaj gönderilemedi, lütfen daha sonra tekrar dene.');
       } catch { flash('Bağlantı kurulamadı, lütfen daha sonra tekrar dene.'); }
       busy(f, false);
     });
