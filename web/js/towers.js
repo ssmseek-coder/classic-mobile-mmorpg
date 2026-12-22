@@ -232,7 +232,9 @@ export async function startTowers({ zone, world, state, player, sb, character, n
         e.holder.visible = d < 160 && !(e.t.kind === 'anit' && (e.t.hp ?? e.t.max_hp) <= 0);
         e.tag.visible = d < 60;
         if (e.api && d < 80) e.api.update(dt);
-        if (e.ring.visible) e.ring.material.opacity = selected === e ? 0.9 : 0.5;
+        // (k232) GM hasar alanı halkası yalnız GM panelinde seçilen kulede (tüm kulelerin büyük kırmızı halkaları ekranı kaplıyordu)
+        e.ring.visible = isGm() && e.t.kind !== 'anit' && selected === e;
+        if (e.ring.visible) e.ring.material.opacity = 0.9;
       }
       for (let i = shots.length - 1; i >= 0; i--) {
         const s = shots[i]; s.t += dt / 0.35;
