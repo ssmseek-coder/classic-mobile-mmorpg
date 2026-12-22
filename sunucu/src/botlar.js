@@ -11,11 +11,11 @@ import { postJson, getJson } from './db.js';
 const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
 const DAGILIM = [
-  { zone: 'moradon', n: 50, ulus: 0, sev: [12, 45], parti: true },   // (k193) Moradon 50 bot
-  { zone: 'elmo2004', n: 100, ulus: 2, sev: [35, 70], parti: true },
-  { zone: 'karus2004', n: 100, ulus: 1, sev: [35, 70], parti: true },
-  { zone: 'freezone_b', n: 150, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
-  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
+  { zone: 'moradon', n: 20, ulus: 0, sev: [12, 45], parti: true },   // (k206) %60 azaltıldı: 450 → 180
+  { zone: 'elmo2004', n: 40, ulus: 2, sev: [35, 70], parti: true },
+  { zone: 'karus2004', n: 40, ulus: 1, sev: [35, 70], parti: true },
+  { zone: 'freezone_b', n: 60, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
+  { zone: 'moradon', n: 20, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
