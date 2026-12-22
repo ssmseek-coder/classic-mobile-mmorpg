@@ -100,6 +100,16 @@ export function initYetenekPenceresi(sk, getMe) {
       import('./skill-preset.js').then((M) => M.skillPresetAc({ sb: BAG?.sb, character: BAG?.character, hud: BAG?.hud || window.__ko?.hud, adlar, yanina: el, onUygula: () => yenileBilgi().catch(() => {}) })).catch((e) => console.warn('skill preset', e));
     });
   }
+  // (k231) Skill Point satırının sağına "Reset" düğmesi: yetenek puanlarını sıfırlar (Platinum Premium ücretsiz, diğerleri seviyeye göre Noah; main.js onay penceresi)
+  { const sp = sk.get('string_skillpoint');
+    if (sp && !el.querySelector('.ko-skill-reset')) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ko-skill-reset'; b.textContent = 'Reset'; b.title = 'Reset skill points (Platinum Premium: free)';
+      const L = parseFloat(sp.style.left) || 0, T = parseFloat(sp.style.top) || 0, W = parseFloat(sp.style.width) || 40, H = parseFloat(sp.style.height) || 14;
+      Object.assign(b.style, { left: (L + W + 36) + 'px', top: (T - 3) + 'px', height: (H + 6) + 'px' });
+      b.addEventListener('pointerdown', (e) => e.stopPropagation());
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); dispatchEvent(new CustomEvent('ko-yetenek-sifirla-iste')); });
+      el.append(b);
+    } }
   // (6.11) KO Save Quickslot penceresi (re_hotkeypreset)
   if (sk.get('btn_preset_hotkey')) sk.click('btn_preset_hotkey', () => import('./hotkey-preset.js').then((M) => M.hotkeyPresetAc({ character: BAG?.character || window.__ko?.character, state: window.__ko?.state, hud: BAG?.hud || window.__ko?.hud, yanina: el })).catch((e) => console.warn('save quickslot', e)));
   for (const a of yuvalar) { a.style.pointerEvents = 'auto'; a.classList.add('ko-yetenek-yuva'); }

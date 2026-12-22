@@ -1743,8 +1743,11 @@ $('mini-dot').addEventListener('click', (e) => {
         };
         // yetenek penceresindeki Reset skill: KO yetenek puanı sıfırlama (ücret seviyeye göre) — sunucu skill_reset
         addEventListener('ko-yetenek-sifirla-iste', async () => {
-          const { data: u } = await BOOT.sb.rpc('reset_ucret_bilgi', { p_char: BOOT.character.id }).then((r) => r, () => ({ data: null }));
-          const ucret = u?.reskill != null ? `\nCost (level ${u.level}): ${Number(u.reskill).toLocaleString('en-US')} Noah` : '';
+          // (k231) Platinum Premium: ücretsiz; diğerleri seviyeye göre Noah (skill_reset_bilgi yoksa eski reset_ucret_bilgi)
+          let ucret = '';
+          const { data: b2, error: e2 } = await BOOT.sb.rpc('skill_reset_bilgi', { p_char: BOOT.character.id }).then((r) => r, () => ({ error: true }));
+          if (!e2 && b2) ucret = b2.platinum ? '\nPlatinum Premium: FREE' : `\nCost (level ${b2.level}): ${Number(b2.ucret).toLocaleString('en-US')} Noah${b2.gold != null && b2.gold < b2.ucret ? ' (not enough Noah)' : ''}`;
+          else { const { data: u } = await BOOT.sb.rpc('reset_ucret_bilgi', { p_char: BOOT.character.id }).then((r) => r, () => ({ data: null })); if (u?.reskill != null) ucret = `\nCost (level ${u.level}): ${Number(u.reskill).toLocaleString('en-US')} Noah`; }
           hud.soru?.('Reset skill', `Do you want to reset all your distributed skill points?${ucret}`, async () => {
             const { data: d, error } = await BOOT.sb.rpc('skill_reset', { p_char: BOOT.character.id });
             if (error || d?.ok === false) { hud.notice(error?.message || d?.mesaj || 'Failed to reset skills.', 'hata'); return; }

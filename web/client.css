@@ -6624,3 +6624,7 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 .dp-vip-sure { margin-left: auto; color: #7fe07f; }
 .dp-vip-sure.dp-vip-yok { color: #ff7b6b; }
 .dp-vip .dp-ara, .dp-vip .dp-ara-btn { display: none; }
+/* (k231) yetenek penceresi: Skill Point satırında Reset düğmesi */
+.ko-skill-reset { position: absolute; z-index: 5; min-width: 58px; padding: 0 8px; border: 1px solid #c9a24a; border-radius: 3px; background: linear-gradient(#8a2a1a, #4a120a);
+  color: #ffe9b0; font: 700 11px Tahoma, Arial, sans-serif; text-shadow: 1px 1px #000; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 1px #000; }
+.ko-skill-reset:active { filter: brightness(1.25); transform: scale(.96); }
