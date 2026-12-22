@@ -759,7 +759,6 @@ export async function startCombat(ctx) {
         if (Number(data.np_kazanc) > 0) { hud.info?.(`Earned ${data.np_kazanc} National Points`, 'np-kazanc'); state.inv?.stats?.(); }   // Atross/Riote gibi özel moblar NP verir
         if (!(n.olumYer && performance.now() - n.olumYer.t < 3000)) n.olumYer = { x: n.pos.x, z: n.pos.z, t: performance.now() };
         if (data.box) { state.loot?.drop(data, { x: n.olumYer.x, z: n.olumYer.z, name: n.t.name, mob: n.id }); n.kutu = data.box; }
-        if (state.ghost && data.box && !state.loot) hud.info?.(`[GM tanı] sandık #${data.box}: sandık modülü yüklenmemiş`, 'hata');   // (k224) geçici tanı
         n.aggro = false;
         // KO gibi: ölüm animasyonu oynar, ceset 10 sn yerde kalır, sonra kaybolur
         n.dying = performance.now() + (n.kutu != null && data.box ? 20000 : 10000); olum(n);   // sandıklı ceset sandık kalkana dek (20 sn) yatar
