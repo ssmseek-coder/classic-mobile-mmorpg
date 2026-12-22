@@ -12,8 +12,9 @@ const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
 const DAGILIM = [
   { zone: 'moradon', n: 20, ulus: 0, sev: [12, 45], parti: true },   // (k206) %60 azaltıldı: 450 → 180
-  { zone: 'elmo2004', n: 40, ulus: 2, sev: [35, 70], parti: true },
-  { zone: 'karus2004', n: 40, ulus: 1, sev: [35, 70], parti: true },
+  // (k207) El Morad ve Lüferson kalelerinde her mob noktasında (birbirine 100 m.den yakın doğurucular bir bölge) tek okçu; noktasından ayrılmaz
+  { zone: 'elmo2004', n: 0, ulus: 2, sev: [35, 70], parti: false, spot: true },
+  { zone: 'karus2004', n: 0, ulus: 1, sev: [35, 70], parti: false, spot: true },
   { zone: 'freezone_b', n: 60, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
   { zone: 'moradon', n: 20, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
@@ -71,6 +72,7 @@ function donanim(r, sinif, seviye) {
 export function botlariUret() {
   const r = rng(1299), kul = new Set(), botlar = [];
   for (const d of DAGILIM) {
+    if (d.spot) continue;   // nokta okçuları doğurucular yüklenince (BotMotoru.hazirla)
     let parti = null, partiKalan = 0;
     for (let i = 0; i < d.n; i++) {
       const ulus = d.ulus || (i % 2 ? 2 : 1), sinif = 1 + Math.floor(r() * 4), seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0]));
@@ -100,6 +102,25 @@ export function botlariUret() {
     }
   }
   return botlar;
+}
+
+// (k207) nokta okçuları: doğurucular 100 m içinde kümelenir (mob bölgesi), her kümeye bir rogue okçu (Iron Bow, rogue zırhı)
+export function noktaOkculari(d, sp) {
+  const kume = [];
+  for (const p of sp) { const k = kume.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < 100); if (k) { k.n++; k.x += (p.x - k.x) / k.n; k.z += (p.z - k.z) / k.n; } else kume.push({ x: p.x, z: p.z, n: 1 }); }
+  const r = rng(7001 + d.zone.length * 31), kul = new Set();
+  return kume.map((c, i) => {
+    const seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0])), irk = sec(r, IRK[d.ulus][2]);
+    const b = {
+      id: `bot:vds:${d.zone}_ok:${String(i + 1).padStart(3, '0')}`, zone: d.zone, anahtar: `${d.zone}|${KANAL}`, pk: false, ulus: d.ulus, sinif: 2, cls: 8, seviye, irk,
+      yuz: Math.floor(r() * 8), sac: Math.floor(r() * 7), ad: adUret(r, kul), gear: null, yay: true,
+      x: c.x, z: c.z, yaw: r() * Math.PI * 2, vx: 0, vz: 0, clip: 'breath', s: 0, sonGonder: 0, hazir: true,
+      hedef: null, wp: null, bekle: Date.now() + r() * 15000, atk: 0, vurus: 0, gerek: 0, olu: false, oluBitis: 0, diriltIstendi: 0, lider: null, ofs: null, r: rng(i * 6151 + 977),
+      spot: { x: c.x, z: c.z },
+    };
+    b.gear = donanim(r, 2, seviye).filter((g) => ![6, 8].includes(g[0])).concat([[6, 16841000, 0, 0, 168410000, 0, 0]]);
+    return b;
+  });
 }
 
 // Ronark Land kapalı bölgeleri (index.js ile aynı)
@@ -146,8 +167,11 @@ export class BotMotoru {
       if (r.durum !== 200 || !Array.isArray(r.json)) throw new Error('zones ' + r.durum);
       this.zones = new Map(r.json.map((z) => [z.id, z]));
       for (const d of DAGILIM) await this.spYukle(d.zone);
+      for (const d of DAGILIM) if (d.spot) { const l = noktaOkculari(d, this.bolge.get(d.zone)?.sp || []); this.botlar.push(...l); console.log('botlar: nokta okçusu', d.zone, l.length); }
+      this.ist.bot = this.botlar.length;
       for (const b of this.botlar) {
         const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
+        if (b.spot) continue;   // nokta okçusu: noktasında doğar
         if (b.pz) { const o = ORS; b.x = o.x + b.pz.dx; b.z = o.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
         b.x = p.x + (b.r() - 0.5) * 16; b.z = p.z + (b.r() - 0.5) * 16; b.hazir = true; b.bekle = Date.now() + b.r() * 20000;   // girişte hepsi birden yürümesin
       }
@@ -192,6 +216,7 @@ export class BotMotoru {
     let en = null, ed = MOB_ARA * MOB_ARA;
     for (const m of g.mob.values()) {
       if (m.olu || m.vuran >= 2) continue;
+      if (b.spot && Math.hypot(m.x - b.spot.x, m.z - b.spot.z) > 70) continue;   // (k207) nokta okçusu yalnız kendi noktasındaki moblara
       const d = (m.x - b.x) ** 2 + (m.z - b.z) ** 2; if (d < ed) { ed = d; en = m; }
     }
     return en;
@@ -324,8 +349,8 @@ export class BotMotoru {
       b.mobT = simdi; const m = (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
       if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
     }
-    // dolaş
-    if (!b.wp) b.wp = this.wpSec(b, g);
+    // dolaş (nokta okçusu noktasının 8 m çevresinde bekler)
+    if (!b.wp) b.wp = b.spot ? { x: b.spot.x + (b.r() - 0.5) * 16, z: b.spot.z + (b.r() - 0.5) * 16 } : this.wpSec(b, g);
     if (!b.wp) return;
     if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 5000; }
   }
