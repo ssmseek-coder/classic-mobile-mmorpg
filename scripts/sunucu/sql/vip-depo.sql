@@ -14,6 +14,8 @@ from ko98.items i where i.num = 990001000
 on conflict do nothing;
 
 -- 2) Power-Up Store (yalnız yoksa)
+-- (id sayacı tablodaki en büyük id'nin gerisinde kalmış olabilir: elle eklenen satırlar)
+select setval(pg_get_serial_sequence('ko98.pus_esya', 'id'), greatest((select coalesce(max(id), 1) from ko98.pus_esya), 1));
 insert into ko98.pus_esya (kategori, item_num, ad, fiyat, adet, sira, aktif, aciklama, beta)
 select 7, 990100000, 'VIP Storage Key (30 gün)', 500, 1, 0, true, 'Envanterde VIP sekmesi: 30 gün boyunca her yerden erişilen 48 yuvalık VIP depo.', b
 from (values (false), (true)) v(b)
