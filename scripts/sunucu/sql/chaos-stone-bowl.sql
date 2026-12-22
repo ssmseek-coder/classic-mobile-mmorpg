@@ -14,7 +14,7 @@ begin
   select * into t from towers where zone = 'freezone_b' and kind = 'anit' and ad = 'Chaos Stone' limit 1;
   if t.id is null then
     insert into towers (zone, nation, x, z, dir, damage, range, model, kind, hp, max_hp, ad)
-    values ('freezone_b', 0, g.x, g.z, 0, 0, 0, 'npc_30020', 'anit', 200000, 200000, 'Chaos Stone') returning * into t;
+    values ('freezone_b', 0, g.x, g.z, 0, 0, 1, 'npc_30020', 'anit', 200000, 200000, 'Chaos Stone') returning * into t;
     raise notice 'Chaos Stone eklendi: #% (%, %)', t.id, round(g.x::numeric), round(g.z::numeric);
   else
     update towers set x = g.x, z = g.z, updated_at = now() where id = t.id;
