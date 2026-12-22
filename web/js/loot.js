@@ -289,6 +289,9 @@ export async function startLoot({ sb, character, world, state, player, hud, came
       if (var_ && at) { var_.obj.position.set(at.x, state.heightAt(at.x, at.z), at.z); if (at.name) var_.row.mob_name ||= at.name; return; }
       add({ id: data.box, zone, x: data.box_x, z: data.box_z, owner: character.id, items: data.drops || [], gold: data.box_gold || 0, mob_name: at?.name, mob_id: at?.mob ?? null, expires_at: new Date(Date.now() + 20000).toISOString() }, at);
       const b = boxes.get(data.box); if (b) state.pet?.kutuDustu?.(data.box, b.obj.position.x, b.obj.position.z);   // peri / pet Toplama: otomatik toplama
+      // (k224) geçici GM tanısı: sandık nereye kondu / neden konmadı (Ronark'ta görünmüyor bildirimi)
+      if (state.ghost) { const t = boxes.get(data.box); const o = t?.obj?.position; const k = t?.obj; let gorunur = !!k; for (let q = k; q; q = q.parent) if (q.visible === false) gorunur = false;
+        hud.info?.(`[GM tanı] sandık #${data.box} ${t ? `x${o.x.toFixed(1)} y${o.y.toFixed(1)} z${o.z.toFixed(1)} model=${k.userData.model ? 'npc' : k.userData.yedek ? 'yedek' : 'yükleniyor'} sahnede=${!!k.parent?.parent} görünür=${gorunur} oyuncu y${player.position.y.toFixed(1)}` : `EKLENMEDİ zone=${zone} süre=${new Date(Date.now() + 20000).toISOString().slice(11, 19)}`}`, 'soluk'); }
     },
     /** sandık penceresini aç (test / kısayol) */
     ac(id) { open(id); },
