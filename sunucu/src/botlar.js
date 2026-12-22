@@ -11,12 +11,12 @@ import { postJson, getJson } from './db.js';
 const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
 const DAGILIM = [
-  { zone: 'moradon', n: 20, ulus: 0, sev: [12, 45], parti: true },   // (k206) %60 azaltıldı: 450 → 180
+  { zone: 'moradon', n: 10, ulus: 0, sev: [12, 45], parti: true },   // (k206) %60 azaltıldı: 450 → 180
   // (k207) El Morad ve Lüferson kalelerinde her mob noktasında (birbirine 100 m.den yakın doğurucular bir bölge) tek okçu; noktasından ayrılmaz
   { zone: 'elmo2004', n: 0, ulus: 2, sev: [35, 70], parti: false, spot: true },
   { zone: 'karus2004', n: 0, ulus: 1, sev: [35, 70], parti: false, spot: true },
-  { zone: 'freezone_b', n: 60, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
-  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
+  { zone: 'freezone_b', n: 30, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
+  { zone: 'moradon', n: 25, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
@@ -86,7 +86,7 @@ export function botlariUret() {
       };
       b.gear = donanim(r, sinif, seviye);
       if (d.pazar) {   // (k209) Moradon meydanı (343, 365) çevresinde 10 × 5 tezgâh, 7 m × 8 m aralık; satıcı meydanın ortasına bakar
-        const sut = i % 10, sat = Math.floor(i / 10) % 5, dx = PAZAR_MERKEZ.x - ORS.x + (sut - 4.5) * 7 + (r() - 0.5) * 2, dz = PAZAR_MERKEZ.z - ORS.z + (sat - 2) * 8 + (r() - 0.5) * 2;
+        const sut = i % 5, sat = Math.floor(i / 5) % 5, dx = PAZAR_MERKEZ.x - ORS.x + (sut - 2) * 14 + (r() - 0.5) * 2, dz = PAZAR_MERKEZ.z - ORS.z + (sat - 2) * 8 + (r() - 0.5) * 2;
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
         b.pz = { k: -(1001 + i), dx, dz, yaw: Math.hypot(mx, mz) > 1 ? Math.atan2(mx, mz) : r() * Math.PI * 2, b: sec(r, PZ_BASLIK), l: [] };
         const n = 3 + Math.floor(r() * 5), kul = new Set();
@@ -110,7 +110,7 @@ export function noktaOkculari(d, sp) {
   const kume = [];
   for (const p of sp) { const k = kume.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < 100); if (k) { k.n++; k.x += (p.x - k.x) / k.n; k.z += (p.z - k.z) / k.n; } else kume.push({ x: p.x, z: p.z, n: 1 }); }
   const r = rng(7001 + d.zone.length * 31), kul = new Set();
-  return kume.map((c, i) => {
+  return kume.filter((_, j) => j % 2 === 0).map((c, i) => {   // (k217) yarısı: her iki kümeden birinde okçu
     const seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0])), irk = sec(r, IRK[d.ulus][2]);
     const b = {
       id: `bot:vds:${d.zone}_ok:${String(i + 1).padStart(3, '0')}`, zone: d.zone, anahtar: `${d.zone}|${KANAL}`, pk: false, ulus: d.ulus, sinif: 2, cls: 8, seviye, irk,

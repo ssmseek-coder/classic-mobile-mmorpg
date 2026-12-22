@@ -1101,7 +1101,7 @@ function tickIc() {
   //   Dokunmatik 20, masaüstü 40; window.__koKalabalik ile değiştirilebilir. Liste yarım saniyede bir yenilenir.
   if (simdi - (_kal.t || 0) > 500) {
     _kal.t = simdi; const N = Number(window.__koKalabalik) || (window.__koDok ? (kalabalikIsi ? 12 : 20) : 40), px = player.position.x, pz = player.position.z;
-    const l = []; for (const r of remotes.values()) { const o = r.obj.position; l.push([Math.hypot(o.x - px, o.z - pz), r]); }
+    const l = []; for (const r of remotes.values()) { const o = r.obj.position; l.push([Math.hypot(o.x - px, o.z - pz) + (r.meta?.bot ? 1e5 : 0), r]); }   // (k217) gerçek oyuncular sınırda botlardan önce gelir (pazar/parti botları kalabalığında görünmez kalmasınlar)
     _kal.izin = l.length > N ? new Set(l.sort((a, b) => a[0] - b[0]).slice(0, N).map((x) => x[1])) : null;
     _kal.sayi = l.length;
   }
