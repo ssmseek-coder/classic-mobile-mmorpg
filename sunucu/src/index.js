@@ -305,4 +305,5 @@ setInterval(() => {
 }, 100);
 
 sunucu.listen(PORT, HOST, () => console.log('oyun sunucusu dinliyor', PORT));
-process.on('SIGTERM', () => { wss.close(); sunucu.close(() => process.exit(0)); });
+// (k214) kapanış: açık WS / keep-alive bağlantıları beklenmez (systemd 90 sn bekleyip öldürüyordu → yeniden başlatma sırasında site formu ve oyun bağlantısı düşüyordu)
+process.on('SIGTERM', () => { for (const c of wss.clients) try { c.terminate(); } catch {} wss.close(); sunucu.close(() => process.exit(0)); sunucu.closeAllConnections?.(); setTimeout(() => process.exit(0), 2000).unref(); });
