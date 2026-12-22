@@ -10,7 +10,7 @@ begin
   delete from arazi_parca where zone = 'freezone_b'; get diagnostics n = row_count;
   for r in select * from dunya_objeleri where zone = 'freezone_b' and aktif for update loop
     update dunya_objeleri set aktif = false, updated_at = now() where id = r.id;
-    insert into dunya_obje_log(obje_id, char_id, islem, onceki, sonraki) values (r.id, null, 'kaldir', to_jsonb(r), to_jsonb(r) || jsonb_build_object('aktif', false));
+    insert into dunya_obje_log(obje_id, char_id, islem, onceki, sonraki) values (r.id, (select id from characters where lower(name) = 'gamemaster' limit 1), 'kaldir', to_jsonb(r), to_jsonb(r) || jsonb_build_object('aktif', false));
     m := m + 1;
   end loop;
   raise notice 'Ronark Land: % arazi parçası sıfırlandı, % obje kaldırıldı', n, m;
