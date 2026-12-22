@@ -48,7 +48,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     obj.position.set(x, state.heightAt(x, z), z); obj.rotation.y = Math.random() * 6.28;
     obj.userData.box = row.id; group.add(obj);
     // sandık düşme ışık efekti (30601) kapatıldı (istek)
-    boxes.set(row.id, { row, obj });
+    boxes.set(row.id, { row, obj, t0: Date.now() });
     if (row.mob_id != null) state.combat?.cesetTut?.(row.mob_id, row.id);   // KO: ceset sandıkla birlikte yerde kalır, cesede tıklayınca sandık açılır
     onYukle((row.items || []).filter(Boolean));
   }
@@ -75,6 +75,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     for (const [id, b] of boxes) {
       if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 52) continue;   // (k214) otomatik toplama menzili 40 → 52 m (+%30)
       if (b.row.owner != null && Number(b.row.owner) !== Number(character.id)) continue;
+      if (Date.now() - (b.t0 || 0) < 1500) continue;   // (k223) sandık önce görünsün (otomatik toplama anında alıp 'sandık düşmüyor' gibi görünüyordu)
       // (k219) kararlı toplama: elle açılan sandığın isteği sürerken bile diğer sandıklar beklemez; aynı sandık 2,5 sn'de bir denenir,
       //   3 kez başarısız olan sandık (çanta dolu / başkasının) bırakılır ve hata satırı sohbeti doldurmaz
       if (Date.now() - (otoDeneme.get(id) || 0) < 2500 || (otoHata.get(id) || 0) >= 3) continue;
