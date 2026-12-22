@@ -6614,7 +6614,7 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 .ko-target .hd-drop-dug small { font: bold 6.5px/1 Tahoma, Verdana, sans-serif; color: #f4e1a6; text-shadow: 1px 1px 0 #000; letter-spacing: .3px; margin-top: 1px; }
 .ko-target .hd-drop-dug:active { filter: brightness(1.25); transform: translateY(-50%) scale(.94); }
 /* (k227) envanterde VIP sekmesi + VIP depo penceresi */
-.ko-vip-sekme { position: absolute !important; top: 7px !important; right: 92px !important; z-index: 4200 !important; height: 23px; padding: 0 7px 0 3px; display: flex; align-items: center; gap: 3px;
+.ko-vip-sekme { position: absolute !important; top: 7px !important; left: 14px !important; right: auto !important; z-index: 4200 !important; height: 23px; padding: 0 7px 0 3px; display: flex; align-items: center; gap: 3px;
   border: 1px solid #c9a24a; border-radius: 3px; background: linear-gradient(#5a3a18, #24160a); color: #ffd76a; font: 700 10px Tahoma, Arial, sans-serif; text-shadow: 1px 1px #000; cursor: pointer; pointer-events: auto !important; }
 .ko-vip-sekme i { width: 18px; height: 18px; background: url(assets/ui/vip-kilit.png) center/contain no-repeat; }
 .ko-vip-sekme.kilitli { filter: grayscale(.85) brightness(.75); border-color: #6b5228; color: #b9a77a; }

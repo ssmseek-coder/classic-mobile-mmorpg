@@ -50,7 +50,7 @@ const elementOf = (it) => { const u = Number(it.ItemType) === 4; if (u && !essiz
   return ok(it.FireDamage) ? 1 : ok(it.IceDamage) ? 2 : ok(it.LightningDamage) ? 3 : ok(it.PoisonDamage) ? 4 : 0; };
 // kuşanılı eşya listesi (karakter modeli için) — envanter penceresi kurulmadan önce de kullanılır
 // BETA eşyası (KaynakNum): model / efekt kaynak eşyanın numarasıyla
-const girisOf = (slot, row, it) => ({ slot, org: it.org, num: Number(it.KaynakNum) || row.item_num, el: elementOf(it), sonuk: Number(it.ItemType) === 4 && !essizParlar(it.strName), res: it.ModelRes || 0, efekt: it.Efekt ?? null, reb: rebOf(it), toz: tozOf(row, it) });
+const girisOf = (slot, row, it) => ({ slot, org: it.org, num: Number(it.KaynakNum) || row.item_num, el: elementOf(it), sonuk: Number(it.ItemType) === 4 && !essizParlar(it.strName), tip: Number(it.ItemType) || 0, res: it.ModelRes || 0, efekt: it.Efekt ?? null, reb: rebOf(it), toz: tozOf(row, it) });
 // reb parlaklığı: yalnız rebirth eşyası (ItemType 12), kendi (+N) seviyesiyle
 function rebOf(it) { const n = Number(/\(\+(\d+)\)/.exec(it?.strName || '')?.[1] || 0); return [11, 12].includes(Number(it?.ItemType)) ? n : 0; }
 // KO CPlayerBase::DurabilitySet: dayanıklılık %70 ve altı → Misc\\Dust_Soft, %30 ve altı → Misc\\Dust_Hard (modelin dokusuyla çarpılır)

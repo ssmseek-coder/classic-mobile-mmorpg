@@ -91,7 +91,8 @@ export function gearCodes(equip) {
     if (Number(e.reb) > 0 && !e.sonuk && ORG_FX[e.org]) fx = ORG_FX[e.org];
     // (3.11) KO Item_Org'un kendi efekti (eşsiz silahlar: Raptor → 12070 uniq_poison + 12071 uniq_poisonp, Deep Scar → uniq_ice …):
     // eşyanın Item_Ext efekti yoksa orijinal tablodaki efekt kimliği (org-efekt.json, Item_Org sütun 25 / 1000)
-    if (!fx && !e.sonuk && ORG_FX[e.org]) fx = ORG_FX[e.org];
+    // (k228) normal (eşsiz olmayan) üst sınıf silah Item_Org parıltısını yalnız reverse / rebirth olunca alır (+6 zehirsiz Raptor parlamaz); eşsizler (ItemType 4) eskisi gibi
+    if (!fx && !e.sonuk && ORG_FX[e.org] && (Number(e.reb) > 0 || Number(e.tip) === 4 || e.tip == null)) fx = ORG_FX[e.org];
     // (3.11) rebirth (reb) silahlar: Item_Ext'te kendi efekti yok → aynı silahın elementli (+40…) satırının KO efekti (ör. Raptor → zehir 12031)
     if (!fx && Number(e.reb) > 0 && ext != null && EFEKT[ext]) for (let k = 40; k < 100; k++) { const v = EFEKT[ext][k]; if (v) { fx = v; break; } }   // sonuk: eşsiz silah +6 altı (Scorpion Bow +3 altı) parlamaz
     // GM özel eşyası: efekt null = otomatik (element), 0 = yok, 1-4 element parıltısı, diğer = KO eşya efekti (fx kimliği)
