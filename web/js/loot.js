@@ -19,12 +19,15 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     const g = new THREE.Group();
     const hit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = 0.45; g.add(hit); g.userData.hit = hit;
-    if (hasNpc(CHEST)) createNpc(CHEST).then((m) => { if (m) { m.group.scale.setScalar(0.55); g.add(m.group); g.userData.model = m; } }).catch(() => {});
-    else {
+    // (k222) sandık modeli bazı haritalarda yüklenemezse (NPC paketi yok / hata) sandık görünmez kalıyordu: her durumda basit sandık yedeği
+    const yedek = () => { if (g.userData.model || g.userData.yedek) return; g.userData.yedek = true;
       const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0x7a4a1c }));
       b.position.y = 0.3; g.add(b);
-      const l = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.65), new THREE.MeshLambertMaterial({ color: 0xc89a3a })); l.position.y = 0.62; g.add(l);
-    }
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.65), new THREE.MeshLambertMaterial({ color: 0xc89a3a })); l.position.y = 0.62; g.add(l); };
+    if (hasNpc(CHEST)) {
+      const z = setTimeout(yedek, 4000);
+      createNpc(CHEST).then((m) => { clearTimeout(z); if (m) { if (g.userData.yedek) g.clear(), g.add(hit); m.group.scale.setScalar(0.55); g.add(m.group); g.userData.model = m; } else yedek(); }).catch(() => { clearTimeout(z); yedek(); });
+    } else yedek();
     return g;
   }
   function add(row, at) {
