@@ -23,6 +23,12 @@ export function koKomutKur({ sb, character, state, hud, player, say }) {
   const sekme = (id) => document.querySelector(`#kohud [data-id="${id}"]`)?.click();
 
   const K = {
+    // ---- GM: /notice metin → tüm oyunculara sarı duyuru (yetki sunucuda denetlenir)
+    notice: async (arg) => {
+      const t = String(arg || '').trim(); if (!t) return sohbeteYaz('/notice ');
+      const { error } = await sb.rpc('gm_announce', { p_char: me, p_text: t.slice(0, 200) });
+      if (error) hud.notice?.(/yetki|gm|izin|permission/i.test(error.message) ? 'Only GMs can send a notice.' : error.message, 'hata');
+    },
     // ---- Private
     pm: async (arg) => {
       const m = /^(\S+)\s*(.*)$/.exec(arg || '');
