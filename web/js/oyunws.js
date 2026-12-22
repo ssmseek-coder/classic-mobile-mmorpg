@@ -15,7 +15,7 @@ export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
 
-export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, onMeta = null, onHazir = null, mobws = false }) {
+export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, onMeta = null, onHazir = null, onCanli = null, onAyril = null, mobws = false }) {
   const pingGizli = new Set();   // gizliyken gönderilen / yanıtı beklenirken sayfa gizlenen pingler
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
@@ -44,6 +44,8 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'ba' && Array.isArray(m.l)) { for (const a of m.l) try { onBotAnim(a); } catch {} }   // bot vuruş animasyonu
       else if (m.t === 'm' && m.id && m.m) { try { onMeta?.(String(m.id), m.m); } catch {} }   // (k213) gerçek oyuncu bilgisi
       else if (m.t === 'ml' && Array.isArray(m.l)) { for (const x of m.l) try { onMeta?.(String(x.id), x.m); } catch {} }
+      else if (m.t === 'cv' && Array.isArray(m.l)) { try { onCanli?.(m.l); } catch {} }   // (k216) yakındaki bağlı / hayalet oyuncular
+      else if (m.t === 'ayr' && m.id) { try { onAyril?.(String(m.id)); } catch {} }
       else if (m.t === 'pm') { try { dispatchEvent(new CustomEvent('ko-ws-pm', { detail: m })); } catch {} }   // (k211) özel mesaj
       else if (m.t === 'c') { try { dispatchEvent(new CustomEvent('ko-ws-sohbet', { detail: m })); } catch {} }   // (k208) sohbet
       else if (m.t === 'bpv') { try { dispatchEvent(new CustomEvent('ko-bot-vurus', { detail: m })); } catch {} }   // (k202) parti botunun öldürdüğü mob (ödül bende)

@@ -58,10 +58,9 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const now = performance.now();
     for (const id of [...known.keys()]) {
       const sus = now - (duyuldu.get(id) ?? now);
-      if (PVP && !known.get(id)?.bot) {   // sunucu botları: PvP sessizlik kuralı yok (25 sn tolerans, "bağlantı koptu" satırı çıkmaz)
-        if (sus > GIZLE && !kopuk.has(id)) { kopuk.add(id); onKopuk(id, true); }   // herkes anında görür: "bağlantı koptu"
-        if (sus > GIZLE + PVP_AT) cik(id, 'pvp_dc');
-      } else if (sus > (known.get(id)?.bot ? 25000 : GIZLE)) cik(id, 'sessiz');
+      // (k216) "bağlantı koptu" kuralı kaldırıldı: oyun sunucusu saniyede bir yakındakilerin canlılığını bildirir (arka plandaki / kilit ekranındaki
+      //   oyuncu 10 dk haritada kalır). Yalnız ne konum ne canlılık bildirimi gelen oyuncu 8 sn sonra (oyun sunucusu yoksa 4 sn) kalkar.
+      if (sus > (known.get(id)?.bot ? 25000 : oyunWs?.hazir ? 8000 : GIZLE)) cik(id, 'sessiz');
     }
     for (const [id] of bekleyen) if (now - (duyuldu.get(id) ?? 0) > 120000) bekleyen.delete(id);
   }, 1000);
@@ -69,8 +68,8 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   ch.on('broadcast', { event: 'kim' }, ({ payload }) => { if (payload && String(payload.h) === me) sendMeta(true); });
   ch.on('broadcast', { event: 'bye' }, ({ payload }) => {
     const id = payload && String(payload.id); if (!id || id === me || !known.has(id)) return;
-    if (PVP) { duyuldu.set(id, performance.now() - GIZLE - 1); kopuk.add(id); onKopuk(id, true); }   // PvP: sayfayı kapatan/yenileyen 10 sn sahada kalır
-    else cik(id, 'ayrildi');
+    if (PVP && oyunWs?.hazir) return;   // (k216) PvP: çıkan karakter oyun sunucusunun canlılık bildirimiyle 10 sn sahada kalır (kaçamaz), "bağlantı koptu" satırı yok
+    cik(id, 'ayrildi');
   });
   let wsVar = false;   // oyun sunucusu deneme bağlantısı açıksa yinelenen paketleri ele
   const posGel = (payload) => {
@@ -161,6 +160,8 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike,
     onMeta: (id, m) => { if (id !== me && m) duy(id, m); },   // (k213) gerçek oyuncu bilgisi oyun sunucusundan
     onHazir: () => setTimeout(() => sendMeta(true), 100),
+    onCanli: (l) => { for (const x of l) { const id = String(x); if (id !== me) duy(id); } },   // (k216) sunucu "haritada" diyorsa kaybolmaz
+    onAyril: (id) => { if (known.has(id)) cik(id, 'bye'); },
     onBotMeta: (id, m) => { if (!m) return; botMeta.set(id, m); if (known.has(id)) metaGuncelle(id, m); },
     onBotFx: (id, p) => { if (p && known.has(id)) onFx(id, p); },
     onBotAnim: (a) => { const id = String(a?.id ?? ''); if (id && known.has(id) && typeof a.n === 'string') { duy(id); onAnim(id, a); } },
@@ -246,7 +247,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     kontrol(id) { genel.send({ type: 'broadcast', event: 'kontrol', payload: { id: String(id) } }); },
     dost(p) { genel.send({ type: 'broadcast', event: 'dost', payload: { ...p, id: String(p.id), from: me } }); },
     /** oyundan çıkış / sekme kapanışı: varlık kaydı hemen silinir → diğer oyunculardan anında kalkar */
-    ayril() { try { oyunWs?.kapat(); } catch {} try { ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }); } catch {} try { genel.untrack(); } catch {} try { clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); } catch {} },
+    ayril() { try { oyunWs?.ozel?.({ t: 'cikis' }); } catch {} try { oyunWs?.kapat(); } catch {} try { ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }); } catch {} try { genel.untrack(); } catch {} try { clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); } catch {} },
     /** bölge kanalı bağlı mı + son durum (bağlantı denetimi için) */
     bagli: () => subscribed, durum: () => sonDurum,
     pvp(p) { ch.send({ type: 'broadcast', event: 'pvp', payload: { ...p, from: me } }); },

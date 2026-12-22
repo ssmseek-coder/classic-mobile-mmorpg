@@ -60,7 +60,7 @@ const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, 
 
 function harita(a) {
   let h = haritalar.get(a);
-  if (!h) haritalar.set(a, (h = { izgara: new Izgara(), oyuncular: new Map(), bekle: new Map() }));
+  if (!h) haritalar.set(a, (h = { izgara: new Izgara(), oyuncular: new Map(), bekle: new Map(), hayalet: new Map() }));   // hayalet (k216): bağlantısı kopan oyuncu bir süre haritada kalır
   return h;
 }
 
@@ -125,6 +125,8 @@ wss.on('connection', (ws) => {
       const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && (MOB_MOTORU_HERKES || mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI));
       o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, nation: Number(k.nation) || 0, ad: String(k.name || '').slice(0, 24), t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
+      for (const hh of haritalar.values()) { const g = hh.hayalet.get(o.id); if (g) { hh.hayalet.delete(o.id); if (hh !== harita(anahtar)) hh.izgara.sil(o.id); } }   // (k216) geri döndü: hayaleti kalkar
+      { const eski = harita(anahtar).oyuncular.get(o.id); if (eski && eski !== o) { eski.yerini = true; try { eski.ws.close(4000, 'yeni oturum'); } catch {} } }
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
@@ -140,6 +142,7 @@ wss.on('connection', (ws) => {
       return;
     }
     if (o && m.t === 'kim') { const d = harita(o.anahtar).oyuncular.get(String(m.h)); if (d?.meta) try { ws.send(JSON.stringify({ t: 'm', id: d.id, m: d.meta })); } catch {} return; }
+    if (o && m.t === 'cikis') { o.cikis = true; return; }   // (k216) oyuncu kendi isteğiyle çıkıyor: hayalet bırakılmaz
     if (o && m.t === 'bp') {                           // (k193) { t:'bp', b } → bota parti daveti: bot otomatik kabul eder
       const b = String(m.b || '').slice(0, 64), r = botMotoru ? botMotoru.partiKatil(o, b) : { ok: false, reason: 'Bots are not available.' };
       try { ws.send(JSON.stringify({ t: 'bpk', b, ...r })); } catch {}
@@ -217,10 +220,34 @@ wss.on('connection', (ws) => {
   });
   ws.on('close', () => {
     clearTimeout(sure);
-    if (o && typeof o === 'object') { o.kapali = true; botMotoru?.partiBirak(o); const h = harita(o.anahtar); h.oyuncular.delete(o.id); h.izgara.sil(o.id); o.mobJeton = null; }
+    if (o && typeof o === 'object') {
+      o.kapali = true; o.mobJeton = null; const h = harita(o.anahtar);
+      if (o.yerini || h.oyuncular.get(o.id) !== o) return;   // aynı karakter yeni bağlantıyla zaten girdi
+      h.oyuncular.delete(o.id);
+      // (k216) telefon arka plana alındı / ekran kilitlendi / ağ koptu: karakter HAYALET_SURE boyunca haritada kalır (diğerleri görmeye devam eder)
+      if (o.cikis && o.zone.startsWith('freezone')) h.hayalet.set(o.id, { o, bitis: Date.now() + 10000 });   // PvP: çıkış yapan 10 sn sahada kalır (kaçamaz)
+      else if (o.cikis) { botMotoru?.partiBirak(o); h.izgara.sil(o.id); const p = `{"t":"ayr","id":${JSON.stringify(o.id)}}`; for (const d of h.oyuncular.values()) if (d.ws?.readyState === 1) try { d.ws.send(p); } catch {} }
+      else h.hayalet.set(o.id, { o, bitis: Date.now() + HAYALET_SURE });
+    }
   });
   ws.on('error', () => {});
 });
+
+// (k216) canlılık yayını: saniyede bir her oyuncuya yakınındaki bağlı + hayalet oyuncuların kimlikleri ({t:'cv'}). İstemci bu listedekileri
+// konum paketi gelmese de haritada tutar (duran, arka plandaki, kilit ekranındaki oyuncu kaybolmaz).
+const HAYALET_SURE = Number(process.env.HAYALET_SURE_MS) || 10 * 60 * 1000;
+setInterval(() => {
+  const simdi = Date.now();
+  for (const h of haritalar.values()) {
+    for (const [id, g] of h.hayalet) if (g.bitis < simdi) { h.hayalet.delete(id); if (!h.oyuncular.has(id)) h.izgara.sil(id); botMotoru?.partiBirak(g.o); }
+    if (!h.oyuncular.size) continue;
+    for (const d of h.oyuncular.values()) {
+      if (d.ws?.readyState !== 1 || d.ws.bufferedAmount > 262144) continue;
+      const l = h.izgara.yakin(d.x, d.z).filter((id) => id !== d.id && (h.oyuncular.has(id) || h.hayalet.has(id)));
+      if (l.length) try { d.ws.send(JSON.stringify({ t: 'cv', l })); } catch {}
+    }
+  }
+}, 1000);
 
 // canlı olmayan bağlantıları temizle
 setInterval(() => { for (const c of wss.clients) { if (c.canli === false) { c.terminate(); continue; } c.canli = false; try { c.ping(); } catch {} } }, 30000);
