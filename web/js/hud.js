@@ -1552,6 +1552,15 @@ export const hud = {
       // (31.10) can çubuğunun başında sandık simgesi: canavarın drop listesi (oransız)
       if (!tg.sandik) { tg.sandik = sandikEl(); tg.el.append(tg.sandik); tg.sandik.addEventListener('pointerdown', (e) => e.stopPropagation()); tg.sandik.addEventListener('click', (e) => { e.stopPropagation(); const h = tg.sandik._h; if (h) dropAc(h.sid, h.name, tg.sandik); }); }
       tg.sandik._h = t?.mob && t.sid ? t : null; tg.sandik.hidden = !tg.sandik._h;
+      // (k220) hedef çubuğunun sağında yuvarlak DROP düğmesi (telefonda küçük sandık simgesine basmak zordu); eski simge gizli
+      if (!tg.dropDug) {
+        const d = document.createElement('button'); d.className = 'hd-drop-dug'; d.title = 'Drop list';
+        d.innerHTML = '<svg viewBox="0 0 24 20" width="16" height="13"><rect x="2" y="7" width="20" height="12" rx="1.5" fill="#8a5a24" stroke="#2b1806"/><path d="M2 8 Q12 0 22 8" fill="#a8702e" stroke="#2b1806"/><rect x="2" y="9" width="20" height="2" fill="#d2a54a"/><rect x="10.5" y="9" width="3" height="5" rx=".6" fill="#f0cf6a" stroke="#2b1806" stroke-width=".6"/></svg><small>DROP</small>';
+        d.addEventListener('pointerdown', (e) => e.stopPropagation());
+        d.addEventListener('click', (e) => { e.stopPropagation(); const h = tg.sandik?._h; if (h) dropAc(h.sid, h.name, d); });
+        tg.el.append(d); tg.dropDug = d;
+      }
+      tg.dropDug.hidden = !tg.sandik._h; tg.sandik.style.display = 'none';
       if (tg.sandik._h) dropOnYukle(t.sid).catch(() => {});   // (8.11) drop listesi hedef seçilince arka planda hazırlanır → simgeye basınca anında açılır
       if (tg.cerceve && t) {
         let fr = 4;

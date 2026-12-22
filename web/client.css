@@ -6606,3 +6606,10 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 /* (k211) özel mesaj penceresi boyutlandırma tutamağı */
 .ko-pmo .pmo-boyut { position: absolute; right: 0; bottom: 0; width: 26px; height: 26px; cursor: nwse-resize; touch-action: none; z-index: 5;
   background: linear-gradient(135deg, transparent 50%, rgba(232,205,150,.55) 50%, rgba(232,205,150,.55) 58%, transparent 58%, transparent 70%, rgba(232,205,150,.55) 70%, rgba(232,205,150,.55) 78%, transparent 78%); }
+/* (k220) hedef çubuğunun sağında yuvarlak DROP düğmesi */
+.ko-target .hd-drop-dug { position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); width: 32px; height: 32px; padding: 0; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #6b4a22, #2a1a0b 70%); border: 1.5px solid #c9a24a; box-shadow: 0 0 0 1px #000, 0 2px 5px rgba(0,0,0,.7);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; cursor: pointer; pointer-events: auto; z-index: 7; }
+.ko-target .hd-drop-dug[hidden] { display: none; }
+.ko-target .hd-drop-dug small { font: bold 6.5px/1 Tahoma, Verdana, sans-serif; color: #f4e1a6; text-shadow: 1px 1px 0 #000; letter-spacing: .3px; margin-top: 1px; }
+.ko-target .hd-drop-dug:active { filter: brightness(1.25); transform: translateY(-50%) scale(.94); }
