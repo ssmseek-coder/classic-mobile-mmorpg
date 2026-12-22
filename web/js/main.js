@@ -1556,6 +1556,10 @@ $('mini-dot').addEventListener('click', (e) => {
         status('Loading combat system…', 0.68);
         const { startCombat } = await import('./combat.js');
         state.combat = await startCombat({ sb: BOOT.sb, character: BOOT.character, world, camera, canvas, state, player, hud, nameSprite, namesOn: () => FX.monsterNames !== false });
+        // (k224) savaş sisteminin hemen ardından (sonraki bir hata sandık sistemini engellemesin); sandık modülü başlatılamazsa (Ronark'ta oluyordu) 3 kez yeniden denenir; GM'ye hata satırı
+        const lootKur = (n = 0) => import('./loot.js').then(({ startLoot }) => startLoot({ sb: BOOT.sb, character: BOOT.character, world, state, player, hud, camera, canvas, inv: () => state.inv }))
+          .then((l) => { state.loot = l; }).catch((e) => { console.warn('sandıklar', e); if (state.ghost) hud.info?.(`[GM tanı] sandık modülü hatası: ${e?.message || e}`, 'hata'); if (n < 3) return new Promise((r) => setTimeout(r, 2000)).then(() => lootKur(n + 1)); });
+        YUKLE.push(lootKur());
         // KO özel mesaj (PM) ve posta kutusu (can çubuğunun yanındaki zarf)
         import('./pm.js').then(({ initPm }) => { state.pm = initPm({ sb: BOOT.sb, character: BOOT.character, hud }); }).catch((e) => console.warn('pm', e));
         hud.onWhisper = () => { const s = state.seciliOyuncu; if (s?.id && String(s.id) !== String(BOOT.character.id)) state.pm?.ac?.(String(s.id).startsWith('bot:') ? String(s.id) : Number(s.id), s.meta?.name || ''); };   // (8.11) oyuncu seçiliyken sohbet Whisper sekmesi → o oyuncuyla PM penceresi
@@ -1699,8 +1703,6 @@ $('mini-dot').addEventListener('click', (e) => {
             yk(); setInterval(yk, 500);
           } catch (e) { console.warn('yapraklar', e); }
         }).catch((e) => console.warn('efektler', e)));
-        YUKLE.push(import('./loot.js').then(({ startLoot }) => startLoot({ sb: BOOT.sb, character: BOOT.character, world, state, player, hud, camera, canvas, inv: () => state.inv }))
-          .then((l) => { state.loot = l; }).catch((e) => console.warn('sandıklar', e)));
         // envanter (KO çanta yuvaları) + KO statü sistemi
         YUKLE.push(import('./envanter.js').then(({ initInventory }) => initInventory({ sb: BOOT.sb, character: BOOT.character, hud, onceden: INV_ON, gmMi: () => !!state.ghost, onDonusum: (num) => state.donusumApi?.ac(num), onPet: { esyaMi: (it) => state.pet?.esyaMi(it), kullan: (s, it) => state.pet?.kullan(s, it), kisayol: () => state.kisayol }, onStats: (d) => state.combat?.applyStats?.(d),
           onUse: (d, it) => {   // iksir / parşömen kullanıldı

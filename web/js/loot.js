@@ -30,7 +30,9 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     } else yedek();
     return g;
   }
-  function add(row, at) {
+  // (k224) tek bir bozuk sandık kaydı (ör. Ronark'ta) tüm sandık sistemini durdurmasın: add hatası yutulur
+  function add(row, at) { try { return add0(row, at); } catch (e) { console.warn('sandık eklenemedi', row?.id, e); if (state.ghost) hud.info?.(`[GM tanı] sandık #${row?.id} eklenemedi: ${e?.message || e}`, 'hata'); } }
+  function add0(row, at) {
     if (boxes.has(row.id) || row.zone !== zone) return;
     if (new Date(row.expires_at).getTime() < Date.now()) return;
     const obj = makeChest();
@@ -54,7 +56,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   }
   function remove(id) { const b = boxes.get(id); if (!b) return; b.obj.removeFromParent(); boxes.delete(id); state.combat?.cesetBirak?.(id); if (openId === id) close(); }
 
-  const { data } = await sb.from('loot_boxes').select('*').eq('zone', zone).gt('expires_at', new Date().toISOString()).limit(200);
+  let data = null; try { ({ data } = await sb.from('loot_boxes').select('*').eq('zone', zone).gt('expires_at', new Date().toISOString()).limit(200)); } catch (e) { console.warn('sandıklar', e); }
   for (const r of data || []) add(r);
   const sandikRt = (p) => {
     if (p.eventType === 'DELETE') return remove(p.old?.id);
