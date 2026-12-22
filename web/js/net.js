@@ -92,14 +92,20 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // ortak mob konumları: mobu kovalatan oyuncunun istemcisi yayınlar
   ch.on('broadcast', { event: 'mob' }, ({ payload }) => { if (payload && String(payload.from) !== me && Array.isArray(payload.l)) onMob(payload.l); });
   ch.on('broadcast', { event: 'pvp' }, ({ payload }) => { if (payload && payload.from !== me) onPvp(payload); });
-  ch.on('broadcast', { event: 'chat' }, ({ payload }) => {
-    if (!payload || typeof payload.text !== 'string') return;
+  // (k208) sohbet iki yoldan gelir (oyun sunucusu WS + eski realtime): aynı mesaj 3 sn içinde bir kez yazılır
+  const sohbetGordu = new Map();
+  const sohbetAl = (payload) => {
+    if (!payload || typeof payload.text !== 'string' || String(payload.id) === me) return;
+    const an = `${payload.id}|${payload.text}`, t = performance.now(); if (t - (sohbetGordu.get(an) || -1e9) < 3000) return; sohbetGordu.set(an, t);
+    if (sohbetGordu.size > 200) for (const [k, v] of sohbetGordu) if (t - v > 5000) sohbetGordu.delete(k);
     // KO "Bağır": yalnız 100 m çapındaki oyunculara ulaşır
     if (payload.b) { const p = getLocal(); if (!(Number.isFinite(payload.x) && Math.hypot(p.x - payload.x, p.z - payload.z) <= 150)) return; }   // bağırma 150 m içinde duyulur
     // (2.11) KO genel (All) sohbet: sunucu bölge (region) ızgarasına gönderir — 48 m'lik hücreler, yazanın hücresi ve 8 komşusu (3×3) duyar
     else if (Number.isFinite(payload.x) && Number.isFinite(payload.z)) { const p = getLocal(), R = 48; if (Math.abs(Math.floor(p.x / R) - Math.floor(payload.x / R)) > 1 || Math.abs(Math.floor(p.z / R) - Math.floor(payload.z / R)) > 1) return; }
     onChat(payload.name, payload.text.slice(0, 200), payload.nation, payload.id != null ? String(payload.id) : null, payload.b ? 'bagir' : undefined);
-  });
+  };
+  ch.on('broadcast', { event: 'chat' }, ({ payload }) => sohbetAl(payload));
+  addEventListener('ko-ws-sohbet', (e) => sohbetAl(e.detail));
 
   let ilkBaglanti = true, sonDurum = '';
   ch.subscribe(async (status) => {
@@ -224,6 +230,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
       text = String(text).trim().slice(0, 200); if (!text) return;
       if (window.__mgSohbet) text = window.__mgSohbet(text);   // MineGuard: küfür süzgeci
       const p = getLocal();   // konum her mesajda: genel sohbet bölge ızgarasına, bağırma 150 m'ye göre süzülür
+      oyunWs?.ozel?.({ t: 'c', text, ...(bagir ? { b: 1 } : {}) });   // (k208) oyun sunucusu üzerinden (realtime yedek olarak sürer)
       ch.send({ type: 'broadcast', event: 'chat', payload: { id: character.id, name: character.name, nation: character.nation, text, x: +p.x.toFixed(1), z: +p.z.toFixed(1), ...(bagir ? { b: 1 } : {}) } });
       onChat(character.name, text, character.nation, 'ben', bagir ? 'bagir' : undefined);
     },

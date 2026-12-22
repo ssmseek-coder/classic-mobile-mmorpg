@@ -68,7 +68,7 @@ async function dogrula(jeton, char, m = {}) {
   if (YUK_TESTI && jeton === 'yuk') return { id: String(char), zone: String(m.zone || 'yuk'), x: Number(m.x) || 0, z: Number(m.z) || 0, nation: 0 };
   if (!SUPABASE_URL || !jeton || !/^\d+$/.test(String(char))) return null;
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z,nation&limit=1`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/characters?id=eq.${char}&select=id,zone,x,z,nation,name&limit=1`, {
       headers: { apikey: SUPABASE_ANON, Authorization: 'Bearer ' + jeton, 'Accept-Profile': 'ko98' },
     });
     if (!r.ok) return null;
@@ -121,7 +121,7 @@ wss.on('connection', (ws) => {
       if (!k) { ist.yetkisiz++; ws.close(4003, 'yetkisiz'); return; }
       const anahtar = `${k.zone}|${Math.max(1, Number(m.kanal) || 1)}`;
       const mobGolge = MOB_MOTORU_GOLGE && m.mobws === 1 && (MOB_MOTORU_HERKES || mobGolgeIzinli(k.id, MOB_GOLGE_KARAKTERLERI));
-      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, nation: Number(k.nation) || 0, t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
+      o = { id: String(k.id), zone: String(k.zone || ''), anahtar, x: Number(k.x) || 0, z: Number(k.z) || 0, nation: Number(k.nation) || 0, ad: String(k.name || '').slice(0, 24), t: Date.now(), mobGolge, mobws: mobGolge && MOB_MOTORU_YAYIN, mobJeton: mobGolge ? m.jeton : null, ws };
       clearTimeout(sure); ist.giris++;
       const h = harita(anahtar); h.oyuncular.set(o.id, o); h.izgara.koy(o.id, o.x, o.z);
       if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
@@ -137,6 +137,13 @@ wss.on('connection', (ws) => {
     if (o && m.t === 'bpc') { botMotoru?.partiBirak(o, m.b ? String(m.b) : null); return; }   // botu partiden çıkar (b yoksa hepsi)
     if (o && m.t === 'bh') { o.hm = Number.isFinite(Number(m.mob)) && m.mob !== null ? Number(m.mob) : null; o.hmT = Date.now(); return; }   // oyuncunun hedef mobu
     // (k201) istemci vuruşu doğrudan veritabanına yaptığında motora bildirir: mh → mob saldırana döner, mk → mob öldü (doğuş yeri tazelenir)
+    // (k208) sohbet oyun sunucusu üzerinden: { t:'c', text, b } → aynı harita / kanaldaki herkese (bölge ızgarası ve bağırma menzili istemcide süzülür)
+    if (o && m.t === 'c') {
+      const text = String(m.text || '').trim().slice(0, 200), simdi = Date.now(); if (!text || simdi - (o.sohbetT || 0) < 700) return; o.sohbetT = simdi;
+      const p = JSON.stringify({ t: 'c', id: o.id, name: o.ad, nation: o.nation, text, x: +o.x.toFixed(1), z: +o.z.toFixed(1), ...(m.b ? { b: 1 } : {}) });
+      for (const d of harita(o.anahtar).oyuncular.values()) if (d !== o && d.ws?.readyState === 1) try { d.ws.send(p); } catch {}
+      return;
+    }
     if (o && m.t === 'mh') { const mob = Number(m.mob); if (Number.isInteger(mob) && mob > 0) mobMotoru.hedefle(o.zone, moblar.bolgeler.get(o.zone)?.mob, mob, o.id, Date.now()); return; }
     if (o && m.t === 'mk') {
       const mob = Number(m.mob); if (!(Number.isInteger(mob) && mob > 0)) return;
