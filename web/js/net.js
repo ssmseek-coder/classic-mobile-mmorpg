@@ -201,8 +201,9 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   async function save(force = false) {
     if (halted) return;
     const p = getLocal();
-    if (!force && saved && Math.abs(p.x - saved.x) + Math.abs(p.z - saved.z) < 0.5 && Math.abs(p.yaw - saved.yaw) < 0.1) return;
-    saved = p;
+    // (k212) yerinde dursa da 60 sn'de bir yazılır: parti tecrübesi "çevrimiçi ve yakında" kontrolü güncel konumu görür
+    if (!force && saved && Math.abs(p.x - saved.x) + Math.abs(p.z - saved.z) < 0.5 && Math.abs(p.yaw - saved.yaw) < 0.1 && Date.now() - (saved.t || 0) < 60000) return;
+    saved = { ...p, t: Date.now() };
     await sb.from('characters').update({ x: p.x, y: p.y, z: p.z, yaw: p.yaw }).eq('id', character.id);
   }
   // oyuncunun konumu kaydedilir: hareket ettikçe 5 sn'de bir, sekme gizlenince ve çıkışta → tekrar girişte orada başlar

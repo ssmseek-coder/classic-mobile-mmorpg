@@ -107,7 +107,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     const e = alan(n); if (!e) return;
     let v = V.slot[n]; e.innerHTML = ''; e.title = ''; e.classList.remove('bos-esya');
     // (5.11) yuva türü dışı kayıt (eski sürümden kalan: saldırı / iyileşme / destek yuvasında iksir, iksir yuvasında yetenek) temizlenir
-    if (v != null && String(v).startsWith('e:') !== ['iksir', 'pet'].includes(yuvaTuru(Number(n)))) { delete V.slot[n]; kaydet(); v = null; }
+    if (v != null && yuvaTuru(Number(n)) !== 'destek' && String(v).startsWith('e:') !== ['iksir', 'pet'].includes(yuvaTuru(Number(n)))) { delete V.slot[n]; kaydet(); v = null; }
     e.classList.toggle('gn-dolu', v != null);
     if (v == null) return;
     if (typeof v === 'string' && v.startsWith('e:')) {
@@ -171,7 +171,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
   // Kaishan yetenek sıfırlama: Genie'ye konan tüm yetenekler (saldırı 1-4, iyileşme 5-8, destek 13-24) kaldırılır; iksir / pet yuvaları kalır
   addEventListener('ko-yetenek-sifirlandi', () => {
     let n0 = 0;
-    for (const k of Object.keys(V.slot || {})) { const n = Number(k); if (V.slot[k] != null && !['iksir', 'pet'].includes(yuvaTuru(n))) { delete V.slot[k]; n0++; yuvaCiz(n); } }
+    for (const k of Object.keys(V.slot || {})) { const n = Number(k); if (V.slot[k] != null && !String(V.slot[k]).startsWith('e:') && !['iksir', 'pet'].includes(yuvaTuru(n))) { delete V.slot[k]; n0++; yuvaCiz(n); } }
     if (n0) { kaydet(); hud.info?.('The skills registered in Genie have also been removed.', 'beceri'); }
   });
   function kur() {
@@ -285,7 +285,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     for (let n = 1; n <= 24; n++) {
       const e = alan(n); if (!e) continue;
       e.classList.add('gn-yuva'); e.dataset.gn = n;
-      if (n === 9 || n === 10 || n === 11) e.dataset.esyaBirak = '1';
+      if (n === 9 || n === 10 || n === 11 || n >= 13) e.dataset.esyaBirak = '1';   // (k212) destek yuvalarına scroll da konur
       e.addEventListener('contextmenu', (ev) => { ev.preventDefault(); ev.stopPropagation(); delete V.slot[n]; kaydet(); yuvaCiz(n); });
       // yuvadaki yetenek / iksir tutulup sürüklenir: boşa bırakılırsa yuvadan kalkar, başka yuvaya bırakılırsa oraya taşınır
       e.addEventListener('pointerdown', (ev) => {
@@ -309,7 +309,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
           const n2 = h ? Number(h.dataset.gn) : null;
           if (n2 === n) return;
           if (n2 == null) { delete V.slot[n]; kaydet(); yuvaCiz(n); mesaj('Slot cleared.'); return; }   // boşa bırakıldı
-          const esya = String(v).startsWith('e:'), hedefEsya = ['iksir', 'pet'].includes(yuvaTuru(n2));
+          const esya = String(v).startsWith('e:'), hedefEsya = ['iksir', 'pet'].includes(yuvaTuru(n2)) || (esya && yuvaTuru(n2) === 'destek' && yuvaTuru(n) === 'destek');
           if (esya !== hedefEsya) return hud.notice?.(esya ? 'Potions can only be placed in potion / pet slots.' : 'Skills cannot be placed in this slot.', 'hata');
           if (esya) { V.slot[n2] = v; delete V.slot[n]; kaydet(); yuvaCiz(n); yuvaCiz(n2); return; }
           const once = V.slot[n2]; yetenekKoy(n2, v);
@@ -319,7 +319,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
       });
       e.addEventListener('ko-esya-birak', (ev) => {
         const d = ev.detail || {};
-        if (!(n === 9 || n === 10 || n === 11)) return hud.notice?.('You must drag a skill to this slot.', 'hata');
+        if (!(n === 9 || n === 10 || n === 11 || n >= 13)) return hud.notice?.('You must drag a skill to this slot.', 'hata');
         if (!state.inv?.kullanilir?.(d.it)) return hud.notice?.('Only usable items (potions) can be placed here.', 'hata');
         IT.set(Number(d.num), d.it); V.slot[n] = 'e:' + d.num; kaydet(); yuvaCiz(n);
       });
@@ -541,7 +541,19 @@ export function initGenie({ sb, character, state, hud, world = null }) {
       return false;
     } finally { yetenekMesgul = false; }
   }
-  const buffAktif = (id) => (state.etkiler?.liste || []).some((e) => Number(e.id) === Number(id) && e.bitis > Date.now() + 2000);
+  const buffAktif = (id) => {
+    if (String(id).startsWith('e:')) {   // (k212) destek yuvasındaki scroll: aynı eşyanın ya da aynı adlı etkinin süresi bitmemişse tekrar okunmaz
+      const num = Number(String(id).slice(2)), ad = (IT.get(num) || esyaIt(num))?.strName;
+      return (state.etkiler?.liste || []).some((e) => e.bitis > Date.now() + 2000 && ((e.esyaIt && Number(e.esyaIt.num ?? e.esyaIt.Num) === num) || (ad && e.ad === ad)));
+    }
+    return (state.etkiler?.liste || []).some((e) => Number(e.id) === Number(id) && e.bitis > Date.now() + 2000);
+  };
+  async function scrollOku(v) {   // (k212) çantadaki scroll'u kullanır; "zaten aktif" vb. reddedilirse 60 sn bekler
+    const num = Number(String(v).slice(2)), sl = iksirSlot(num);
+    if (sl == null) { bekleme.set('y' + v, performance.now() + 30000); return false; }
+    const ok = await state.inv?.kullan?.(sl);
+    bekleme.set('y' + v, performance.now() + (ok ? 8000 : 60000)); return !!ok;
+  }
   const cantaDolu = () => { let n = 0; for (const [sl] of state.inv?.items || []) if (sl >= 14 && sl <= 41) n++; return n >= 28; };
   const git = (x, z) => { state.target = new THREE.Vector3(x, 0, z); };
 
@@ -642,7 +654,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     const dkMace = V.o[10] && [6, 8].some((sl) => /dark knight mace/i.test(state.inv?.items?.get?.(sl)?.it?.strName || ''));
     if ((V.iyiles || dkMace) && hpY < V.iyilesOran && !G.mesgul()) { const n = [5, 6, 7, 8].find((x) => V.slot[x] && hazir('y' + V.slot[x])); if (n) { if (await yetenekKullan(V.slot[n], true)) return; atla(V.slot[n]); } }   // tek tek, sırayla
     // güçlendirmeler
-    if (V.destek && !G.saldiriyor() && !G.mesgul()) { const n = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].find((x) => { const id = V.slot[x]; return id && !buffAktif(id) && hazir('y' + id); }); if (n) { const id = V.slot[n]; if (await yetenekKullan(id)) { bekleme.set('y' + id, Math.max(bekleme.get('y' + id) || 0, performance.now() + 20000)); return; } atla(id, 4000); } }   // güçlendirmeler de tek tek
+    if (V.destek && !G.saldiriyor() && !G.mesgul()) { const n = [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24].find((x) => { const id = V.slot[x]; return id && !buffAktif(id) && hazir('y' + id); }); if (n) { const id = V.slot[n]; if (String(id).startsWith('e:')) { await scrollOku(id); return; } if (await yetenekKullan(id)) { bekleme.set('y' + id, Math.max(bekleme.get('y' + id) || 0, performance.now() + 20000)); return; } atla(id, 4000); } }   // güçlendirmeler de tek tek
     // KO Genie'de eşya toplama yok: mob ölünce sandığa koşmaz, bir sonraki moba geçer
     if (!V.saldiri) return;
     // hedef
