@@ -15,7 +15,7 @@ export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
 
-export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, mobws = false }) {
+export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, onMeta = null, onHazir = null, mobws = false }) {
   const pingGizli = new Set();   // gizliyken gönderilen / yanıtı beklenirken sayfa gizlenen pingler
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
@@ -34,7 +34,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
         // (k160) ping gönderilirken ya da yanıt gelirken sayfa gizliyse örnek sayılmaz (arka plan kısıtlaması gerçek ağ süresi değil)
         if (document.hidden || pingGizli.has(m.n)) { sayac.rttGizli = (sayac.rttGizli || 0) + 1; pingGizli.delete(m.n); }
         else { sayac.rtt.push(Math.round(performance.now() - t0)); if (sayac.rtt.length > 60) sayac.rtt.shift(); } } return; }
-      if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); }
+      if (m.t === 'hazir') { hazir = true; deneme = 0; durum('bagli'); try { onHazir?.(); } catch {} }
       else if (m.t === 'vur' || m.t === 'yet') { const b = bekleyen.get(m.n); if (b) { bekleyen.delete(m.n); clearTimeout(b.z); b.coz(m.hata ? null : m.r); } }
       else if (m.t === 'ms') { try { onMobStrike(m); } catch {} }
       else if (m.t === 'pb' && Array.isArray(m.l)) { for (const p of m.l) { sayac.gelen++; onPos(p); } }
@@ -42,6 +42,8 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'pos' && m.p) { sayac.gelen++; onPos(m.p); }
       else if (m.t === 'bm' && Array.isArray(m.l)) { for (const b of m.l) try { onBotMeta(String(b.id), b.m); } catch {} }   // (k179) sunucu botlarının bilgisi (ad, ulus, donanım)
       else if (m.t === 'ba' && Array.isArray(m.l)) { for (const a of m.l) try { onBotAnim(a); } catch {} }   // bot vuruş animasyonu
+      else if (m.t === 'm' && m.id && m.m) { try { onMeta?.(String(m.id), m.m); } catch {} }   // (k213) gerçek oyuncu bilgisi
+      else if (m.t === 'ml' && Array.isArray(m.l)) { for (const x of m.l) try { onMeta?.(String(x.id), x.m); } catch {} }
       else if (m.t === 'pm') { try { dispatchEvent(new CustomEvent('ko-ws-pm', { detail: m })); } catch {} }   // (k211) özel mesaj
       else if (m.t === 'c') { try { dispatchEvent(new CustomEvent('ko-ws-sohbet', { detail: m })); } catch {} }   // (k208) sohbet
       else if (m.t === 'bpv') { try { dispatchEvent(new CustomEvent('ko-bot-vurus', { detail: m })); } catch {} }   // (k202) parti botunun öldürdüğü mob (ödül bende)

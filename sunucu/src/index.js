@@ -129,8 +129,17 @@ wss.on('connection', (ws) => {
       if (mobGolge && !YUK_TESTI && moblar.eskiMi(k.zone)) moblar.yukle(k.zone, m.jeton);
       ws.send(JSON.stringify({ t: 'hazir' }));
       if (botMotoru) { const l = botMotoru.meta(anahtar); if (l.length) try { ws.send(JSON.stringify({ t: 'bm', l })); } catch {} }   // (k179) bölgedeki botların bilgisi
+      { const l = []; for (const d of h.oyuncular.values()) if (d !== o && d.meta) l.push({ id: d.id, m: d.meta }); if (l.length) try { ws.send(JSON.stringify({ t: 'ml', l })); } catch {} }   // (k213) haritadaki gerçek oyuncuların bilgisi
       return;
     }
+    // (k213) oyuncu bilgisi (ad, ulus, donanım…) oyun sunucusu üzerinden de yayılır: Supabase Realtime kanalı bozuk olan oyuncu da görünür
+    if (o && m.t === 'm' && m.m && typeof m.m === 'object') {
+      const js = JSON.stringify(m.m); if (js.length > 6000) return; const simdi = Date.now(); if (simdi - (o.metaT || 0) < 250) return; o.metaT = simdi;
+      o.meta = m.m; const p = `{"t":"m","id":${JSON.stringify(o.id)},"m":${js}}`;
+      for (const d of harita(o.anahtar).oyuncular.values()) if (d !== o && d.ws?.readyState === 1) try { d.ws.send(p); } catch {}
+      return;
+    }
+    if (o && m.t === 'kim') { const d = harita(o.anahtar).oyuncular.get(String(m.h)); if (d?.meta) try { ws.send(JSON.stringify({ t: 'm', id: d.id, m: d.meta })); } catch {} return; }
     if (o && m.t === 'bp') {                           // (k193) { t:'bp', b } → bota parti daveti: bot otomatik kabul eder
       const b = String(m.b || '').slice(0, 64), r = botMotoru ? botMotoru.partiKatil(o, b) : { ok: false, reason: 'Bots are not available.' };
       try { ws.send(JSON.stringify({ t: 'bpk', b, ...r })); } catch {}

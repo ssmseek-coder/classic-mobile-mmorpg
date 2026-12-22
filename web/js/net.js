@@ -43,7 +43,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const m = meta || bekleyen.get(id) || botMeta.get(id);
     if (m) { katil(id, m); sayac(); return; }
     // meta'sı bilinmeyen oyuncudan paket geldi (biz sonradan girdik ya da meta kaçtı): bilgisini iste (sık değil)
-    const t = metaIst.get(id) || 0; if (performance.now() - t > 1500) { metaIst.set(id, performance.now()); if (subscribed) ch.send({ type: 'broadcast', event: 'kim', payload: { id: me, h: id } }); }
+    const t = metaIst.get(id) || 0; if (performance.now() - t > 1500) { metaIst.set(id, performance.now()); if (subscribed) ch.send({ type: 'broadcast', event: 'kim', payload: { id: me, h: id } }); try { if (!String(id).startsWith('bot:') && oyunWs?.hazir) oyunWs.ozel({ t: 'kim', h: id }); } catch {} }
   };
   function metaGuncelle(id, meta) {
     const eski = known.get(id);
@@ -133,8 +133,10 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // (8.11) harita yüklemesi bitmeden kendi varlığımız / konumumuz yayınlanmaz: başkaları beni yükleme ekranındayken haritada görmez
   const yuklendi = () => window.__koYuklendi !== false;
   function sendMeta(zorla = false, ilk = false) {
-    if (!subscribed || !yuklendi()) return Promise.resolve();
+    if (!yuklendi()) return Promise.resolve();
     const m = metaBilgi(); delete m.mv; mv = ozet(JSON.stringify(m)); m.mv = mv;
+    try { if (oyunWs?.hazir) oyunWs.ozel({ t: 'm', m }); } catch {}   // (k213) oyun sunucusu üzerinden de (Realtime kopuksa görünmezlik olmasın)
+    if (!subscribed) return Promise.resolve();
     return ch.send({ type: 'broadcast', event: 'meta', payload: { id: me, m, ...(ilk ? { ilk: 1 } : {}) } });
   }
   function trackHemen() { return sendMeta(true); }
@@ -157,6 +159,8 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   const MOB_WS_TANI = (() => { try { return !/[?&]mobws=0\b/.test(location.search) && localStorage.getItem('ko-mob-ws') !== '0'; } catch { return true; } })();   // (k201) moblar sunucuda: varsayılan açık (?mobws=0 ile kapanır)
   const mobInterpolasyon = MOB_WS_TANI ? new MobInterpolasyon() : null;
   const oyunWs = wsAcikMi() ? wsBaglan({ sb, charId: character.id, kanal, onPos: posGel, mobws: MOB_WS_TANI, onMobStrike,
+    onMeta: (id, m) => { if (id !== me && m) duy(id, m); },   // (k213) gerçek oyuncu bilgisi oyun sunucusundan
+    onHazir: () => setTimeout(() => sendMeta(true), 100),
     onBotMeta: (id, m) => { if (!m) return; botMeta.set(id, m); if (known.has(id)) metaGuncelle(id, m); },
     onBotFx: (id, p) => { if (p && known.has(id)) onFx(id, p); },
     onBotAnim: (a) => { const id = String(a?.id ?? ''); if (id && known.has(id) && typeof a.n === 'string') { duy(id); onAnim(id, a); } },
@@ -251,7 +255,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     /** kuşanılan eşyalar ([[yuva, kaynak]]) diğer oyunculara (presence) */
     /** görünüm tercihi değişti (GM efekti): diğer oyunculara yeniden duyur */
     izle() { if (subscribed) track(); },
-    yuklendi() { window.__koYuklendi = true; if (subscribed) { sendMeta(true, true); setTimeout(() => { sendPos(true); canGonder(true); }, 50); } },
+    yuklendi() { window.__koYuklendi = true; if (subscribed) { sendMeta(true, true); setTimeout(() => { sendPos(true); canGonder(true); }, 50); } else { sendMeta(true); setTimeout(() => sendPos(true), 50); } },
     /** klan adı (isim etiketinin altında) diğer oyunculara */
     /** çağrılı pet [görünüm, ad, seviye] diğer oyunculara */
     /** GM gizlenme: açıkken bölgedeki oyuncular GM'i (model, isim, efekt, pet) göremez */
