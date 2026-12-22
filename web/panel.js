@@ -26,7 +26,7 @@ function trErr(err) {
   if (/same password|different from the old/i.test(m)) return 'Yeni şifre eskisinden farklı olmalı.';
   return 'Hata: ' + m;
 }
-const busy = (form, on) => form.querySelectorAll('button, input').forEach((el) => (el.disabled = on));
+const busy = (form, on) => form.querySelectorAll('button, input, textarea, select').forEach((el) => (el.disabled = on));
 
 // ───────── sıralama yardımcıları
 async function ranking({ nation, limit = 50 } = {}) {
@@ -305,7 +305,32 @@ const PAGES = {
       <a class="oyna-buyuk" href="oyun.html">OYNA</a></div>`;
   },
   async yonetici(el) { await yoneticiSayfa(el); },
-  iletisim(el) { el.innerHTML = `<div class="baslik-yazi">İletişim</div><div class="icerik-kutu"><p>Soru, öneri ve hata bildirimleri için oyun içindeki sohbeti ya da topluluk kanallarını kullanabilirsin.</p><p><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`; },
+  iletisim(el) {
+    // (k212) mesaj formu: oyun sunucusuna (ws.euroko.pro/iletisim) gider, oradan e-posta olarak yöneticiye iletilir
+    const u = session?.user;
+    el.innerHTML = `<div class="baslik-yazi">İletişim</div><div class="icerik-kutu">
+      <p>Soru, öneri, hata bildirimi ya da ödeme sorunu için aşağıdaki formu doldur. Mesajın doğrudan yönetime ulaşır, cevabı yazdığın e-posta adresine gönderilir.</p>
+      <form class="form iletisim-form" id="f-iletisim">
+        <label>Adın / karakter adın<input name="ad" required minlength="2" maxlength="60" autocomplete="nickname"></label>
+        <label>E-posta adresin<input type="email" name="eposta" required maxlength="120" autocomplete="email" value="${(u?.email || '').replace(/"/g, '')}"></label>
+        <label>Konu<select name="konu"><option>Genel soru</option><option>Hata bildirimi</option><option>Ödeme / Knight Cash</option><option>Hesap sorunu</option><option>Öneri</option><option>Şikâyet</option></select></label>
+        <label>Mesajın<textarea name="mesaj" required minlength="10" maxlength="4000" rows="6"></textarea></label>
+        <input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <button class="dugme">Mesajı gönder</button>
+      </form>
+      <p class="soluk"><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`;
+    $('#f-iletisim', el).addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f));
+      busy(f, true);
+      try {
+        const r = await fetch('https://ws.euroko.pro/iletisim', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) { flash('Mesajın gönderildi. En kısa sürede e-posta ile dönüş yapacağız.', 'tamam'); f.reset(); }
+        else flash(j.reason || 'Mesaj gönderilemedi, lütfen daha sonra tekrar dene.');
+      } catch { flash('Bağlantı kurulamadı, lütfen daha sonra tekrar dene.'); }
+      busy(f, false);
+    });
+  },
 };
 
 function passwordForm(el, title) {

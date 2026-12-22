@@ -13,6 +13,7 @@ import { sicakTut } from './db.js';
 import { mobVur, yetenekKullan, mobSaldir, savasHazir } from './savas.js';
 import { BotMotoru, kapaliAyarla } from './botlar.js';
 import { odemeIstek } from './odeme.js';
+import { iletisimIstek } from './iletisim.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -92,6 +93,7 @@ const sunucu = http.createServer((q, s) => {
   if (q.url === '/odeme/baslat' || q.url === '/odeme/donus' || q.url === '/odeme/paytr') {   // (k185) Knight Cash satın alma (iyzico)
     return void odemeIstek(q, s, { url: SUPABASE_URL, anon: SUPABASE_ANON, izinli: IZINLI_KOKEN }).then((r) => { if (r === false && !s.headersSent) { s.writeHead(404); s.end(); } });
   }
+  if (q.url === '/iletisim') return void iletisimIstek(q, s, IZINLI_KOKEN).catch(() => { if (!s.headersSent) { s.writeHead(500); s.end(); } });   // (k212) site iletişim formu → e-posta
   if (q.url === '/sayi') {   // (k181) site paneli: sunucu botlarının ulusa göre sayısı (oyundakiler sayısına eklenir)
     const say = { 1: 0, 2: 0 }; for (const b of botMotoru?.botlar || []) if (b.hazir) say[b.ulus] = (say[b.ulus] || 0) + 1;
     const koken = q.headers.origin && IZINLI_KOKEN.includes(q.headers.origin) ? q.headers.origin : IZINLI_KOKEN[0];

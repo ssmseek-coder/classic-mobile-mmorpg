@@ -790,3 +790,9 @@ input.oy-uz {
 /* Hero kaldırıldı; ana içerik en üstte */
 #sayfa { display: flex; flex-direction: column; }
 #orta { order: -1; margin: 0 0 16px; }
+/* (k212) iletişim formu */
+.iletisim-form { max-width: 520px; position: relative; margin: 12px 0 16px; }
+.form textarea { min-height: 120px; padding: 8px 10px; resize: vertical; background: rgba(255,255,255,.05); border: 1px solid var(--kenar);
+  color: var(--yazi-parlak); font: 13px/1.5 system-ui, sans-serif; border-radius: 3px; transition: border-color .2s; }
+.form textarea:focus { outline: none; border-color: var(--altin); background: rgba(200,150,58,.06); }
+@media (pointer: coarse) { .iletisim-form input, .iletisim-form select, .iletisim-form textarea { font-size: 16px; } }
