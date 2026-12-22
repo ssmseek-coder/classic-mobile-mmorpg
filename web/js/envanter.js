@@ -118,9 +118,30 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     void premiumUiYenile();
   }
 
+  // (k227) envanterin üstünde VIP sekmesi: VIP Storage Key ile açılan 48 yuvalık VIP depo (süre yoksa kilitli görünür)
+  let vipBitis = null;
+  async function vipDurum() {
+    try { const { data } = await sb.rpc('vip_list', { p_char: character.id }); vipBitis = data?.bitis ? new Date(data.bitis) : null; } catch {}
+    const b = hud.invEl?.()?.querySelector?.('.ko-vip-sekme'); if (!b) return;
+    const ak = !!vipBitis && vipBitis.getTime() > Date.now();
+    b.classList.toggle('kilitli', !ak);
+    b.title = ak ? `VIP Depo · ${vipBitis.toLocaleDateString('tr-TR')} tarihine kadar` : 'VIP Depo kilitli: Power-Up Store\'dan VIP Storage Key al ve kullan';
+  }
+  function vipUi(root) {
+    if (root.querySelector('.ko-vip-sekme')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ko-vip-sekme kilitli';
+    b.innerHTML = '<i></i><span>VIP</span>';
+    b.addEventListener('pointerdown', (e) => e.stopPropagation());
+    b.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (!(vipBitis && vipBitis.getTime() > Date.now())) return hud.notice?.('VIP Depo kilitli. Power-Up Store\'dan VIP Storage Key alıp kullanınca açılır (30 gün).', 'hata');
+      dispatchEvent(new CustomEvent('ko-vip-ac'));
+    });
+    root.append(b); vipDurum();
+  }
   function mapAreas() {
     const root = hud.invEl(); if (!root) return false;
-    premiumUi(root);
+    premiumUi(root); vipUi(root);
     if (areas.size) return true;
     for (const a of root.querySelectorAll(':scope > .kui-ar')) {
       const m98 = /^slot_(\d+)$/.exec(a.dataset.id || '');
@@ -383,7 +404,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   const canManaIksiri = (it) => /^(holy water|water of |potion of (life|spirit|intelligence|sagacity|wisdom|soul)|premium potion (hp|mp))/i.test(String(it?.strName || '').trim());
   const MS_ESYA = new Set([900144023, 300144036, 300145037, 300145039]);   // Monster Stone (yetenek çubuğundan kullanılır)
   const IRK_ESYA = new Set([810096000, 800016000]);   // Nation Transfer → ulus değiştirme (irk-degistir.js)
-  const kullanilir = (it) => [511000000, 750680000].includes(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || PUS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
+  const kullanilir = (it) => [511000000, 750680000, VIP_KEY].includes(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || PUS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
   const PREMIUM_ESYA = new Set([399300914,399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
   async function premiumEtkinlestir(slot) {
     if (bekleyen.has(slot)) return;
@@ -399,6 +420,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     } finally { bekleyen.delete(slot); }
   }
   const bekleyen = new Set();
+  const VIP_KEY = 990100000;
   const PATHOS_PAKET = new Set([508070000, 508074000, 508114000]);
   // (10.12) PUS paketleri / voucher'ları: çift tık ya da sağ tık → içindeki eşyalar çantaya (pus_paket_ac)
   const PUS_PAKET = new Set([800440000, 508121000, 508122000, 810037000, 810039000]);
@@ -456,6 +478,18 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     } finally { bekleyen.delete(slot); }
   }
   const GENIE_ESYA = new Set([700091000, 700092000, 700093000, 700094000, 700095000, 700191000, 900560000, 810305000, 810306000, 810378000, 900772000, 810227000, 810935000, 900819000]);
+  // (k227) VIP Storage Key: 30 gün VIP depo (envanterdeki VIP sekmesi)
+  async function vipAnahtar(slot) {
+    if (bekleyen.has(slot)) return; bekleyen.add(slot);
+    try {
+      const { data, error } = await sb.rpc('vip_anahtar_kullan', { p_char: character.id, p_slot: slot });
+      if (error || !data?.ok) return hud.notice?.(data?.reason || error?.message || 'The key could not be used.', 'hata');
+      await load();
+      const b = new Date(data.bitis);
+      hud.info?.(`VIP Storage açıldı: ${b.toLocaleDateString('tr-TR')} ${b.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })} tarihine kadar.`, 'seviye');
+      vipDurum(); dispatchEvent(new CustomEvent('ko-vip-ac'));
+    } finally { bekleyen.delete(slot); }
+  }
   async function kullan(slot) {
     const e = items.get(slot); if (!e || bekleyen.has(slot)) return false;
     if (DONUSUM_ESYA.has(Number(e.row.item_num))) { onDonusum?.(Number(e.row.item_num)); return true; }
@@ -463,6 +497,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
     if (MS_ESYA.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-monster-stone', { detail: { slot, num: Number(e.row.item_num) } })); return true; }
     if (PAZAR_GOZ.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-pazar-goz', { detail: { num: Number(e.row.item_num) } })); return true; }
     if (CASH_SERTIFIKA.has(Number(e.row.item_num))) { await cashSertifika(slot); return true; }
+    if (Number(e.row.item_num) === VIP_KEY) { await vipAnahtar(slot); return true; }
     if (PREMIUM_ESYA.has(Number(e.row.item_num))) { await premiumEtkinlestir(slot); return true; }
     if (OTO_ESYA.has(Number(e.row.item_num))) { await otoVoucherKir(slot); return true; }
     if (PATHOS_PAKET.has(Number(e.row.item_num))) { await pathosPaketKir(slot); return true; }

@@ -24,6 +24,9 @@ fetch('./assets/npc-tip.json').then((r) => r.json()).then((d) => (TIP = d)).catc
 const KATE_NPC = new Set([13016, 13017, 13018]);
 export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, zone, hud, say, bubble }) {
   const isGm = () => !!state.ghost;
+  // (k227) VIP depo her yerden (envanterdeki VIP sekmesi): ticaret modülü gerekirse yüklenir
+  state.vipDepoAc = () => (TIC ||= import('./ticaret.js').then((m) => m.initTicaret({ sb, character, hud, state, isGm, konum: () => player.position }))).then((t) => t.vipDepo());
+  addEventListener('ko-vip-ac', () => state.vipDepoAc().catch((e) => { console.warn('VIP depo', e); hud.notice?.('The window could not be opened.', 'hata'); }));
   const OZEL = new Map();
   const ozelYukle = () => sb?.from('npc_ozel').select('id,tip,selam').eq('aktif', true).then(({ data }) => { OZEL.clear(); for (const o of data || []) OZEL.set(o.id, o); }, () => {});
   ozelYukle(); addEventListener('ko-npc-ozel', ozelYukle);
@@ -284,7 +287,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
     if (tuccar && /sundries/.test(rol)) secenekler.push({ ad: 'Repair items.', fn: hizmet('rpr') });
     // KO Inn Hostess (yeni sürüm, İngilizce): Use storage. · Use [VIP] storage · Create clan · Power Up Store · Seal / Cancel(anti-theft) · Character Seal / Cancel · Seal / Cancel
     if (depocu) T().then((t) => t.depoOnYukle?.()).catch(() => {});   // (2.11) menü açılırken depo verisi önceden alınır
-    if (depocu) secenekler.push({ ad: 'Use storage.', fn: hizmet('depo') }, { ad: 'Use [VIP] storage', fn: hizmet('depo') });
+    if (depocu) secenekler.push({ ad: 'Use storage.', fn: hizmet('depo') }, { ad: 'Use [VIP] storage', fn: hizmet('vipDepo') });   // (k227) VIP depo
     // KO Inn Hostess: klan kurma (Knight Clerk ile aynı — klan adı penceresi)
     if (depocu) secenekler.push({ ad: 'Create clan', fn: () => { import('./npc-menu.js').then(({ npcMenuKapat }) => npcMenuKapat?.()).catch(() => {}); if (state?.klanApi?.klanKur) state.klanApi.klanKur(); else hud.notice?.('The clan system is loading. Please try again in a moment.', 'hata'); } });   // tüm depocularda her zaman görünür; klandaysa 'Zaten bir klandasın'
     // (7.11) KO'nun yeni [Knight Clerk] menüsünde olmayan klan işlemleri (ittifak, pelerin / sembol, ayrılma, dağıtma) burada

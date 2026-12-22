@@ -1,5 +1,5 @@
 {
-  "v": "mxymqqi8",
+  "v": "mxyvcl63",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -360,6 +360,10 @@
     "assets/esya/ozel/spirit-of-genie.png": [
       8532,
       "c2d62529e201"
+    ],
+    "assets/esya/ozel/vip-key.png": [
+      6979,
+      "8cb91ae14a1e"
     ],
     "assets/esya/setler.json": [
       70175,
@@ -15181,6 +15185,10 @@
       4715,
       "b135043dc1eb"
     ],
+    "assets/ui/vip-kilit.png": [
+      5879,
+      "43c7bb3209cb"
+    ],
     "assets/ui/warp/abyss_of_despair.webp": [
       12060,
       "7773fa3183ac"
@@ -15546,8 +15554,8 @@
       "13861437ec44"
     ],
     "js/envanter.js": [
-      49684,
-      "601b7be2124d"
+      51898,
+      "eb4a1ff02f08"
     ],
     "js/esya-degis.js": [
       6881,
@@ -15874,8 +15882,8 @@
       "ee7c8dc7c2e5"
     ],
     "js/npc-pencere.js": [
-      62795,
-      "feec22e91696"
+      63257,
+      "36d66e22c176"
     ],
     "js/npc-rf.js": [
       7063,
@@ -16042,8 +16050,8 @@
       "a1f02a188c0b"
     ],
     "js/ticaret.js": [
-      87185,
-      "e82e36213014"
+      88347,
+      "d542ffa6032b"
     ],
     "js/towers.js": [
       15593,
@@ -16094,8 +16102,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      725384,
-      "733fbd5822f7"
+      726617,
+      "8467f4480cb8"
     ]
   }
 }

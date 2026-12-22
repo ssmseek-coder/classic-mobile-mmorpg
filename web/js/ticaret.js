@@ -772,13 +772,16 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     await yukle(on);
     return api;
   }
-  async function depo(npc) {
+  async function depo(npc, opt = {}) {
+    // (k227) opt.vip: aynı pencere VIP depo olarak (48 yuva = 2 sayfa, vip_* sunucu fonksiyonları, Noah yok, kalan süre üstte)
+    const V = !!opt.vip;
     // KO'nun kendi depo arayüzü (deadsoft re_warehouse: çerçeve, perçinler, düğmeler birebir); yüklenemezse aşağıdaki HTML yedek
-    try { const k = await depoKO(npc); if (k) return k; } catch (e) { console.warn('re_warehouse', e); }
+    if (!V) try { const k = await depoKO(npc); if (k) return k; } catch (e) { console.warn('re_warehouse', e); }
     const DS = 24;   // KO (deadsoft re_warehouse.uif): sayfa başı 24 yuva = 6 sütun × 4 satır, 8 sayfa (192)
     kapatHepsi(); await loadMeta().catch(() => {});
     // KO Inn Hostess depo penceresi: üstte depo (6×4), sayfa · eşya arama · depodaki Noah; altta kendi çantası (7×4), ağırlık ve üzerindeki Noah
-    const w = pencere('tic-depo dp-pen', 'Warehouse', `
+    const w = pencere('tic-depo dp-pen' + (V ? ' dp-vip' : ''), V ? 'VIP Storage' : 'Warehouse', `
+      ${V ? '<div class="dp-vip-bas"><i class="dp-vip-ikon"></i><span>VIP Depo</span><b class="dp-vip-sure">…</b></div>' : ''}
       <div class="dp-kutu"><div class="tic-izgara dp-depo"></div></div>
       <div class="dp-nav"><button data-k="geri" class="dp-ok" title="Önceki sayfa">◀</button><b class="dp-sayfa">1</b><button data-k="ileri" class="dp-ok" title="Sonraki sayfa">▶</button>
         <input class="dp-ara" placeholder="Eşya ara" spellcheck="false"><button class="dp-ara-btn" title="Ara">Q</button>
@@ -787,7 +790,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       <div class="dp-alt"><span>Ağırlık</span><b class="dp-agir">0/0</b><i class="dn-ikon dp-coin" data-k="yatir" title="Üzerindeki Noah — tıkla: depoya yatır"></i><b class="dp-cnoah">0</b></div>`);
     w.el.dataset.esyaBirak = '1';
     let yuvalar = [], sayfa = 0, ara = '', depoAltin = 0, benAltin = 0;
-    const SAY = 192 / DS;
+    const SAY = V ? 2 : 192 / DS;
     const yaz = async () => {
       const d = await state.inv?.stats?.().catch?.(() => null) ?? null;
       const ab = d?.ability || {}; benAltin = Number(d?.gold ?? (await altin())) || 0;
@@ -795,7 +798,10 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       if (ab.max_weight != null) w.el.querySelector('.dp-agir').textContent = `${(Number(ab.weight || 0) / 10).toFixed(1)}/${(Number(ab.max_weight) / 10).toFixed(1)}`;
     };
     async function yukle() {
-      const d = await rpc('depo_list', {}); if (!d) return;
+      const d = await rpc(V ? 'vip_list' : 'depo_list', {}); if (!d) return;
+      if (V) { const b = d.bitis ? new Date(d.bitis) : null, kal = b ? b.getTime() - Date.now() : 0, el = w.el.querySelector('.dp-vip-sure');
+        el.textContent = kal > 0 ? `${Math.floor(kal / 864e5)} gün ${Math.floor(kal % 864e5 / 36e5)} sa` : 'Süre yok'; el.classList.toggle('dp-vip-yok', !(kal > 0));
+        w.el.classList.toggle('dp-vip-kilitli', !(kal > 0)); }
       await esyalar((d.items || []).map((r) => r.num));
       yuvalar = []; for (const r of d.items || []) yuvalar[r.slot] = { ...r, it: IT.get(r.num) };
       depoAltin = Number(d.gold) || 0; w.el.querySelector('.dp-noah').textContent = noah(depoAltin);
@@ -833,12 +839,12 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     cnt.addEventListener('pointermove', (e) => { if (sur) return; const y = e.target.closest('.dp-cy.dolu'); const ce = y && cantaEsya(Number(y.dataset.slot)); if (ce) ipucu(ce.it, e, '', { ...ce.row, count: ce.row.count }); else ipucuKapat(); });
     cnt.addEventListener('pointerleave', ipucuKapat);
     const al = async (dslot, n, hedef = null) => {
-      const r = hedef == null ? await rpc('depo_al', { p_dslot: dslot }) : await rpc('depo_al2', { p_dslot: dslot, p_count: n, p_hedef: hedef }); if (!r) return;
+      const r = V ? await rpc('vip_al', { p_vslot: dslot, p_count: n, p_hedef: hedef }) : hedef == null ? await rpc('depo_al', { p_dslot: dslot }) : await rpc('depo_al2', { p_dslot: dslot, p_count: n, p_hedef: hedef }); if (!r) return;
       hud.info?.(`${adK(r.name)}${r.count > 1 ? ` ×${r.count}` : ''} moved to your inventory.`, 'beceri'); await state.inv?.reload?.(); yukle(); yaz();
     };
     const koy = async (slot, n, ds = null) => {
-      const r = await rpc('depo_koy2', { p_slot: slot, p_count: n, p_dslot: ds }); if (!r) return;
-      hud.info?.(`${adK(r.name)}${r.count > 1 ? ` ×${r.count}` : ''} moved to the storage.`, 'beceri'); await state.inv?.reload?.(); yukle(); yaz();
+      const r = await rpc(V ? 'vip_koy' : 'depo_koy2', V ? { p_slot: slot, p_count: n, p_vslot: ds } : { p_slot: slot, p_count: n, p_dslot: ds }); if (!r) return;
+      hud.info?.(`${adK(r.name)}${r.count > 1 ? ` ×${r.count}` : ''} moved to the ${V ? 'VIP storage' : 'storage'}.`, 'beceri'); await state.inv?.reload?.(); yukle(); yaz();
     };
     // sağ tık (KO) ya da çift tık: depodaki eşya çantaya, çantadaki eşya depoya (ilk uygun yuva)
     izg.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); const x = ogeAl(e); if (x) al(x.slot, x.count); });
@@ -866,8 +872,8 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
       surukle(e, e.target.closest('.tic-yuva'), x.it, (ev) => {
         const ds = depoYuvasi(ev.clientX, ev.clientY), cs = ds == null ? cantaYuvasi(ev.clientX, ev.clientY) : null;
         if (ds != null && ds !== x.slot) {
-          const tasi = async (n) => { if (await rpc('depo_tasi', { p_from: x.slot, p_to: ds, p_count: n })) yukle(); };
-          if (x.count > 1 && !yuvalar[ds]) adetSor(ev.clientX, ev.clientY, x.count, tasi); else tasi(x.count);
+          const tasi = async (n) => { if (await (V ? rpc('vip_tasi', { p_from: x.slot, p_to: ds }) : rpc('depo_tasi', { p_from: x.slot, p_to: ds, p_count: n }))) yukle(); };
+          if (V) tasi(x.count); else if (x.count > 1 && !yuvalar[ds]) adetSor(ev.clientX, ev.clientY, x.count, tasi); else tasi(x.count);
         } else if (cs === -1) hud.notice?.('You must drop the item into your inventory.', 'hata');
         else if (cs != null) { if (x.count > 1) adetSor(ev.clientX, ev.clientY, x.count, (n) => al(x.slot, n, cs)); else al(x.slot, 1, cs); }
       });
@@ -913,9 +919,11 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     });
     // çanta değişince (başka yerden) alt ızgara güncellenir
     const tik = setInterval(() => { if (!w.el.isConnected) return clearInterval(tik); if (!sur) cantaCiz(); }, 1500);
+    if (V) w.el.querySelectorAll('.dp-coin, .dp-noah, .dp-cnoah').forEach((e) => { e.style.display = 'none'; });
     await yukle(); yaz();
     return w;
   }
+  const vipDepo = () => depo(null, { vip: true });
 
   // =============== EŞYA YÜKSELTME (demirci)
   async function yukselt(npc) {
@@ -1093,7 +1101,7 @@ export function initTicaret({ sb, character, hud, state, isGm, konum = null }) {
     hud.info?.('Repair mode: click an item with reduced durability. Click elsewhere to exit.', 'beceri');
   }
 
-  return { ticaret, depo, depoOnYukle, yukselt, tamir, rpr, iyilestir, kilitle, kilitAc, kapatHepsi, get acik() { return acik.size > 0; } };
+  return { ticaret, depo, vipDepo, depoOnYukle, yukselt, tamir, rpr, iyilestir, kilitle, kilitAc, kapatHepsi, get acik() { return acik.size > 0; } };
 }
 
 /** KO adet penceresi (depo, takas): bırakılan yerin yanında küçük kutu, Enter onay / Esc iptal */
