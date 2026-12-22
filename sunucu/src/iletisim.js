@@ -2,6 +2,7 @@
 // Gönderim, bağımlılıksız küçük bir SMTP istemcisiyle (TLS 465, AUTH LOGIN) yapılır. Ayarlar /etc/asgard/ortam.env:
 //   SMTP_HOST (vars. smtp.gmail.com), SMTP_PORT (465), SMTP_USER, SMTP_PASS (Gmail uygulama şifresi), ILETISIM_ALICI
 import tls from 'node:tls';
+import net from 'node:net';
 import { appendFile } from 'node:fs/promises';
 
 const ALICI = () => process.env.ILETISIM_ALICI || 'ssmseek@gmail.com';
@@ -10,10 +11,17 @@ const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 const baslik = (s) => `=?UTF-8?B?${b64(s)}?=`;
 const temiz = (s, n) => String(s ?? '').replace(/\r/g, '').trim().slice(0, n);
 
-function smtpGonder({ host, port, user, pass, from, to, replyTo, subject, text }) {
+// (k215) önce 465 (doğrudan TLS), olmazsa 587 (STARTTLS); IPv4 zorunlu (IPv6 yolu kapalı sunucularda bağlantı boş hatayla düşüyordu)
+async function smtpGonder(o) {
+  const portlar = o.port && o.port !== 465 ? [o.port] : [465, 587]; let son;
+  for (const port of portlar) { try { return await smtpDene({ ...o, port }); } catch (h) { son = h; console.warn(`[iletisim] ${o.host}:${port} →`, h?.code || '', h?.message || String(h)); } }
+  throw son;
+}
+function smtpDene({ host, port, user, pass, from, to, replyTo, subject, text }) {
   return new Promise((coz, reddet) => {
-    const s = tls.connect({ host, port, servername: host, timeout: 15000 });
-    let tampon = '', adim = 0;
+    const starttls = port !== 465;
+    let s = starttls ? net.connect({ host, port, family: 4, timeout: 15000 }) : tls.connect({ host, port, family: 4, servername: host, timeout: 15000 });
+    let tampon = '', adim = 0, bitti = false;
     const govde = text.replace(/\n/g, '\r\n').replace(/^\./gm, '..');
     const mesaj = [
       `From: ${baslik('EUROKO Site')} <${from}>`, `To: <${to}>`, ...(replyTo ? [`Reply-To: <${replyTo}>`] : []),
@@ -22,23 +30,32 @@ function smtpGonder({ host, port, user, pass, from, to, replyTo, subject, text }
       b64(govde).replace(/.{76}/g, '$&\r\n'), '.',
     ].join('\r\n');
     const komutlar = [
-      [220, 'EHLO euroko.pro'], [250, 'AUTH LOGIN'], [334, b64(user)], [334, b64(pass)],
+      [220, 'EHLO euroko.pro'], ...(starttls ? [[250, 'STARTTLS'], [220, null], [250, 'AUTH LOGIN']] : [[250, 'AUTH LOGIN']]),
+      [334, b64(user)], [334, b64(pass)],
       [235, `MAIL FROM:<${from}>`], [250, `RCPT TO:<${to}>`], [250, 'DATA'], [354, mesaj], [250, 'QUIT'],
     ];
-    const bitir = (h) => { try { s.destroy(); } catch {} h ? reddet(h) : coz(); };
-    s.on('data', (d) => {
+    const bitir = (h) => { if (bitti) return; bitti = true; try { s.destroy(); } catch {} h ? reddet(h) : coz(); };
+    const veri = (d) => {
       tampon += d.toString('utf8');
       const satirlar = tampon.split('\r\n'); tampon = satirlar.pop();
       for (const l of satirlar) {
-        if (!/^\d{3} /.test(l)) continue;   // çok satırlı yanıtın son satırını bekle
+        if (!/^\d{3} /.test(l)) continue;
         const kod = Number(l.slice(0, 3));
         if (adim >= komutlar.length) return bitir();
-        if (kod !== komutlar[adim][0]) return bitir(new Error(`SMTP ${kod}`));
-        s.write(komutlar[adim][1] + '\r\n'); adim++;
+        if (kod !== komutlar[adim][0]) return bitir(new Error(`SMTP beklenen ${komutlar[adim][0]}, gelen: ${l.slice(0, 120)}`));
+        const k = komutlar[adim][1]; adim++;
+        if (k === null) {   // STARTTLS kabul edildi: bağlantı TLS'e yükseltilir, EHLO tekrarlanır
+          s.removeAllListeners('data'); tampon = '';
+          s = tls.connect({ socket: s, servername: host }, () => { s.write('EHLO euroko.pro\r\n'); });
+          s.on('data', veri); s.on('error', (h) => bitir(h));
+          return;
+        }
+        s.write(k + '\r\n');
         if (adim === komutlar.length) setTimeout(() => bitir(), 300);
       }
-    });
-    s.on('timeout', () => bitir(new Error('SMTP zaman aşımı')));
+    };
+    s.on('data', veri);
+    s.on('timeout', () => bitir(Object.assign(new Error('SMTP zaman aşımı'), { code: 'ZAMAN' })));
     s.on('error', (h) => bitir(h));
   });
 }
@@ -64,13 +81,13 @@ export async function iletisimIstek(q, s, izinli) {
   if (!user || !pass) { console.warn('[iletisim] SMTP ayarlı değil, mesaj yalnız yedeğe yazıldı'); return cevap(503, { ok: false, reason: 'Mesaj sistemi henüz hazır değil, lütfen daha sonra dene.' }); }
   try {
     await smtpGonder({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com', port: Number(process.env.SMTP_PORT) || 465, user, pass,
+      host: process.env.SMTP_HOST || 'smtp.gmail.com', port: Number(process.env.SMTP_PORT) || 0, user, pass,
       from: user, to: ALICI(), replyTo: eposta, subject: `[EUROKO İletişim] ${konu} — ${ad}`,
       text: `Ad: ${ad}\nE-posta: ${eposta}\nKonu: ${konu}\nTarih: ${kayit.t}\nIP: ${ip}\n\n${metin}\n`,
     });
     return cevap(200, { ok: true });
   } catch (h) {
-    console.warn('[iletisim] gönderilemedi:', h?.message);
+    console.warn('[iletisim] gönderilemedi:', h?.code || '', h?.message || String(h));
     return cevap(502, { ok: false, reason: 'Mesaj şu an gönderilemedi, lütfen daha sonra tekrar dene.' });
   }
 }
