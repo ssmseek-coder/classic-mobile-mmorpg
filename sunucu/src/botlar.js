@@ -188,7 +188,7 @@ export class BotMotoru {
     if (r.durum >= 200 && r.durum < 300) { this.kayitli = true; console.log('botlar: Ronark kaydı', r.json); }
     else { this.ist.bot_db_hata++; console.warn('botlar: kayıt hatası', r.durum, JSON.stringify(r.json).slice(0, 200)); setTimeout(() => this.kaydet(), 30000).unref?.(); }
   }
-  // (k209) pazarcı botlar dakikada bir tezgâhlarındaki eşyaları sohbete yazar (sıra ile, her bot 60 sn'de bir)
+  // (k210) 10 pazarcı bot 5 dakikada bir tezgâhlarındaki eşyaları sohbete yazar
   async esyaAdlari() {
     const nums = [...new Set(this.botlar.filter((b) => b.pz).flatMap((b) => b.pz.l.map((x) => x[0])))];
     if (!nums.length || !SIR) return;
@@ -198,9 +198,12 @@ export class BotMotoru {
   reklamTik() {
     if (!this.esyaAd) return;
     const simdi = Date.now(), noah = (v) => v >= 1e6 ? (Math.round(v / 1e5) / 10 + 'M').replace('.0M', 'M') : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v);
+    // (k210) yalnız 10 pazarcı reklam yapar (her beşinci tezgâh), her biri 5 dakikada bir; aralarına 30 sn'lik sıra konur
     for (const b of this.botlar) {
-      if (!b.pz || !b.pz.l.length || simdi < (b.reklamT ||= simdi + 5000 + (b.r() * 60000))) continue;
-      b.reklamT = simdi + 60000;
+      if (!b.pz || !b.pz.l.length) continue;
+      const sira = -1001 - b.pz.k; if (sira % 5) continue;
+      if (simdi < (b.reklamT ||= simdi + 10000 + (sira / 5) * 30000)) continue;
+      b.reklamT = simdi + 300000;
       const l = b.pz.l.slice(0, 4).map(([n, f]) => `${this.esyaAd.get(n) || n} ${noah(f)}`), text = `[Pazar] ${l.join(', ')}${b.pz.l.length > 4 ? ' ...' : ''}`.slice(0, 200);
       const p = JSON.stringify({ t: 'c', id: b.id, name: b.ad, nation: b.ulus, text, x: +b.x.toFixed(1), z: +b.z.toFixed(1) });
       for (const o of this.harita(b.anahtar).oyuncular.values()) if (o.ws?.readyState === 1) try { o.ws.send(p); } catch {}
