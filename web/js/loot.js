@@ -64,7 +64,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   // süresi dolanlar
   setInterval(() => { for (const [id, b] of boxes) if (new Date(b.row.expires_at).getTime() < Date.now()) remove(id); }, 3000);
   // Voucher of Automatic Loot (15 / 30 gün): süre varken yakındaki sandıklar (para + eşyalar) otomatik toplanır
-  let otoBit = 0; const otoDeneme = new Map();
+  let otoBit = 0; const otoDeneme = new Map(), otoHata = new Map();
   const otoYukle = async () => { try { const { data } = await sb.rpc('oto_voucher_durum', { p_char: character.id }); otoBit = data?.loot_until ? new Date(data.loot_until).getTime() : 0; } catch {} };
   otoYukle(); addEventListener('ko-oto-voucher', otoYukle); setInterval(otoYukle, 15000);   // eşya Kaul yuvasına takılınca / çıkarılınca / süresi bitince
   setInterval(() => {
@@ -72,12 +72,15 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     for (const [id, b] of boxes) {
       if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 52) continue;   // (k214) otomatik toplama menzili 40 → 52 m (+%30)
       if (b.row.owner != null && Number(b.row.owner) !== Number(character.id)) continue;
-      if (Date.now() - (otoDeneme.get(id) || 0) < 4000 || pending.size) continue;
+      // (k219) kararlı toplama: elle açılan sandığın isteği sürerken bile diğer sandıklar beklemez; aynı sandık 2,5 sn'de bir denenir,
+      //   3 kez başarısız olan sandık (çanta dolu / başkasının) bırakılır ve hata satırı sohbeti doldurmaz
+      if (Date.now() - (otoDeneme.get(id) || 0) < 2500 || (otoHata.get(id) || 0) >= 3) continue;
+      if ([...pending].some((k) => k.startsWith(id + ':'))) continue;
       otoDeneme.set(id, Date.now());
-      if (b.row.gold > 0) take(-1, false, id);
-      b.row.items.forEach((x, i) => { if (x) take(i, false, id); });
+      if (b.row.gold > 0) take(-1, false, id, null, true);
+      b.row.items.forEach((x) => { if (x) take(b.row.items.indexOf(x), false, id, x, true); });
     }
-    for (const k of otoDeneme.keys()) if (!boxes.has(k)) otoDeneme.delete(k);
+    for (const k of otoDeneme.keys()) if (!boxes.has(k)) { otoDeneme.delete(k); otoHata.delete(k); }
   }, 800);
 
   // ---- KO drop penceresi (re_droppeditem, 2 sütun × 3 satır)
@@ -201,7 +204,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   function close() { openId = null; if (win) win.el.hidden = true; hideTip(); }
   // iyimser alma: pencere hemen güncellenir, sunucu reddederse geri alınır (bekleme hissi olmaz)
   const pending = new Set(); let queue = Promise.resolve();
-  async function take(i, cop = false, kutu = openId, giris = null) {
+  async function take(i, cop = false, kutu = openId, giris = null, sessiz = false) {
     if (kutu == null) return; hideTip();
     const id = kutu, b = boxes.get(id); if (!b) return;
     if (giris && b.row.items[i] !== giris) { i = b.row.items.indexOf(giris); if (i < 0) return; }
@@ -238,7 +241,10 @@ export async function startLoot({ sb, character, world, state, player, hud, came
       }
       if (!b.row.gold && !b.row.items.some(Boolean)) remove(id);
     } catch (e) {
-      hud.notice?.(e.message, 'hata');
+      // (k219) otomatik toplama: hata satırı tekrar tekrar düşmesin (çanta dolu uyarısı 30 sn'de bir)
+      if (!sessiz) hud.notice?.(e.message, 'hata');
+      else if (/full|dolu|yer yok|slot/i.test(e.message || '') && Date.now() - (take.doluT || 0) > 30000) { take.doluT = Date.now(); hud.notice?.(e.message, 'hata'); }
+      if (sessiz) otoHata.set(id, (otoHata.get(id) || 0) + 1);
       if (boxes.has(id)) { b.row.gold = before.gold; b.row.items = before.items; if (openId === id) render(); }
     } finally { pending.delete(key); }
   }
