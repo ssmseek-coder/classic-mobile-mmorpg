@@ -488,6 +488,10 @@ export function initVeriWindow({ sb, character, hud, say, onGive, onEdit = null,
       if (!oyuncu && error && /bulunamad|not found/i.test(error.message || '') && Array.isArray(sel) && sel.length >= 65 && !sel.ozel) {
         const { data: ia, error: ie } = await sb.rpc('gm_esya_ice_aktar', { p_char: character.id, p_v: sel.slice(0, 65).map((v) => String(v ?? '')), p_cat: sel.cat || 'diger' });
         if (!ie && ia?.ok) ({ data, error } = await ver());
+        else if (ia?.yerine) {   // (k251) şablon satırı: aynı adlı gerçek eşya verilir
+          ({ data, error } = await sb.rpc('gm_give_item', { p_char: character.id, p_num: ia.yerine, p_count: n }));
+          if (!error) hud.notice?.(`${col(sel, 'strName')} şablon satırıydı (özelliği yok); yerine #${ia.yerine} ${ia.ad} verildi.`);
+        } else if (ia?.mesaj) error = new Error(ia.mesaj);
       }
       if (error) throw error;
       if (data && data.ok === false) throw new Error(data.reason);
