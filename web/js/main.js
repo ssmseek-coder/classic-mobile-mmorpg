@@ -1628,7 +1628,7 @@ $('mini-dot').addEventListener('click', (e) => {
           posOf: (id) => (remotes.get(String(id)) || remotes.get(Number(id)))?.obj?.position || null }); }).catch((e) => console.warn('takas', e));
         import('./etkiler.js').then(({ initEtkiler }) => { state.etkiler = initEtkiler({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('etkiler', e));
         import('./kisayol.js').then(({ initKisayol }) => { state.kisayol = initKisayol({ sb: BOOT.sb, character: BOOT.character, state, hud }); }).catch((e) => console.warn('kısayol', e));
-        if (ZONE === 'freezone_b') import('./cr.js').then(({ initCR }) => { state.cr = initCR({ sb: BOOT.sb, character: BOOT.character, hud }); }).catch((e) => console.warn('cr', e));   // (k242) Collection Race
+        import('./cr.js').then(({ initCR }) => { state.cr = initCR({ sb: BOOT.sb, character: BOOT.character, hud, ronark: ZONE === 'freezone_b' }); }).catch((e) => console.warn('cr', e));   // (k242) Collection Race
         import('./genie.js').then(({ initGenie }) => { state.genie = initGenie({ sb: BOOT.sb, character: BOOT.character, state, hud, world }); }).catch((e) => console.warn('genie', e));
         if (!state.takvim) import('./takvim.js').then(async ({ initTakvim }) => { state.takvim = await initTakvim({ hud, state, character: BOOT.character, sb: BOOT.sb }); state.geciciEsya = await import('./gecici-esya.js').then(({ initGeciciEsya }) => initGeciciEsya({ state })).catch((e) => console.warn('gecici-esya', e)); }).catch((e) => console.warn('takvim', e));   // KO sağ üst: ? + kum saati (Schedule)
         import('./pazar.js').then(({ initPazar }) => { state.pazar = initPazar({ sb: BOOT.sb, character: BOOT.character, state, hud }); }).catch((e) => console.warn('pazar', e));
@@ -2002,7 +2002,7 @@ state.arenaOldurme = (a, v, yer, benYer) => {
 function watchAnnouncements(sb) {
   sb.channel('duyurular').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'announcements' }, ({ new: a }) => {
     if (!a?.text) return;
-    if (a.zone && a.zone !== ZONE) return;   // bölge duyurusu (Chaos Stone, anıt): yalnız o haritadakiler
+    if (a.zone && a.zone !== ZONE && !String(a.text).startsWith('[CR]')) return;   // (k248) CR duyuruları tüm haritalarda; diğer bölge duyurusu (Chaos Stone, anıt): yalnız o haritadakiler
     if (/^(reb|yuk)_(gecti|yandi)$/.test(a.tur || '')) return rebSatiri(a);
     if (a.tur === 'unique') return uniqueSatiri(a);   // KO: dropta unique eşya — herkese sohbette
     if (a.tur === 'mg_ban') return addLine(null, a.text, 0, 'mg-ban');   // MineGuard: ceza puanından uzaklaştırılan oyuncu (sol alt sohbet, sarı)   // örs güçlendirme sonucu (rebirth hepsi, normal +7 ve üzeri): yalnız sohbette, renkli satır

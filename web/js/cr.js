@@ -1,6 +1,6 @@
 // (k242) CR (Collection Race) — Ronark Land: her saat başı yeni tur. Sol kenarda küçük pencere: istenen moblar, sayaç, kalan süre.
 //   Dokununca küçülür / büyür. Ödül çanta doluyken bekler → "Ödülü al".
-export function initCR({ sb, character, hud }) {
+export function initCR({ sb, character, hud, ronark = true }) {   // (k248) tüm haritalarda görünür; mob sayacı yalnız Ronark Land'de işler
   const el = document.createElement('div');
   el.className = 'ko-cr'; el.hidden = true;
   document.body.append(el);
@@ -12,7 +12,7 @@ export function initCR({ sb, character, hud }) {
     el.hidden = false; el.classList.toggle('kucuk', kucuk);
     const bitti = (d.liste || []).filter((x) => x.k >= x.n).length;
     if (kucuk) { el.innerHTML = `<b>CR</b> ${d.bitti ? '✓' : `${bitti}/${d.liste.length}`} <span class="cr-sure">${sure()}</span>`; return; }
-    el.innerHTML = `<div class="cr-bas"><b>Collection Race</b><span class="cr-sure">${sure()}</span></div>`
+    el.innerHTML = `<div class="cr-bas"><b>Collection Race</b><span class="cr-sure">${sure()}</span></div>` + (ronark ? '' : `<div class="cr-not" style="margin:0 0 3px">Ronark Land'de</div>`)
       + (d.liste || []).map((x) => `<div class="cr-satir${x.k >= x.n ? ' tamam' : ''}"><span>${x.ad}</span><b>${Math.min(x.k, x.n)}/${x.n}</b></div>`).join('')
       + (d.bitti ? `<div class="cr-bitti">Tamamlandı · ${d.sira}. sıra</div>` : `<div class="cr-not">Ödül: 10 Blessed Upgrade, 1 Treasure Chest, 2 Fragment</div>`)
       + (d.odul_bekliyor ? `<button class="cr-odul">Ödülü al</button>` : '')
