@@ -123,6 +123,10 @@ const PAGES = {
         <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#2aabee"/><path d="M5.4 11.8l11.2-4.3c.5-.2 1 .1.8.9l-1.9 9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.4c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.4-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/></svg>
         <span class="tg-metin"><small>Telegram grubu</small><b>Gruba katıl</b><em>Clan bul · Parti kur · Duyurular</em></span>
       </a>
+      <a class="tg-kart ig-kart" href="https://www.instagram.com/eurokoweb" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><defs><linearGradient id="igr" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#igr)"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="15.8" cy="8.2" r=".95" fill="#fff"/></svg>
+        <span class="tg-metin"><small>Instagram</small><b>Takip et</b><em>@eurokoweb · Haberler · Görseller</em></span>
+      </a>
 
       <div class="ikili">
         <section><div class="baslik-yazi">Güncelleme notları</div>
@@ -318,7 +322,7 @@ const PAGES = {
         <input name="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button class="dugme">Mesajı gönder</button>
       </form>
-      <p class="soluk"><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma.</p></div>`;
+      <p class="soluk"><a href="https://t.me/eurokopro" target="_blank" rel="noopener">Telegram grubumuza katıl</a>: clan bul, parti kur, duyuruları kaçırma. · <a href="https://www.instagram.com/eurokoweb" target="_blank" rel="noopener">Instagram'da takip et (@eurokoweb)</a></p></div>`;
     $('#f-iletisim', el).addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target, d = Object.fromEntries(new FormData(f));
       if (d.web) return;   // bot tuzağı
