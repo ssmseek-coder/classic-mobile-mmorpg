@@ -556,6 +556,16 @@ function applyKO() {
       const STAT = { Btn_Strength: 'str', Btn_Stamina: 'sta', Btn_Dexterity: 'dex', Btn_Intelligence: 'intel', Btn_MagicAttack: 'cha' };
       for (const [b, k] of Object.entries(STAT)) { ps.get(b)?.classList.add('kui-pasif'); ps.click(b, () => { if ((charStats?.points || 0) > 0) hud.onAddStat?.(k); }); }
       for (const [b, k] of Object.entries(STAT)) basiliTut(ps.get(b), async () => { if (!((charStats?.points || 0) > 0)) return false; await hud.onAddStat?.(k); return (charStats?.points || 0) > 0; });   // (k252) basılı tut: art arda
+      // (k254) "Reset Stat": karakter adının sağında (tüm karakter penceresi türlerinde; Platinum Premium ücretsiz)
+      { const ti = ps.get('Text_Id');
+        if (ti && !ps.el.querySelector('.ko-stat-reset')) {
+          const r = document.createElement('button'); r.type = 'button'; r.className = 'ko-skill-reset ko-stat-reset'; r.textContent = 'Reset Stat'; r.title = 'Reset stat points (Platinum Premium: free)';
+          const L = parseFloat(ti.style.left) || 31, T = parseFloat(ti.style.top) || 77, W = parseFloat(ti.style.width) || 166;
+          Object.assign(r.style, { left: (L + W + 16) + 'px', top: (T + 6) + 'px', height: '24px', pointerEvents: 'auto' });
+          r.addEventListener('pointerdown', (e) => e.stopPropagation());
+          r.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hud.onStatReset?.(); });
+          ps.el.append(r);
+        } }
     }
     // klan penceresi (KO re_clan_window: Karakter Bilgisi → Klan sekmesi); içerik klan.js
     const k98k = sohbet1298Mi() && hasLayout('k99_frame_' + u98) && hasLayout('us_' + u98 + '_page_clan_us');   // UI_US tek paket: Karakter penceresiyle aynı çerçeve
