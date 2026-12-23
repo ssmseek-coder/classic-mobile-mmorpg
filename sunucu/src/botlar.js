@@ -298,13 +298,13 @@ export class BotMotoru {
     let en = null, ed = (b.bowl ? 45 : PK_MESAFE) ** 2;
     for (const o of h.oyuncular.values()) {
       if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
-      if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 75 * 75) continue;   // (k259)
+      if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
       const d = (o.x - b.x) ** 2 + (o.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'oyuncu', id: o.id, o }; }
     }
     if (en) return en;
     for (const k of this.botlar) {
       if (!k.pk || k.olu || k.ulus === b.ulus || k.zone !== b.zone || !k.hazir || ((this.saldiran.get(k.id) || 0) >= 3 && b.hedef?.id !== k.id)) continue;
-      if (b.bowl && (k.x - BOWL.x) ** 2 + (k.z - BOWL.z) ** 2 > 75 * 75) continue;   // (k259)
+      if (b.bowl && (k.x - BOWL.x) ** 2 + (k.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
       const d = (k.x - b.x) ** 2 + (k.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'bot', id: k.id, k }; }
     }
     return en;
@@ -445,9 +445,9 @@ export class BotMotoru {
 
   adim(b, g, simdi, dt, animlar) {
     // (k259) Bowl botu Bowl'dan uzaklaşmaz: 70 m'yi geçince hedefi bırakıp geri döner
-    if (b.bowl && (b.x - BOWL.x) ** 2 + (b.z - BOWL.z) ** 2 > 70 * 70) {
+    if (b.bowl && (b.x - BOWL.x) ** 2 + (b.z - BOWL.z) ** 2 > 110 * 110) {
       b.hedef = null;
-      if (!b.wp || (b.wp.x - BOWL.x) ** 2 + (b.wp.z - BOWL.z) ** 2 > 40 * 40) b.wp = { x: BOWL.x + (b.r() - 0.5) * 60, z: BOWL.z + (b.r() - 0.5) * 60 };
+      if (!b.wp || (b.wp.x - BOWL.x) ** 2 + (b.wp.z - BOWL.z) ** 2 > 90 * 90) { const a = b.r() * Math.PI * 2, rr = Math.sqrt(b.r()) * 80; b.wp = { x: BOWL.x + Math.sin(a) * rr, z: BOWL.z + Math.cos(a) * rr }; }
       if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) b.wp = null;
       return;
     }
@@ -484,7 +484,7 @@ export class BotMotoru {
       if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
     }
     // dolaş (nokta okçusu noktasının 8 m çevresinde bekler)
-    if (!b.wp) b.wp = b.bowl ? { x: BOWL.x + (b.r() - 0.5) * 70, z: BOWL.z + (b.r() - 0.5) * 70 } : b.spot ? { x: b.spot.x + (b.r() - 0.5) * 16, z: b.spot.z + (b.r() - 0.5) * 16 } : this.wpSec(b, g);
+    if (!b.wp) b.wp = b.bowl ? ((a, rr) => ({ x: BOWL.x + Math.sin(a) * rr, z: BOWL.z + Math.cos(a) * rr }))(b.r() * Math.PI * 2, Math.sqrt(b.r()) * 100) : b.spot ? { x: b.spot.x + (b.r() - 0.5) * 16, z: b.spot.z + (b.r() - 0.5) * 16 } : this.wpSec(b, g);
     if (!b.wp) return;
     if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 5000; }
   }

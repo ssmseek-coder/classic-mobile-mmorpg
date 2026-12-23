@@ -2083,7 +2083,7 @@ export async function startCombat(ctx) {
     get target() { return target; },
     // Mobil HUD: sentetik klavye olayı üretmeden KO'nun yerel hedef/saldırı akışını çağırır.
     selectNearestTarget() { zHedef(); },
-    attack() { if (!target && state.arena?.rSaldir?.()) return; startAttack(); },
+    attack() { if (!target && state.arena?.rSaldir?.()) return; if (!target && !state.towers?.anitHedef) { zHedef(); if (!target && state.arena?.rSaldir?.()) return; } startAttack(); },   // (k261) hedef yoksa R da Z gibi: önce yakın düşman oyuncu
     clearTarget() { clearTarget(); },
     update,
     onClick(e) { const n = pick(e); if (n) { selectTarget(n); return true; } return false; },
