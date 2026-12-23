@@ -6628,3 +6628,18 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 .ko-skill-reset { position: absolute; z-index: 5; min-width: 58px; padding: 0 8px; border: 1px solid #c9a24a; border-radius: 3px; background: linear-gradient(#8a2a1a, #4a120a);
   color: #ffe9b0; font: 700 11px Tahoma, Arial, sans-serif; text-shadow: 1px 1px #000; cursor: pointer; pointer-events: auto; box-shadow: 0 0 0 1px #000; }
 .ko-skill-reset:active { filter: brightness(1.25); transform: scale(.96); }
+
+/* (k242) CR (Collection Race) penceresi — sol kenar ortası */
+.ko-cr { position: fixed; left: max(6px, env(safe-area-inset-left)); top: 42%; z-index: 3900; min-width: 168px; max-width: 210px; padding: 7px 9px 8px;
+  background: rgba(14, 10, 4, .82); border: 1px solid #8a6a2c; border-radius: 4px; color: #e8e0c8; font: 12px/1.35 Arial, sans-serif; text-shadow: 1px 1px 0 #000;
+  pointer-events: auto; cursor: pointer; user-select: none; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.ko-cr.kucuk { min-width: 0; padding: 5px 9px; font-size: 12px; }
+.ko-cr b { color: #ffd36a; }
+.ko-cr .cr-bas { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; padding-bottom: 3px; border-bottom: 1px solid #5a4520; }
+.ko-cr .cr-sure { color: #9fd0ff; font-weight: bold; margin-left: 6px; }
+.ko-cr .cr-satir { display: flex; justify-content: space-between; gap: 10px; }
+.ko-cr .cr-satir b { color: #fff; }
+.ko-cr .cr-satir.tamam span, .ko-cr .cr-satir.tamam b { color: #7cff6a; }
+.ko-cr .cr-not { margin-top: 4px; font-size: 10.5px; color: #b8ad90; }
+.ko-cr .cr-bitti { margin-top: 4px; color: #7cff6a; font-weight: bold; }
+.ko-cr .cr-odul { margin-top: 6px; width: 100%; padding: 5px; background: linear-gradient(#c8963a, #7a5418); border: 1px solid #e0b860; color: #fff; font: bold 12px Arial; border-radius: 3px; }

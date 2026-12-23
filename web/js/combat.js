@@ -138,6 +138,7 @@ export async function startCombat(ctx) {
       if (target === n) clearTarget();
     }
     if (data.gorev?.length) state.gorev?.guncelle(data.gorev);
+    dispatchEvent(new CustomEvent('ko-mob-oldu'));   // (k242) CR sayacı
     if (data.parti_exp?.length) state.parti?.expYay?.(data.parti_exp, data.gained);
     if (data.pet) state.pet?.oldurmeBilgisi?.(data.pet);
     if (data.levelup) { if (data.level != null) me.level = Number(data.level); hud.info(`Level Up! (Level ${data.level})`, 'seviye'); state.inv?.stats?.(); seviyeFx(); window.dispatchEvent(new CustomEvent('ko-seviye')); }
@@ -765,6 +766,7 @@ export async function startCombat(ctx) {
         if (target === n) clearTarget();
       }
       if (data.gorev?.length) state.gorev?.guncelle(data.gorev);   // KO görevleri: öldürme sayacı
+      dispatchEvent(new CustomEvent('ko-mob-oldu'));   // (k242) CR sayacı
       if (data.parti_exp?.length) state.parti?.expYay?.(data.parti_exp, data.gained);   // (3.11) parti tecrübe payları → üyelere bildirim
       if (data.pet) state.pet?.oldurmeBilgisi?.(data.pet);   // pet deneyimi
       if (data.levelup) {
