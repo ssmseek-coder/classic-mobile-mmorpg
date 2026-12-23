@@ -37,7 +37,23 @@ const PZ_ESYA = [
   [285001005, 403200, 1], [285002005, 241920, 1], [285003005, 161280, 1], [285004005, 80640, 1], [285005005, 80640, 1]];
 const PZ_BASLIK = ['+5 Chitin set', 'Blessed scroll var', 'Upgrade scroll', '+5 silahlar', 'Crimson +5', 'Iron Bow +6', 'Elemental Staff', 'Orta sinif esya', 'Hesapli pazar', 'Scroll toptan', 'High class scroll'];
 const ORS = { x: 305, z: 353 };
-const BOWL = { x: 1014, z: 946 };   // (k256) Ronark Land Bowl (Chaos Stone; hazirla'da towers'tan güncellenir)
+const BOWL = { x: 1014, z: 946 };
+// (k257) bot yetenekleri (KO Skill_Magic_Main): [seviye, döküm efekti, vuruş efekti, bekleme (0,1 sn), alan]
+const YET = {
+  savasci: [[1, 2601, 10002, 5], [10, 2601, 10002, 31], [15, 2601, 10002, 5], [30, 2601, 10002, 31], [40, 2601, 10002, 31], [45, 2601, 10002, 5], [50, 2601, 10002, 31],
+    [53, 2601, 10002, 31], [55, 2601, 10002, 5], [57, 2601, 10002, 5], [58, 2601, 10002, 5], [60, 2601, 10002, 5], [60, 2601, 10002, 5], [70, 2601, 10002, 8]],   // Hash, Shear, Pierce, Sever, Multiple shock, Cleave, Mangling, Hate, Thrust, Sword aura, Killer, Echo, Sword dancing, Howling Sword
+  okcu: [[3, 500, 551, 0], [25, 500, 551, 0], [30, 10109, 101, 42], [35, 10115, 801, 42], [40, 500, 551, 0], [45, 146, 148, 42], [50, 155, 157, 42], [55, 500, 551, 5],
+    [57, 500, 550, 0], [60, 500, 550, 0], [62, 143, 145, 60], [63, 0, 32042, 100], [66, 152, 154, 60], [70, 500, 550, 0]],   // Archery, Perfect, Fire/Poison shot, Arc, Explosive, Viper, Arrow shower, Shadow shot/hunter, Ice shot, Throwing Knife, Lightning shot, Dark pursuer
+  suikast: [[1, 2601, 10002, 52], [10, 2202, 801, 600], [15, 2601, 10002, 102], [20, 2601, 10002, 52], [35, 2601, 10002, 102], [40, 2601, 10002, 52], [50, 2202, 801, 600],
+    [55, 2601, 10002, 112], [70, 2601, 10002, 52]],   // Jab, Blood drain, Pierce, Shock, Thrust, Cut, Vampiric touch, Spike, Bloody Beast
+  buyucu: [[27, 2102, 102, 43], [27, 2202, 202, 43], [27, 2302, 302, 43], [35, 2102, 102, 43], [35, 2202, 202, 43], [35, 2302, 313, 43], [39, 2302, 331, 43], [39, 2202, 231, 43],
+    [39, 2102, 131, 43], [51, 2203, 213, 53], [51, 2103, 113, 53], [51, 2303, 313, 53], [54, 2103, 113, 60], [54, 2303, 313, 60], [56, 2202, 32079, 30], [56, 2102, 32078, 30],
+    [56, 2302, 32087, 30], [57, 2103, 113, 203], [57, 2203, 213, 203], [57, 2303, 313, 203], [70, 2103, 113, 213], [70, 2203, 213, 213], [70, 2303, 302, 213],
+    [45, 2202, 2912, 153, 1], [45, 2102, 2911, 153, 1], [45, 2302, 2913, 153, 1], [60, 2203, 2902, 153, 1], [60, 2303, 2903, 153, 1], [60, 2103, 2901, 153, 1],
+    [70, 2303, 2903, 183, 1], [70, 2203, 2902, 183, 1], [70, 2103, 2901, 183, 1]],   // tek hedef (Fire spear … Incineration / Prismatic / Stun Cloud) + alan (Inferno, Blizzard, novalar, Meteor Fall…)
+  rahip: [[2, 3101, 1101, 54], [18, 3101, 1101, 52], [33, 3101, 1101, 37], [39, 2601, 32058, 20], [42, 2601, 32057, 20], [51, 2601, 32056, 30]],   // Light strike, Light magic attack, Critical Light, Raving edge, Ruin, Hellish
+};
+   // (k256) Ronark Land Bowl (Chaos Stone; hazirla'da towers'tan güncellenir)
 const PAZAR_MERKEZ = { x: 343, z: 365 };   // (k209) Moradon meydanı   // Moradon örsü (Blacksmith Hepa)
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
@@ -149,7 +165,7 @@ export class BotMotoru {
     this.url = url; this.harita = harita; this.ist = ist;
     this.botlar = BOTLAR_ACIK ? botlariUret() : [];
     this.bolge = new Map();    // zone → { mob: Map(id → {id,x,z,olu,boss}), sp: [{x,z}], bas: {1:{x,z},2:{x,z}}, mobT, spT }
-    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] }; this.partiVur = [];
+    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] }; this.partiVur = []; this.olumAnim = [];
     this.kayitli = false; this.dbMesgul = false; this.zones = null;
     this.ist.bot = this.botlar.length; this.ist.bot_db_hata = 0; this.ist.bot_mob_olum = 0; this.ist.bot_pk = 0;
     if (!this.botlar.length) return;
@@ -324,6 +340,12 @@ export class BotMotoru {
         h.bekle.set(b.id, JSON.stringify({ id: b.id, s: b.s, ts: simdi, x: +b.x.toFixed(2), y: 0, z: +b.z.toFixed(2), yaw: +b.yaw.toFixed(3), vx: +b.vx.toFixed(2), vz: +b.vz.toFixed(2), c: b.olu ? undefined : b.clip }));
       }
     }
+    // (k257) bot ölüm / dirilme hareketi: 80 m içindeki oyunculara
+    if (this.olumAnim.length) {
+      const L = this.olumAnim; this.olumAnim = [];
+      for (const { b, n, h } of L) { const hr = this.harita(b.anahtar);
+        for (const o of hr.oyuncular.values()) if (o.ws.readyState === 1 && Math.abs(b.x - o.x) < 80 && Math.abs(b.z - o.z) < 80) try { o.ws.send(JSON.stringify({ t: 'ba', l: [{ id: b.id, n, h }] })); } catch {} }
+    }
     // vuruş animasyonları: 80 m içindeki oyunculara
     for (const [anahtar, l] of animlar) {
       const h = this.harita(anahtar);
@@ -331,8 +353,8 @@ export class BotMotoru {
         if (o.ws.readyState !== 1 || o.ws.bufferedAmount > 262144) continue;
         const yakin = l.filter((a) => Math.abs(a.x - o.x) < 80 && Math.abs(a.z - o.z) < 80);
         if (yakin.length) try { o.ws.send(JSON.stringify({ t: 'ba', l: yakin.map((a) => ({ id: a.id, n: 'attack', h: 0 })) })); } catch {}
-        const fx = yakin.filter((a) => a.fx);
-        if (fx.length) try { o.ws.send(JSON.stringify({ t: 'bf', l: fx.map((a) => ({ id: a.id, p: a.fx })) })); } catch {}
+        const fx = yakin.flatMap((a) => [a.fx2 && { id: a.id, p: a.fx2 }, a.fx && { id: a.id, p: a.fx }].filter(Boolean));   // (k257) döküm + vuruş
+        if (fx.length) try { o.ws.send(JSON.stringify({ t: 'bf', l: fx })); } catch {}
       }
     }
   }
@@ -377,31 +399,42 @@ export class BotMotoru {
   yuz(b, tx, tz) { if (Math.hypot(tx - b.x, tz - b.z) > 0.05) b.yaw = Math.atan2(tx - b.x, tz - b.z); return true; }   // hedefe dön
   // (k183) yetenekler: büyücü tek hedef büyüsü + ara ara alan büyüsü (Inferno / Blizzard / Thundercloud / Meteor Fall),
   //   savaşçı / rogue / priest yetenek vuruşu (KO hedef efekti). Efekt istemcide mobun / hedefin üstünde oynar.
-  // (k256) gerçek oyuncu gibi yetenek kullanımı (KO yetenek efektleri; seviyeye göre açık olanlar, rastgele sırayla):
-  //   okçu her atışta bir ok yeteneği; hançerli rogue / savaşçı çoğu vuruşta yetenek; rahip saldırı yeteneği + müttefiklere şifa; büyücü tek hedef + nova
+  // (k257) gerçek oyuncu gibi yetenek kullanımı: sınıfın seviyede açık yeteneklerinden bekleme süresi dolmuş olanı (rastgele) kullanır;
+  //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
+  yetenekSec(b, simdi) {
+    const tur = b.sinif === 3 ? 'buyucu' : b.sinif === 4 ? 'rahip' : b.sinif === 2 ? (b.yay ? 'okcu' : 'suikast') : 'savasci';
+    const cd = (b.cd ||= {}), hazir = YET[tur].map((y, i) => [y, i]).filter(([y, i]) => b.seviye >= y[0] && (cd[i] || 0) <= simdi);
+    if (!hazir.length) return null;
+    const alan = hazir.filter(([y]) => y[4]), tek = hazir.filter(([y]) => !y[4]);
+    const havuz = alan.length && (b.r() < 0.25 || !tek.length) ? alan : tek;
+    const [y, i] = havuz[Math.floor(b.r() * havuz.length)] || hazir[0];
+    cd[i] = simdi + Math.max(800, y[3] * 100) + b.r() * 400;
+    return { dok: y[1], vur: y[2], alan: !!y[4] };
+  }
   vur(b, simdi, animlar, hedef = null) {
     const okcu = b.sinif === 2 && b.yay;
-    b.atkAra ??= (b.sinif === 3 ? 1600 : okcu ? 1150 : VURUS) + Math.floor(b.r() * 250);   // her bot biraz farklı hızda
+    b.atkAra ??= (b.sinif === 3 ? 1500 : okcu ? 1100 : b.sinif === 4 ? 1300 : VURUS) + Math.floor(b.r() * 250);   // her bot biraz farklı hızda
     if (simdi - b.atk < b.atkAra) return false;
     b.atk = simdi; const l = animlar.get(b.anahtar) || [];
     const a = { id: b.id, x: b.x, z: b.z };
     if (hedef) {
-      b.yetSay = (b.yetSay || 0) + 1;
-      let fx = 0, nova = false; const lv = b.seviye, sec = (liste) => { const u = liste.filter(([s]) => lv >= s); return u.length ? u[Math.floor(b.r() * u.length)][1] : 0; };
-      if (b.sinif === 3) { b.elem ??= Math.floor(b.r() * 3); nova = !hedef.parti && lv >= 45 && b.yetSay % 4 === 0;   // (k202) parti botu tek hedef büyüsü atar (nova yağmuru yok)
-        fx = nova ? (lv >= 70 && b.r() < 0.3 ? 2901 : [2911, 2912, 2913][b.elem]) : [[101, 102, 131], [201, 202, 231], [311, 302, 331]][b.elem][Math.floor(b.r() * 3)]; }
-      else if (okcu) fx = sec([[3, 551], [25, 551], [30, 101], [35, 801], [45, 148], [50, 157], [55, 551], [57, 550], [62, 145]]);   // Archery, Perfect / Fire / Poison / Explosive shot, Viper, Arrow shower, Shadow shot, Ice shot
-      else if (b.sinif === 2) fx = b.yetSay % 6 === 0 && lv >= 10 ? 801 : b.r() < 0.7 ? 10002 : 0;   // Stab / Jab / Spike…, ara ara Blood drain
-      else if (b.sinif === 4) fx = b.r() < 0.6 ? sec([[2, 1101], [39, 32058], [42, 32057], [51, 32056]]) : 0;   // Light strike, Raving edge, Ruin, Hellish
-      else fx = b.r() < 0.65 ? 10002 : 0;   // savaşçı: Hash / Shear / Pierce / Sever…
-      if (fx) a.fx = hedef.mob != null ? { k: 'z', id: fx, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: 0.9 }) } : { k: 'o', id: fx, o: String(hedef.o), b: nova ? 1 : 0.8 };
-      if (nova) b.nova = true;
+      const y = (b.sinif === 4 && b.r() < 0.35) ? null : this.yetenekSec(b, simdi);   // rahip arada düz vuruş
+      const nova = !!y?.alan && !hedef.parti;
+      if (y) {
+        const hed = (id, b2) => (hedef.mob != null ? { k: 'z', id, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: b2 }) } : { k: 'o', id, o: String(hedef.o), b: nova ? 1 : b2 });
+        a.fx = hed(y.vur, 0.9);
+        if (y.dok && y.dok !== 500) a.fx2 = { k: 'o', id: y.dok, o: b.id, b: 0.7 };   // döküm (yay çekme 500 hariç)
+        if (nova) b.nova = true;
+      }
     }
     l.push(a); animlar.set(b.anahtar, l);
-    if (b.sinif === 4 && !b.olu && simdi - (b.sifaT || 0) > 7000 + b.r() * 5000) {   // rahip: yakındaki müttefik bota (ya da kendine) şifa efekti
+    // rahip: yakındaki (savaşan öncelikli) müttefik bota ya da kendine şifa
+    if (b.sinif === 4 && !b.olu && simdi - (b.sifaT || 0) > 4500 + b.r() * 4000) {
       b.sifaT = simdi;
-      let m = b; for (const k of this.botlar) if (k !== b && !k.olu && k.hazir && k.zone === b.zone && k.ulus === b.ulus && Math.abs(k.x - b.x) < 15 && Math.abs(k.z - b.z) < 15) { m = k; break; }
-      l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: b.seviye >= 54 ? 605 : 603, o: String(m.id), b: 0.8 } });
+      let m = b;
+      for (const k of this.botlar) if (k !== b && !k.olu && k.hazir && k.zone === b.zone && k.ulus === b.ulus && Math.abs(k.x - b.x) < 18 && Math.abs(k.z - b.z) < 18) { m = k; if (k.hedef) break; }
+      const grup = b.seviye >= 57 && b.r() < 0.3;
+      l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: b.seviye >= 54 ? (grup ? 603 : 605) : 603, o: String(grup ? b.id : m.id), b: grup ? 1 : 0.8 }, fx2: { k: 'o', id: 2603, o: b.id, b: 0.7 } });
     }
     return true;
   }
@@ -410,12 +443,13 @@ export class BotMotoru {
     const menzil = b.yay ? UZAK : MELEE;
     // Ronark: düşman önceliklidir
     if (b.pk && this.kayitli) {
-      if (!b.dusmanT || simdi - b.dusmanT > 1000) { b.dusmanT = simdi; const d = this.dusmanSec(b); if (d && (!b.hedef || b.hedef.tur === 'mob' || b.hedef.id !== d.id)) { b.hedef = d; this.saldiran.set(d.id, (this.saldiran.get(d.id) || 0) + 1); } else if (!d && b.hedef && b.hedef.tur !== 'mob') b.hedef = null; }
+      if (!b.dusmanT || simdi - b.dusmanT > 1000) { b.dusmanT = simdi; const d = this.dusmanSec(b); if (d && (!b.hedef || b.hedef.tur === 'mob' || b.hedef.id !== d.id)) { b.hedef = d; b.pkAci = null; this.saldiran.set(d.id, (this.saldiran.get(d.id) || 0) + 1); } else if (!d && b.hedef && b.hedef.tur !== 'mob') b.hedef = null; }
       const h = b.hedef;
       if (h && h.tur !== 'mob') {
         const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
         if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > PK_MESAFE + 15) { b.hedef = null; return; }
-        if (this.yuru(b, tx, tz, dt, menzil) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
+        const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = menzil * (0.6 + b.r() * 0.01 + (b.id.length % 3) * 0.12);   // (k257) her bot hedefin farklı yanında durur
+        if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, Math.hypot(tx - b.x, tz - b.z) < 6 ? YURU : KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
           if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id });
         }
         return;
@@ -515,9 +549,9 @@ export class BotMotoru {
           if (!b.pk) continue;
           const a = durum.get(b.id); if (!a) continue;
           const olu = a[3] != null;
-          if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; }
+          if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
           if (olu) b.oluBitis = Number(a[3]);
-          else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; }
+          else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
         }
       }
     } catch (e) { this.ist.bot_db_hata++; }
