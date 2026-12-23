@@ -1433,6 +1433,16 @@ export function statuYeni(fr, ps) {
     for (const c of b.children) if (c.classList.contains('kui-img')) { c.style.left = '0px'; c.style.top = '0px'; }
     b.title = 'Stat Preset'; ps.click('btn_preset', () => hud.onStatPreset?.(ps.el.closest('.ko-pencere') || ps.el));
   }
+  // (k253) karakter adının sağına "Reset Stat": stat puanlarını sıfırlar (Platinum Premium ücretsiz, diğerleri seviyeye göre Noah; main.js onay penceresi)
+  { const ti = ps.get('Text_Id');
+    if (ti && !ps.el.querySelector('.ko-stat-reset')) {
+      const r = document.createElement('button'); r.type = 'button'; r.className = 'ko-skill-reset ko-stat-reset'; r.textContent = 'Reset Stat'; r.title = 'Reset stat points (Platinum Premium: free)';
+      const T = parseFloat(ti.style.top) || 40, H = parseFloat(ti.style.height) || 16;
+      Object.assign(r.style, { left: '228px', top: (T - 2) + 'px', height: Math.max(20, H + 4) + 'px', pointerEvents: 'auto' });
+      r.addEventListener('pointerdown', (e) => e.stopPropagation());
+      r.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); hud.onStatReset?.(); });
+      ps.el.append(r);
+    } }
 }
 function fillState() {
   if (!bound || !KO.page) return;
