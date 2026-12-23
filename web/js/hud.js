@@ -1471,6 +1471,7 @@ function fillState() {
   st('str', 'Text_Strength'); st('sta', 'Text_Stamina'); st('dex', 'Text_Dexterity'); st('intel', 'Text_Intelligence'); st('cha', 'Text_MagicAttack');
   ps.text('Text_AP', String(ab.ap ?? Math.round(me.str * 0.6 + S.level * 2))); ps.text('Text_GP', String(ab.ac ?? Math.round(me.sta * 0.4 + S.level)));
   ps.text('Text_Manner', '0'); ps.text('Text_BonusPoint', String(A?.points ?? 0));
+  if (ab.weight != null) ps.text('Text_Weight', `${fmt(Math.round(ab.weight / 10))} / ${fmt(Math.round((ab.max_weight || 0) / 10))}`);   // (k255) taşınan ağırlık (envanterdekiyle aynı)
   const R = { Fire: 'fire_r', Ice: 'cold_r', LightR: 'lightning_r', Magic: 'magic_r', Curse: 'curse_r', Poison: 'poison_r' };
   for (const [r, k] of Object.entries(R)) ps.text('Text_Regist' + r, String(ab[k] || 0));
   const can = (A?.points || 0) > 0;
