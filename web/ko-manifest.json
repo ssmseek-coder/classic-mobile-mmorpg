@@ -1,5 +1,5 @@
 {
-  "v": "my0h0j3w",
+  "v": "my0hdtb9",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15638,8 +15638,8 @@
       "4f74b52c934a"
     ],
     "js/gm-oyuncular.js": [
-      17758,
-      "1b75f81b44b8"
+      22301,
+      "b19ac5d5af86"
     ],
     "js/gm-pencere.js": [
       85602,
@@ -16110,8 +16110,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      728450,
-      "de919b2e2f80"
+      729934,
+      "cbf92b3c3b2a"
     ]
   }
 }

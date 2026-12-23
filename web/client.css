@@ -6643,3 +6643,18 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 .ko-cr .cr-not { margin-top: 4px; font-size: 10.5px; color: #b8ad90; }
 .ko-cr .cr-bitti { margin-top: 4px; color: #7cff6a; font-weight: bold; }
 .ko-cr .cr-odul { margin-top: 6px; width: 100%; padding: 5px; background: linear-gradient(#c8963a, #7a5418); border: 1px solid #e0b860; color: #fff; font: bold 12px Arial; border-radius: 3px; }
+
+/* (k249) GM eşya editörü (Oyuncular → Eşyalar) */
+#gm-pencere.gm2 .go2-duz { cursor: pointer; border-radius: 4px; }
+#gm-pencere.gm2 .go2-duz:hover { background: #eef2ff; }
+#gm-pencere.gm2 .go2-duz-ust { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+#gm-pencere.gm2 .go2-ed { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid #c7d2fe; border-radius: 6px; background: #f8faff; color: #1f2937; }
+#gm-pencere.gm2 .go2-ed-sat { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 6px; }
+#gm-pencere.gm2 .go2-ed-sat label { display: grid; gap: 2px; font-size: 11px; color: #4b5563; }
+#gm-pencere.gm2 .go2-ed-sat input, #gm-pencere.gm2 .go2-ed-sat select { padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px; min-width: 0; max-width: 150px; }
+#gm-pencere.gm2 .go2-ed-sat input[data-ef="q"] { flex: 1; max-width: none; min-width: 160px; }
+#gm-pencere.gm2 .go2-ed-liste { max-height: 180px; overflow-y: auto; margin-top: 6px; border: 1px solid #e5e7eb; border-radius: 4px; background: #fff; }
+#gm-pencere.gm2 .go2-ed-liste > div { padding: 4px 8px; cursor: pointer; font-size: 13px; }
+#gm-pencere.gm2 .go2-ed-liste > div:hover, #gm-pencere.gm2 .go2-ed-liste > div.secili { background: #e0e7ff; }
+#gm-pencere.gm2 .go2-tehlike { background: #dc2626 !important; color: #fff !important; }
+@media (pointer: coarse) { #gm-pencere.gm2 .go2-ed-sat input, #gm-pencere.gm2 .go2-ed-sat select { font-size: 16px; } }

@@ -43,7 +43,7 @@ export function initGmOyuncular({ sb, character, zone, state, player, hud, say }
     secId = id; onay = null; listeCiz();
     $('.go2-alt').innerHTML = '<div class="g2-bos">Yükleniyor…</div>';
     detay = await rpc('gm_oyuncu_detay', { p_hedef: id }).catch(() => null);
-    envAcik = false; env = null; envSekme = 'envanter';
+    envAcik = false; env = null; envSekme = 'envanter'; ed = null;
     mg = await rpc('gm_mg_oyuncu', { p_hedef: id }).catch(() => null);
     altCiz();
   }
@@ -87,18 +87,56 @@ export function initGmOyuncular({ sb, character, zone, state, player, hud, say }
   }
   // ---- oyuncunun eşyaları: çanta (kuşanılan + çanta + diğer yuvalar), Inn Hostess deposu (hesap), postadaki alınmamış eşyalar
   const ESL = { 0: 'Kulak', 1: 'Baş', 2: 'Kolye', 3: 'Kulak', 4: 'Gövde', 5: 'Kemer', 6: 'Sağ el', 7: 'Sağ yüzük', 8: 'Sol el', 9: 'Bacak', 10: 'Kalkan', 11: 'Sol yüzük', 12: 'Eldiven', 13: 'Ayak' };
-  const yuva = (x, alt) => { const it = { ikon: x.ikon, strName: x.ad, ItemType: x.tip, Kind: x.tur, AdRenk: x.renk };
-    return `<div class="go2-yuva" title="${esc(x.ad || '#' + x.num)} · #${x.num}${x.adet > 1 ? ' · ' + x.adet + ' adet' : ''}${x.dur != null ? ' · dayanıklılık ' + x.dur : ''}${alt ? ' · ' + alt : ''}"><span class="g2-slot-ik" style="--d:${nameColor(it)}">${iconHtml(it, 40)}${x.adet > 1 ? `<em>${x.adet}</em>` : ''}</span><span class="go2-yuva-ad" style="color:${koyu(nameColor(it))}">${esc(x.ad || '#' + x.num)}</span>${alt ? `<i>${esc(alt)}</i>` : ''}</div>`; };
+  const yuva = (x, alt, ds = false) => { const it = { ikon: x.ikon, strName: x.ad, ItemType: x.tip, Kind: x.tur, AdRenk: x.renk };
+    return `<div class="go2-yuva${ds ? ' go2-duz' : ''}"${ds ? ` data-ds="${x.slot}"` : ''} title="${esc(x.ad || '#' + x.num)} · #${x.num}${x.adet > 1 ? ' · ' + x.adet + ' adet' : ''}${x.dur != null ? ' · dayanıklılık ' + x.dur : ''}${alt ? ' · ' + alt : ''}"><span class="g2-slot-ik" style="--d:${nameColor(it)}">${iconHtml(it, 40)}${x.adet > 1 ? `<em>${x.adet}</em>` : ''}</span><span class="go2-yuva-ad" style="color:${koyu(nameColor(it))}">${esc(x.ad || '#' + x.num)}</span>${alt ? `<i>${esc(alt)}</i>` : ''}</div>`; };
   const koyu = (hex) => { const n = parseInt(String(hex).slice(1), 16); if ((n >> 16 & 255) > 220 && (n >> 8 & 255) > 220 && (n & 255) > 220) return '#1f2937'; const f = (v) => Math.round(v * 0.55).toString(16).padStart(2, '0'); return '#' + f(n >> 16 & 255) + f(n >> 8 & 255) + f(n & 255); };
+  // (k249) GM eşya editörü: ekle / değiştir / sil (gm_esya_duzenle), eşya arama (gm_esya_ara)
+  let ed = null;   // { mod: 'duz', x } | { mod: 'ekle', sonuc: [], sec: null, q: '' }
+  function edHtml() {
+    if (!ed) return '';
+    if (ed.mod === 'duz') { const x = ed.x;
+      return `<div class="go2-ed"><b>${esc(x.ad || '#' + x.num)}</b> <span class="ay-not">yuva ${x.slot}${x.slot < 14 ? ' · ' + (ESL[x.slot] || '') : ''}</span>
+        <div class="go2-ed-sat"><label>Eşya no<input data-ef="num" inputmode="numeric" value="${x.num}"></label><label>Adet<input data-ef="adet" inputmode="numeric" value="${x.adet ?? 1}"></label><label>Dayanıklılık<input data-ef="dur" inputmode="numeric" value="${x.dur ?? ''}"></label></div>
+        <div class="go2-ed-sat"><button data-ed="kaydet">Kaydet</button><button data-ed="sil" class="${ed.silOnay ? 'go2-tehlike' : ''}">${ed.silOnay ? 'Emin misin? Sil' : 'Sil'}</button><button data-ed="kapat">Kapat</button></div></div>`; }
+    const yuvalar = [['', 'Çantada ilk boş yer'], ...Object.entries(ESL).map(([k, a]) => [k, `${a} (yuva ${k})`])];
+    return `<div class="go2-ed"><b>Eşya ekle</b>
+      <div class="go2-ed-sat"><input data-ef="q" placeholder="Eşya adı ya da numarası…" value="${esc(ed.q || '')}" autocomplete="off"><button data-ed="ara">Ara</button></div>
+      ${(ed.sonuc || []).length ? `<div class="go2-ed-liste">${ed.sonuc.map((r, i) => `<div data-er="${i}" class="${ed.sec === r ? 'secili' : ''}">${esc(r.ad)} <span class="ay-not">#${r.num}</span></div>`).join('')}</div>` : (ed.arandi ? '<p class="ay-not">Sonuç yok.</p>' : '')}
+      <div class="go2-ed-sat"><label>Adet<input data-ef="adet" inputmode="numeric" value="1"></label><label>Yuva<select data-ef="slot">${yuvalar.map(([k, a]) => `<option value="${k}">${esc(a)}</option>`).join('')}</select></label></div>
+      <div class="go2-ed-sat"><button data-ed="ekle" ${ed.sec ? '' : 'disabled'}>${ed.sec ? esc(ed.sec.ad) + ' ekle' : 'Önce eşya seç'}</button><button data-ed="kapat">Kapat</button></div></div>`;
+  }
+  const edDeger = (k) => kok.querySelector(`.go2-ed [data-ef="${k}"]`)?.value?.trim();
+  const sayi = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Math.round(Number(v)));
+  async function edIslem(e) {
+    const ds = e.target.closest('[data-ds]');
+    if (ds) { const x = (env?.envanter || []).find((y) => y.slot === Number(ds.dataset.ds)); if (x) { ed = { mod: 'duz', x }; altCiz(); kok.querySelector('.go2-ed')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } return true; }
+    const er = e.target.closest('[data-er]'); if (er && ed?.mod === 'ekle') { ed.sec = ed.sonuc[Number(er.dataset.er)]; altCiz(); return true; }
+    const b = e.target.closest('[data-ed]'); if (!b) return false;
+    const k = b.dataset.ed;
+    if (k === 'kapat') { ed = null; altCiz(); return true; }
+    if (k === 'ekle-ac') { ed = { mod: 'ekle', sonuc: [], sec: null, q: '' }; altCiz(); kok.querySelector('.go2-ed [data-ef="q"]')?.focus(); return true; }
+    if (k === 'ara') { ed.q = edDeger('q') || ''; if (!ed.q) return true; ed.sonuc = await rpc('gm_esya_ara', { p_q: ed.q }).catch(() => []); ed.arandi = true; ed.sec = null; altCiz(); return true; }
+    let a = null;
+    if (k === 'kaydet') a = { p_islem: 'guncelle', p_slot: ed.x.slot, p_num: sayi(edDeger('num')), p_adet: sayi(edDeger('adet')), p_dur: sayi(edDeger('dur')) };
+    if (k === 'sil') { if (!ed.silOnay) { ed.silOnay = true; altCiz(); return true; } a = { p_islem: 'sil', p_slot: ed.x.slot }; }
+    if (k === 'ekle') { if (!ed.sec) return true; const sl = edDeger('slot'); a = { p_islem: 'ekle', p_num: ed.sec.num, p_adet: sayi(edDeger('adet')) || 1, p_slot: sl === '' ? null : Number(sl) }; }
+    if (!a) return true;
+    const r = await rpc('gm_esya_duzenle', { p_hedef: detay.id, ...a }).catch(() => null);
+    if (!r?.ok) { hud.notice?.(r?.mesaj || 'İşlem yapılamadı.', 'hata'); return true; }
+    hud.info?.(a.p_islem === 'sil' ? 'Eşya silindi.' : a.p_islem === 'ekle' ? `Eşya eklendi (yuva ${r.slot}).` : 'Eşya güncellendi.', 'seviye');
+    ed = null; env = await rpc('gm_oyuncu_esyalar', { p_hedef: detay.id }).catch(() => env); altCiz();
+    return true;
+  }
   function envHtml() {
     if (!env) return '<div class="go2-env"><div class="g2-bos">Eşyalar yükleniyor…</div></div>';
     const E = env.envanter || [], kus = E.filter((x) => x.slot < 14), canta = E.filter((x) => x.slot >= 14 && x.slot <= 41), diger = E.filter((x) => x.slot > 41);
     const ust = `<div class="g2-alt go2-env-sekme">${[['envanter', `Çanta (${E.length})`], ['depo', `Inn Hostess (${(env.depo || []).length})`], ['posta', `Posta (${(env.posta || []).length})`]].map(([k, a]) => `<button data-envs="${k}" class="${envSekme === k ? 'secili' : ''}">${a}</button>`).join('')}</div>`;
     let ic = '';
     if (envSekme === 'envanter') ic = `<div class="go2-env-bas">Noah: <b>${Number(env.noah || 0).toLocaleString('tr-TR')}</b></div>
-      <h4>Kuşanılan</h4><div class="go2-izg">${kus.map((x) => yuva(x, ESL[x.slot] || 'yuva ' + x.slot)).join('') || '<p class="ay-not">Kuşanılan eşya yok.</p>'}</div>
-      <h4>Çanta</h4><div class="go2-izg">${canta.map((x) => yuva(x)).join('') || '<p class="ay-not">Çanta boş.</p>'}</div>
-      ${diger.length ? `<h4>Diğer yuvalar (kostüm, pet vb.)</h4><div class="go2-izg">${diger.map((x) => yuva(x, 'yuva ' + x.slot)).join('')}</div>` : ''}`;
+      <div class="go2-duz-ust"><button data-ed="ekle-ac">＋ Eşya ekle</button><span class="ay-not">Düzenlemek için eşyaya dokun.</span></div>${edHtml()}
+      <h4>Kuşanılan</h4><div class="go2-izg">${kus.map((x) => yuva(x, ESL[x.slot] || 'yuva ' + x.slot, true)).join('') || '<p class="ay-not">Kuşanılan eşya yok.</p>'}</div>
+      <h4>Çanta</h4><div class="go2-izg">${canta.map((x) => yuva(x, '', true)).join('') || '<p class="ay-not">Çanta boş.</p>'}</div>
+      ${diger.length ? `<h4>Diğer yuvalar (kostüm, pet vb.)</h4><div class="go2-izg">${diger.map((x) => yuva(x, 'yuva ' + x.slot, true)).join('')}</div>` : ''}`;
     if (envSekme === 'depo') ic = `<div class="go2-env-bas">Depodaki Noah: <b>${Number(env.depo_noah || 0).toLocaleString('tr-TR')}</b> · hesabın ortak deposu</div><div class="go2-izg">${(env.depo || []).map((x) => yuva(x)).join('') || '<p class="ay-not">Depo boş.</p>'}</div>`;
     if (envSekme === 'posta') ic = `<div class="go2-env-bas">Alınmamış posta eşyaları</div><div class="go2-izg">${(env.posta || []).map((x) => yuva(x, `${x.kimden || '?'} · ${tarih(x.zaman)}`)).join('') || '<p class="ay-not">Postada eşya yok.</p>'}</div>`;
     return `<div class="go2-env"><div class="go2-env-ust"><b>${esc(detay.ad)} — eşyalar</b>${ust}</div>${ic}</div>`;
@@ -107,6 +145,7 @@ export function initGmOyuncular({ sb, character, zone, state, player, hud, say }
     const r = e.target.closest('.go2-sec'); if (r) return sec(Number(r.dataset.id));
     if (e.target.closest('[data-env]')) { envAcik = !envAcik; altCiz(); if (envAcik && !env) { await esyaMeta().catch(() => {}); env = await rpc('gm_oyuncu_esyalar', { p_hedef: detay.id }).catch(() => ({})); altCiz(); } if (envAcik) kok.querySelector('.go2-env')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
     const es = e.target.closest('[data-envs]'); if (es) { envSekme = es.dataset.envs; return altCiz(); }
+    if (envAcik && envSekme === 'envanter' && await edIslem(e)) return;
     const a = e.target.closest('[data-sec]'); if (a) return sec(Number(a.dataset.sec));
     if (e.target.closest('[data-o=yenile]')) return yukle();
     const b = e.target.closest('button[data-i]'); if (!b || !detay?.ok) return;
