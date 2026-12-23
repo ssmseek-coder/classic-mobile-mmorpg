@@ -177,6 +177,7 @@ export class BotMotoru {
     const z = {};
     for (const [zone, g] of this.bolge) z[zone] = { mob: g.mob.size, canli: [...g.mob.values()].filter((m) => !m.olu).length, sp: g.sp.length, bot: 0, mobda: 0, yolda: 0, bekliyor: 0, olu: 0, pazar: 0 };
     const simdi = Date.now();
+    { const bw = this.botlar.filter((b) => b.bowl); z.bowl = { n: bw.length, hazir: bw.filter((b) => b.hazir).length, olu: bw.filter((b) => b.olu).length, merkez: [Math.round(BOWL.x), Math.round(BOWL.z)], kapali: bw.filter((b) => kapaliMi(b.x, b.z)).length, ornek: bw.slice(0, 4).map((b) => [Math.round(b.x), Math.round(b.z), b.ulus, b.olu ? 'olu' : b.hedef ? 'pk' : 'gez']) }; }   // (k259) tanı
     for (const b of this.botlar) { const d = z[b.zone]; if (!d) continue; d.bot++; if (b.pz) d.pazar++; else if (b.olu) d.olu++; else if (b.hedef) d.mobda++; else if (simdi < b.bekle) d.bekliyor++; else d.yolda++; }
     return z;
   }
