@@ -98,6 +98,8 @@ export function noahHtml(n, size = 20) {
   // (31.10) çerçevesiz: yalnız Noah kesesi (KO 9_0001_00_0 ikonundan, çerçeve ve siyah zemin ayıklanmış — assets/ui/noah-ikon.png)
   return `<span class="noah-fiyat"><i class="noah-ikon" style="width:${size}px;height:${size}px"></i><b>${Number(n || 0).toLocaleString('tr-TR')}</b> Noah</span>`;
 }
+// (k247) çantada çift tıklayınca kırılan eşyalar: Red / Green / Blue Treasure Chest + 7 Bifrost Fragment
+export const KIRILIR = new Set([379154000, 379155000, 379156000, 389160000, 389161000, 389162000, 389163000, 389164000, 389165000, 389166000]);
 export function iconHtml(it, size = 34) {
   // özel ikon: icon_key 'ozel:ad' → assets/esya/ozel/ad.png (atlasta olmayan, tek görsel ikonlar)
   if (typeof it?.ikon === 'string' && it.ikon.startsWith('ozel:')) return `<span class="ko-yuva" style="width:${size}px;height:${size}px"><span class="ko-yuva-ikon" style="background-image:url(${BASE}/ozel/${esc(it.ikon.slice(5))}.png);background-size:100% 100%;background-position:0 0"></span>${artiEtiket(it)}</span>`;
@@ -300,6 +302,7 @@ export function tooltipHtml(it, { count = 0, sure = null, satisGizle = !dukkanAc
   b = '';
   if (rarAd) b += `<div class="ti-derece-alt">Item Grade : ${esc(rarAd)}</div>`;
   if (!petPeri) { const d = DESC?.[it.org] ?? DESC?.[it.num]; if (d) b += `<div class="ti-aciklama">${koMetin(d)}</div>`; else if (it.Aciklama) b += `<div class="ti-aciklama">${zenginMetin(it.Aciklama)}</div>`; }   // KO'nun özgün açıklaması (Item_Org_us.tbl, İngilizce) önce; yoksa oyuna özel açıklama
+  if (KIRILIR.has(Number(it.num))) b += `<div class="ti-aciklama" style="color:#ffd36a">Çift tıklayınca kırılır.</div>`;   // (k247) Treasure Chest / Bifrost Fragment
   if (kiyasNot) b += `<div class="ti-kiyas-not">[Enable Comparison by pressing the 'Ctrl' Key.]</div>`;
   if (b) bolumler.push(b);
   if (fiyatSatir) bolumler.unshift(`<div class="ti-s ti-pz-fiyat" style="color:${fiyatSatir.renk}">${esc(fiyatSatir.metin)}</div>`);   // (5.11) KO pazar: "Purchasing Price" ilk bölüm
