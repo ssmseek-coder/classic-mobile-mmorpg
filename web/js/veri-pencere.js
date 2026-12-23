@@ -481,8 +481,14 @@ export function initVeriWindow({ sb, character, hud, say, onGive, onEdit = null,
     const n = Math.max(1, Math.min(9999, Number(win.querySelector('[name=adet]')?.value) || 1));
     btn.disabled = true;
     try {
-      const { data, error } = oyuncu ? await sb.rpc('esyadb_al', { p_char: character.id, p_num: col(sel, 'Num'), p_count: n })
-        : await sb.rpc('gm_give_item', { p_char: character.id, p_num: col(sel, 'Num'), p_count: n });
+      const ver = () => (oyuncu ? sb.rpc('esyadb_al', { p_char: character.id, p_num: col(sel, 'Num'), p_count: n })
+        : sb.rpc('gm_give_item', { p_char: character.id, p_num: col(sel, 'Num'), p_count: n }));
+      let { data, error } = await ver();
+      // (k250) eşya listede var ama oyunun eşya tablosunda yok → GM ise istemci tablosundaki satırı ekle, sonra yeniden ver
+      if (!oyuncu && error && /bulunamad|not found/i.test(error.message || '') && Array.isArray(sel) && sel.length >= 65 && !sel.ozel) {
+        const { data: ia, error: ie } = await sb.rpc('gm_esya_ice_aktar', { p_char: character.id, p_v: sel.slice(0, 65).map((v) => String(v ?? '')), p_cat: sel.cat || 'diger' });
+        if (!ie && ia?.ok) ({ data, error } = await ver());
+      }
       if (error) throw error;
       if (data && data.ok === false) throw new Error(data.reason);
       hud.notice?.(data?.hak != null ? `${col(sel, 'strName')} added to inventory: ${n} pack(s) of 10 (each in its own slot, 10 uses).` : `${col(sel, 'strName')} added to inventory (slot ${data?.slot ?? '?'}).`);   // (7.11) Genie 10'luk paket: miktar = hak (durability)
