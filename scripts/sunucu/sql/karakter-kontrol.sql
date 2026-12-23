@@ -10,5 +10,5 @@ union all select 'ham stat: STR ' || c.str || ' STA ' || c.sta || ' DEX ' || c.d
 union all select 'puan: dağıtılmış ' || ((c.str - b.str) + (c.sta - b.sta) + (c.dex - b.dex) + (c.intel - b.intel) + (c.cha - b.cha)) || ', boşta ' || c.points
   || ', toplam ' || ((c.str - b.str) + (c.sta - b.sta) + (c.dex - b.dex) + (c.intel - b.intel) + (c.cha - b.cha) + c.points) || ' | olması gereken ' || ((c.level - 1) * 3 + 10) from c, b
 union all select 'silah yuva ' || w.slot || ': ' || w.name || ' (tür ' || w.kind || ', hasar ' || w.damage || ')' from w
-union all select 'yay katsayısı: ' || k.bow || ', hançer: ' || k.short_sword from k
-union all select 'hesaplanan: ' || (char_stats(c.id)->'ability')::text from c;
+union all select 'yay katsayısı: ' || k.bow || ', hançer: ' || k.short_sword from k;
+select 'hesaplanan: ' || coalesce((select ability::text from ko98.characters where lower(name) = lower('IZZDIRRAP')), '-');
