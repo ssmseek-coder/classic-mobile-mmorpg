@@ -341,20 +341,25 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     sigdir();
     dugmeCiz(); hepsiniCiz();
   }
+  // (k237) görünür alan: iPhone'da tam ekran / araç çubuğu değişince görünen bölge sayfaya göre kayabiliyor (visualViewport offset)
+  const gorunur = () => { const v = window.visualViewport; return { x: v?.offsetLeft || 0, y: v?.offsetTop || 0, w: v?.width || innerWidth, h: v?.height || innerHeight }; };
   // Genie penceresi her zaman ekranın içinde (açılışta ve pencere boyutu değişince)
   function sigdir() {
     if (!L || L.el.hidden) return; const el = L.el;
     el.style.transform = ''; const r0 = el.getBoundingClientRect(), w = el.offsetWidth || r0.width, h = el.offsetHeight || r0.height;
-    const z = r0.width / w || 1, vw = (window.visualViewport?.width || innerWidth), vh = (window.visualViewport?.height || innerHeight);
+    const z = r0.width / w || 1, G = gorunur(), vw = G.w, vh = G.h;
     const k = Math.max(.3, Math.min(1, (vw - 12) / (w * z), (vh - 110) / (h * z)));
     el.style.transformOrigin = 'top left'; el.style.transform = k < 1 ? `scale(${k})` : '';
     const gw = w * z * k, gh = h * z * k, r = el.getBoundingClientRect();
-    const x = Math.max(4, Math.min(vw - gw - 4, r.left)), y = Math.max(50, Math.min(vh - gh - 60, r.top));
+    const x = Math.max(G.x + 4, Math.min(G.x + vw - gw - 4, r.left)), y = Math.max(G.y + Math.min(50, vh * .08), Math.min(G.y + vh - gh - Math.min(60, vh * .08), r.top));
     if (Math.abs(x - r.left) > .5 || Math.abs(y - r.top) > .5) { el.style.left = (parseFloat(el.style.left) || 0) + (x - r.left) / z + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + (y - r.top) / z + 'px'; }
   }
   // (k236) iPhone'da döndürünce 'resize' eski ekran ölçüleriyle gelebiliyor → pencere/çubuk ekran dışında kalıyordu; yerleşim oturana kadar birkaç kez yeniden sığdır
   const donunce = () => { for (const t of [0, 150, 400, 900]) setTimeout(() => { sigdir(); dispatchEvent(new CustomEvent('ko-genie-sigdir')); }, t); };
-  addEventListener('resize', donunce); addEventListener('orientationchange', donunce); window.visualViewport?.addEventListener('resize', donunce);
+  addEventListener('resize', donunce); addEventListener('orientationchange', donunce); window.visualViewport?.addEventListener('resize', donunce); window.visualViewport?.addEventListener('scroll', donunce);
+  for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, donunce);
+  { let tam = document.documentElement.classList.contains('ko-css-tam-ekran');
+    new MutationObserver(() => { const t = document.documentElement.classList.contains('ko-css-tam-ekran'); if (t !== tam) { tam = t; donunce(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }   // CSS tam ekran (ko-css-tam-ekran)
   const kapat = () => { if (L) L.el.hidden = true; };
 
   // ---------------- sağ üst çubuk (re_genie_sub)
@@ -366,7 +371,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     hedefKur();
     // çubuk her zaman sürüklenebilir (düğmeler dışından tut); konum hatırlanır, çift tıkla sağ üst köşeye döner
     { const K = 'ko-genie-sub-konum', el = SUB.el; let d = null;
-      const yer = (x, y) => { const r = el.getBoundingClientRect(), W = window.visualViewport?.width || innerWidth, H = window.visualViewport?.height || innerHeight; x = Math.max(0, Math.min(W - r.width, x)); y = Math.max(0, Math.min(H - r.height, y));   // her zaman tamamen ekranda
+      const yer = (x, y) => { const r = el.getBoundingClientRect(), G = gorunur(); x = Math.max(G.x, Math.min(G.x + G.w - r.width, x)); y = Math.max(G.y, Math.min(G.y + G.h - r.height, y));   // her zaman tamamen ekranda
         el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); el.classList.add('gn-tasindi'); };
       try { const k = JSON.parse(localStorage.getItem(K) || 'null'); if (k) yer(k.x, k.y); } catch {}
       el.style.cursor = 'move'; el.style.pointerEvents = 'auto';
@@ -374,9 +379,8 @@ export function initGenie({ sb, character, state, hud, world = null }) {
       el.addEventListener('pointermove', (e) => { if (!d) return; d.m = true; yer(e.clientX - d.x, e.clientY - d.y); });
       el.addEventListener('pointerup', () => { if (d?.m) { const r = el.getBoundingClientRect(); try { localStorage.setItem(K, JSON.stringify({ x: r.left, y: r.top })); } catch {} } d = null; });
       el.addEventListener('dblclick', (e) => { if (e.target.closest('.kui-btn')) return; for (const p of ['left', 'top', 'right']) el.style.removeProperty(p); el.classList.remove('gn-tasindi'); try { localStorage.removeItem(K); } catch {} });
-      const vw = () => window.visualViewport?.width || innerWidth, vh = () => window.visualViewport?.height || innerHeight;
-      addEventListener('ko-genie-sigdir', () => { if (!el.classList.contains('gn-tasindi')) return; const r = el.getBoundingClientRect();
-        if (r.right > vw() || r.bottom > vh() || r.left < 0 || r.top < 0) yer(Math.min(r.left, vw() - r.width), Math.min(r.top, vh() - r.height)); }); }
+      addEventListener('ko-genie-sigdir', () => { if (!el.classList.contains('gn-tasindi')) return; const r = el.getBoundingClientRect(), G = gorunur();
+        if (r.right > G.x + G.w || r.bottom > G.y + G.h || r.left < G.x || r.top < G.y) yer(r.left, r.top); }); }
     SUB.click('btn_genie_start', () => baslat()); SUB.click('btn_genie_stop', () => durdur('Knight Genie has been stopped.'));
     SUB.click('btn_genie_open', () => ac());
     SUB.get('btn_genie_start').title = 'Start Genie'; SUB.get('btn_genie_stop').title = 'Stop Genie'; SUB.get('btn_genie_open').title = 'Genie settings';
