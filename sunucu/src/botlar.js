@@ -100,7 +100,7 @@ export function botlariUret() {
     if (d.spot) continue;   // nokta okçuları doğurucular yüklenince (BotMotoru.hazirla)
     let parti = null, partiKalan = 0;
     for (let i = 0; i < d.n; i++) {
-      const ulus = d.ulus || (i % 2 ? 2 : 1), sinif = 1 + Math.floor(r() * 4), seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0]));
+      const ulus = d.ulus || (i % 2 ? 2 : 1), sinif0 = 1 + Math.floor(r() * 4), sinif = sinif0 === 3 && !d.pazar && !d.alici ? [1, 2, 4][i % 3] : sinif0, seviye = Math.round(d.sev[0] + r() * (d.sev[1] - d.sev[0]));   // (k260) savaşan botlarda büyücü yok
       const id = `bot:vds:${d.zone}${d.ek ? '_' + d.ek : ''}:${String(i + 1).padStart(3, '0')}`;
       const b = {
         id, zone: d.zone, anahtar: `${d.zone}|${KANAL}`, pk: !!d.pk, ulus, sinif, cls: sinif * 2 + 4, seviye, irk: sec(r, IRK[ulus][sinif]),
@@ -435,7 +435,8 @@ export class BotMotoru {
     if (b.sinif === 4 && !b.olu && simdi - (b.sifaT || 0) > 4500 + b.r() * 4000) {
       b.sifaT = simdi;
       let m = b;
-      for (const k of this.botlar) if (k !== b && !k.olu && k.hazir && k.zone === b.zone && k.ulus === b.ulus && Math.abs(k.x - b.x) < 18 && Math.abs(k.z - b.z) < 18) { m = k; if (k.hedef) break; }
+      const P = b.lider || (b.lider === null && this.botlar.some((k) => k.lider === b) ? b : null);   // (k260) önce kendi partisi
+      for (const k of this.botlar) if (k !== b && !k.olu && k.hazir && k.zone === b.zone && k.ulus === b.ulus && Math.abs(k.x - b.x) < 18 && Math.abs(k.z - b.z) < 18) { const parti = P && (k === P || k.lider === P); if (parti || m === b) m = k; if (parti && k.hedef) break; }
       const grup = b.seviye >= 57 && b.r() < 0.3;
       l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: b.seviye >= 54 ? (grup ? 603 : 605) : 603, o: String(grup ? b.id : m.id), b: grup ? 1 : 0.8 }, fx2: { k: 'o', id: 2603, o: b.id, b: 0.7 } });
     }
@@ -505,6 +506,15 @@ export class BotMotoru {
   takipAdim(b, g, simdi, dt, animlar) {
     const o = b.takip;
     if (o.kapali || o.anahtar !== b.anahtar || simdi - o.t > 120000) { b.takip = null; return; }
+    if (b.sinif === 4 && SIR && !b.sifaIstek && simdi - (b.oSifaT || 0) > 5000 && Math.hypot(o.x - b.x, o.z - b.z) < 25) {   // (k260) partideki rahip bot oyuncuyu iyileştirir (gerçek HP)
+      b.oSifaT = simdi; b.sifaIstek = true;
+      const n = b.seviye >= 54 ? 960 : b.seviye >= 45 ? 720 : b.seviye >= 36 ? 480 : 240;
+      postJson(`${this.url}/rest/v1/rpc/bot_sifa`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p_char: Number(o.id), p_miktar: n }, 5000).then((r) => {
+        const d = r?.json; if (!d?.iyilesti) return;
+        const l = animlar.get(b.anahtar) || []; l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: b.seviye >= 54 ? 605 : 603, o: String(o.id), b: 0.8 }, fx2: { k: 'o', id: 2603, o: b.id, b: 0.7 } }); animlar.set(b.anahtar, l);
+        try { if (o.ws?.readyState === 1) o.ws.send(JSON.stringify({ t: 'bs', hp: d.hp, max_hp: d.max_hp, n: d.iyilesti, ad: b.ad })); } catch {}
+      }).catch(() => {}).finally(() => { b.sifaIstek = false; });
+    }
     const m0 = o.hm != null && simdi - (o.hmT || 0) < 5000 ? g.mob.get(o.hm) : null;
     const k = m0 && (this.mobKonum?.(b.zone, m0.id) || m0);   // (k202) mob motorundaki gerçek konum: vuruş / büyü mobun durduğu yere iner
     if (m0 && !m0.olu && k && Math.hypot(k.x - o.x, k.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur; hasar gerçek, son vuruşun ödülü oyuncunun

@@ -1760,6 +1760,7 @@ $('mini-dot').addEventListener('click', (e) => {
             dispatchEvent(new CustomEvent('ko-yetenek-sifirlandi')); state.inv?.reload?.();
           });
         });
+        addEventListener('ko-bot-sifa', (e) => { const d = e.detail || {}; if (d.hp == null) return; state.combat?.odulUygula?.({ hp: Number(d.hp), max_hp: Number(d.max_hp) }); if (d.n > 0) hud.info?.(`${d.ad || 'Priest'} healed you (+${d.n} HP).`, 'beceri'); });   // (k260)
         hud.onAddStat = async (k) => {
           const { data, error } = await BOOT.sb.rpc('add_stat', { p_char: BOOT.character.id, p_stat: k, p_n: 1 });
           if (error) { hud.notice(error.message, 'hata'); return; }
