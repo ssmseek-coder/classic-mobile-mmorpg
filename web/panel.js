@@ -102,13 +102,6 @@ const PAGES = {
   async anasayfa(el) {
     const kart = (h) => `<a class="hizli-kart" href="${h[0]}"><b>${h[1]}</b><span>${h[2]}</span></a>`;
     el.innerHTML = `
-      <section class="ana-bolum" aria-label="Sınıflar">
-        <h2 class="sn-baslik">Dört sınıf, hepsi +5 setle başlar</h2>
-        <p class="sn-alt">Ulusunu seç, sınıfını seç. Her yeni karakter sınıfının +5 zırh setiyle, 500 HP ve 500 MP iksiriyle oyuna girer.</p>
-        <div class="sn-izgara">${SINIFLAR.map((c) => `<article class="sn-kart" style="--sn-renk:${c.renk}"><h3>${c.ad}</h3><p class="sn-rol">${c.rol}</p>
-          <div class="sn-set">${[1, 2, 3, 4, 5].map((i) => `<img src="k2d/sinif/2_${c.kod}00_${i}0_0.webp" alt="" width="46" height="46" loading="lazy">`).join('')}</div>
-          <div class="sn-alt-satir"><span>${c.set} +5</span><b>${c.def} def</b></div></article>`).join('')}</div>
-      </section>
       <section class="ana-bolum" aria-label="Neden EUROKO">
         <h2 class="sn-baslik">Neden EUROKO?</h2>
         <div class="nd-izgara">
