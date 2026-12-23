@@ -173,3 +173,18 @@ export function findSprite(layout, id, v = 0) {
 }
 /** Öğeye parçayı verilen boyutta çiz */
 export function paintSprite(el, sp, w, h) { spriteStyle(el, sp, w, h); el.style.backgroundRepeat = 'no-repeat'; }
+
+// (k252) basılı tutunca tekrarla: ilk tık normal 'click' ile çalışır; 400 ms basılı kalınca fn() art arda çağrılır
+//   (her çağrı bitince ~90 ms sonra bir sonraki). fn false dönerse durur. Stat / yetenek puanı vermede.
+export function basiliTut(el, fn, { gecikme = 400, ara = 90 } = {}) {
+  if (!el || el._basiliTut) return; el._basiliTut = true;
+  let aktif = false, z = 0;
+  const dur = () => { aktif = false; clearTimeout(z); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return; dur(); aktif = true;
+    z = setTimeout(async () => { while (aktif) { let r; try { r = await fn(); } catch { r = false; } if (r === false || !aktif) break; await new Promise((ok) => setTimeout(ok, ara)); } }, gecikme);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) el.addEventListener(ev, dur);
+  addEventListener('pointerup', dur); addEventListener('blur', dur);
+  el.addEventListener('contextmenu', (e) => { if (aktif) e.preventDefault(); });
+}

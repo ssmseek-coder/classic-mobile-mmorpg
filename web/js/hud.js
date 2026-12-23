@@ -6,7 +6,7 @@ import { DUNYA_98 } from './config.js';
 import { sandikEl, dropAc, dropKapat, dropOnYukle } from './mob-drop.js';
 import { initYetenekPenceresi } from './yetenek.js';
 import { sesUi } from './ses.js';
-import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI, yonlendir } from './kui.js';
+import { loadUI, buildLayout, hasLayout, draggable, paintSprite, findSprite, ekUI, yonlendir, basiliTut } from './kui.js';
 import { enMesaj, trYedek } from './sunucu-mesaj.js';
 const MARKUP = `<div id="hud" hidden>
   <div id="durum" class="ko-hud">
@@ -555,6 +555,7 @@ function applyKO() {
       // stat puanı dağıtma (KO: seviye başına 3 puan) — sunucuda add_stat
       const STAT = { Btn_Strength: 'str', Btn_Stamina: 'sta', Btn_Dexterity: 'dex', Btn_Intelligence: 'intel', Btn_MagicAttack: 'cha' };
       for (const [b, k] of Object.entries(STAT)) { ps.get(b)?.classList.add('kui-pasif'); ps.click(b, () => { if ((charStats?.points || 0) > 0) hud.onAddStat?.(k); }); }
+      for (const [b, k] of Object.entries(STAT)) basiliTut(ps.get(b), async () => { if (!((charStats?.points || 0) > 0)) return false; await hud.onAddStat?.(k); return (charStats?.points || 0) > 0; });   // (k252) basılı tut: art arda
     }
     // klan penceresi (KO re_clan_window: Karakter Bilgisi → Klan sekmesi); içerik klan.js
     const k98k = sohbet1298Mi() && hasLayout('k99_frame_' + u98) && hasLayout('us_' + u98 + '_page_clan_us');   // UI_US tek paket: Karakter penceresiyle aynı çerçeve

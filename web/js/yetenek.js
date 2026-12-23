@@ -3,6 +3,7 @@
 // Sekmeler (KO iNeedSkill % 10): 0 temel, 5/6/7 uzmanlık, 8 usta. Temel yetenek karakter seviyesiyle, uzmanlık o sekmeye verilen puanla açılır.
 // Yeteneklerin kullanımı (hasar, buff, kısayol çubuğu) sonraki aşamada — burada altyapı: veri, pencere, ipucu, seçim olayı.
 import { DUNYA_98 } from './config.js';
+import { basiliTut } from './kui.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let DATA = null, loading = null;
 let BAG = null, BILGI = null;   // {sb, character}; sunucudaki yetenek puanları (skill_info)
@@ -214,6 +215,7 @@ export function initYetenekPenceresi(sk, getMe) {
     BILGI = data; render();
   };
   if (Y8) { [5, 6, 7, 8].forEach((k, i) => { sk.click('btn_' + (4 + i), () => puanVer(k)); artilar[k] = sk.get('btn_' + (4 + i)); }); }
+  const tutVer = async (k) => { if (!(puanlar().serbest > 0)) return false; await puanVer(k); return puanlar().serbest > 0; };   // (k252) basılı tut: art arda puan
   for (const [k, x, yy] of (Y8 ? [] : [[5, 172, 162], [6, 331, 162], [7, 172, 186], [8, 331, 186]])) {
     const b = document.createElement('div'); b.className = 'kui ko-yetenek-arti'; artilar[k] = b; b.title = 'Bu sekmeye 1 yetenek puanı ver';
     b.style.cssText = `left:${x}px;top:${yy}px;width:16px;height:16px;pointer-events:auto;cursor:pointer;`;
@@ -225,6 +227,7 @@ export function initYetenekPenceresi(sk, getMe) {
     });
     el.append(b);
   }
+  for (const k of [5, 6, 7, 8]) basiliTut(artilar[k], () => tutVer(k));
   addEventListener('ko-yetenek-bilgi', () => { if (!el.hidden) render(); });
   addEventListener('ko-seviye', () => setTimeout(() => { if (!el.hidden) render(); }, 50));   // (7.11) seviye atlayınca (ör. Rogue Stab 5. seviye) yetenek hemen açık görünür
   // sağ tık: yeteneği kısayol çubuğundaki ilk boş yuvaya yerleştir
