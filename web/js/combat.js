@@ -324,7 +324,8 @@ export async function startCombat(ctx) {
       if (n) { selectTarget(n); return true; }
       return false;
     }
-    A.sort((a, b) => a.d - b.d);
+    const onc = (x) => (x.o != null && x.d <= 40 ? 0 : x.a ? 1 : 2);   // (k258) öncelik: düşman oyuncu, sonra anıt, sonra canavar (her grupta en yakın)
+    A.sort((a, b) => onc(a) - onc(b) || a.d - b.d);
     const ah = state.towers?.anitHedef;
     const simdiki = target ? 'm:' + target.id : state.arena?.secili ? 'o:' + state.arena.secili : ah ? 'a:' + ah.t.id : null;
     const mevcut = A.findIndex((x) => x.k === simdiki);
