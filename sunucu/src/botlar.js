@@ -401,7 +401,7 @@ export class BotMotoru {
     if (b.sinif === 4 && !b.olu && simdi - (b.sifaT || 0) > 7000 + b.r() * 5000) {   // rahip: yakındaki müttefik bota (ya da kendine) şifa efekti
       b.sifaT = simdi;
       let m = b; for (const k of this.botlar) if (k !== b && !k.olu && k.hazir && k.zone === b.zone && k.ulus === b.ulus && Math.abs(k.x - b.x) < 15 && Math.abs(k.z - b.z) < 15) { m = k; break; }
-      l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: lv >= 54 ? 605 : 603, o: String(m.id), b: 0.8 } });
+      l.push({ id: b.id, x: b.x, z: b.z, fx: { k: 'o', id: b.seviye >= 54 ? 605 : 603, o: String(m.id), b: 0.8 } });
     }
     return true;
   }
