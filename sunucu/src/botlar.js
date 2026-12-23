@@ -66,7 +66,7 @@ const ZIRH = { 1: [204, 205], 2: [244, 245], 3: [264, 265], 4: [284, 285] };   /
 const SILAH = {
   // (k204) en çok +6: eşsiz silahların parıltısı (+7 ve üstü) yok. Rogue: çift Shard (suikastçı) ya da Iron Bow (okçu) — eskiden savaşçı kılıcı Deep Scar taşıyordu
   1: [[[6, 15621000, 0, 0, 156210000, 0, 0]], [[6, 14621000, 0, 0, 146210000, 0, 0]]],
-  2: [[[6, 11121000, 0, 0, 111210000, 0, 0], [8, 11121000, 0, 0, 111210000, 0, 0]], [[6, 16841000, 0, 0, 168410000, 0, 0]]],
+  2: [[[6, 11121000, 0, 0, 111210000, 0, 0], [8, 11121000, 0, 0, 111210000, 0, 0]], [[8, 16841000, 0, 0, 168410000, 0, 0]]],
   3: [[[6, 18111000, 0, 0, 181110000, 0, 0]]],
   4: [[[6, 111335100, 0, 0, 1113351000, 0, 0], [8, 17910200, 0, 0, 179102000, 0, 0]]],
 };
@@ -126,7 +126,7 @@ export function noktaOkculari(d, sp) {
       hedef: null, wp: null, bekle: Date.now() + r() * 15000, atk: 0, vurus: 0, gerek: 0, olu: false, oluBitis: 0, diriltIstendi: 0, lider: null, ofs: null, r: rng(i * 6151 + 977),
       spot: { x: c.x, z: c.z },
     };
-    b.gear = donanim(r, 2, seviye).filter((g) => ![6, 8].includes(g[0])).concat([[6, 16841000, 0, 0, 168410000, 0, 0]]);
+    b.gear = donanim(r, 2, seviye).filter((g) => ![6, 8].includes(g[0])).concat([[8, 16841000, 0, 0, 168410000, 0, 0]]);
     return b;
   });
 }
