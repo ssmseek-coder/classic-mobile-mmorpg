@@ -298,11 +298,13 @@ export class BotMotoru {
     let en = null, ed = (b.bowl ? 45 : PK_MESAFE) ** 2;
     for (const o of h.oyuncular.values()) {
       if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
+      if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 75 * 75) continue;   // (k259)
       const d = (o.x - b.x) ** 2 + (o.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'oyuncu', id: o.id, o }; }
     }
     if (en) return en;
     for (const k of this.botlar) {
       if (!k.pk || k.olu || k.ulus === b.ulus || k.zone !== b.zone || !k.hazir || ((this.saldiran.get(k.id) || 0) >= 3 && b.hedef?.id !== k.id)) continue;
+      if (b.bowl && (k.x - BOWL.x) ** 2 + (k.z - BOWL.z) ** 2 > 75 * 75) continue;   // (k259)
       const d = (k.x - b.x) ** 2 + (k.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'bot', id: k.id, k }; }
     }
     return en;
@@ -441,6 +443,13 @@ export class BotMotoru {
   }
 
   adim(b, g, simdi, dt, animlar) {
+    // (k259) Bowl botu Bowl'dan uzaklaşmaz: 70 m'yi geçince hedefi bırakıp geri döner
+    if (b.bowl && (b.x - BOWL.x) ** 2 + (b.z - BOWL.z) ** 2 > 70 * 70) {
+      b.hedef = null;
+      if (!b.wp || (b.wp.x - BOWL.x) ** 2 + (b.wp.z - BOWL.z) ** 2 > 40 * 40) b.wp = { x: BOWL.x + (b.r() - 0.5) * 60, z: BOWL.z + (b.r() - 0.5) * 60 };
+      if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) b.wp = null;
+      return;
+    }
     const menzil = b.yay ? UZAK : MELEE;
     // Ronark: düşman önceliklidir
     if (b.pk && this.kayitli) {
