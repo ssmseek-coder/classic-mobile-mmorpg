@@ -14,7 +14,7 @@ export function initCR({ sb, character, hud }) {
     if (kucuk) { el.innerHTML = `<b>CR</b> ${d.bitti ? '✓' : `${bitti}/${d.liste.length}`} <span class="cr-sure">${sure()}</span>`; return; }
     el.innerHTML = `<div class="cr-bas"><b>Collection Race</b><span class="cr-sure">${sure()}</span></div>`
       + (d.liste || []).map((x) => `<div class="cr-satir${x.k >= x.n ? ' tamam' : ''}"><span>${x.ad}</span><b>${Math.min(x.k, x.n)}/${x.n}</b></div>`).join('')
-      + (d.bitti ? `<div class="cr-bitti">Tamamlandı · ${d.sira}. sıra</div>` : `<div class="cr-not">Ödül: Abyss Gem, 10 Blessed Upgrade, 3 Chest</div>`)
+      + (d.bitti ? `<div class="cr-bitti">Tamamlandı · ${d.sira}. sıra</div>` : `<div class="cr-not">Ödül: 10 Blessed Upgrade, 1 Treasure Chest, %30 taş</div>`)
       + (d.odul_bekliyor ? `<button class="cr-odul">Ödülü al</button>` : '')
       + `<div class="cr-not">Bu turda bitiren: ${d.bitiren || 0}</div>`;
   }
@@ -24,7 +24,7 @@ export function initCR({ sb, character, hud }) {
       const { data, error } = await sb.rpc('cr_durum', { p_char: character.id });
       if (!error && data) {
         const once = d; d = data;
-        if (once?.aktif && !once.bitti && d.bitti) hud.info?.(`Collection Race tamamlandı! ${d.sira}. sıradasın.${d.odul_bekliyor ? ' Çantanda 5 boş yer açıp "Ödülü al"a bas.' : ' Ödüller çantana eklendi.'}`, 'seviye');
+        if (once?.aktif && !once.bitti && d.bitti) hud.info?.(`Collection Race tamamlandı! ${d.sira}. sıradasın.${d.odul_bekliyor ? ' Çantanda 3 boş yer açıp "Ödülü al"a bas.' : ' Ödüller çantana eklendi.'}`, 'seviye');
         if (once?.aktif && !once.bitti && d.bitti) dispatchEvent(new CustomEvent('ko-envanter-yenile'));
         ciz();
       }
