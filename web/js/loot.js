@@ -31,6 +31,7 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     return g;
   }
   // (k224) tek bir bozuk sandık kaydı (ör. Ronark'ta) tüm sandık sistemini durdurmasın: add hatası yutulur
+  const bekleyen = new Set();   // (k238) add() erken çağrılabiliyor (ilk sandık listesi) → tanım en üstte olmalı
   function add(row, at) { try { return add0(row, at); } catch (e) { console.warn('sandık eklenemedi', row?.id, e); if (state.ghost) hud.info?.(`[GM tanı] sandık #${row?.id} eklenemedi: ${e?.message || e}`, 'hata'); } }
   function add0(row, at) {
     if (boxes.has(row.id) || row.zone !== zone) return;
@@ -165,7 +166,6 @@ export async function startLoot({ sb, character, world, state, player, hud, came
   // satır satır: soldan sağa, yukarıdan aşağı
   const areas = () => [...win.el.querySelectorAll(':scope > .kui-ar')].sort((a, b) => (parseFloat(a.style.top) - parseFloat(b.style.top)) || (parseFloat(a.style.left) - parseFloat(b.style.left)));
   // eşya bilgileri sandık düşer düşmez önceden alınır; pencere beklemeden açılır
-  const bekleyen = new Set();
   function onYukle(items) {
     const nums = [...new Set((items || []).map((e) => e.num))].filter((n) => !itemCache.has(n) && !bekleyen.has(n));
     if (!nums.length) return null;

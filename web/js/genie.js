@@ -371,8 +371,11 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     hedefKur();
     // çubuk her zaman sürüklenebilir (düğmeler dışından tut); konum hatırlanır, çift tıkla sağ üst köşeye döner
     { const K = 'ko-genie-sub-konum', el = SUB.el; let d = null;
-      const yer = (x, y) => { const r = el.getBoundingClientRect(), G = gorunur(); x = Math.max(G.x, Math.min(G.x + G.w - r.width, x)); y = Math.max(G.y, Math.min(G.y + G.h - r.height, y));   // her zaman tamamen ekranda
-        el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); el.classList.add('gn-tasindi'); };
+      const yer = (x, y) => {   // x, y: çubuğun ekranda görünen sol üst köşesi; her zaman tamamen ekranda
+        // (k238) myko düzeninde çubuk transform (scale + translateX) ile kayık çiziliyor: style.left ile görünen konum aynı değil → farkı düş (yoksa dikeyde ekran dışına itiliyordu)
+        const r = el.getBoundingClientRect(), G = gorunur(), cs = getComputedStyle(el), dx = r.left - (parseFloat(cs.left) || 0), dy = r.top - (parseFloat(cs.top) || 0);
+        x = Math.max(G.x, Math.min(G.x + G.w - r.width, x)); y = Math.max(G.y, Math.min(G.y + G.h - r.height, y));
+        el.style.setProperty('left', (x - dx) + 'px', 'important'); el.style.setProperty('top', (y - dy) + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); el.classList.add('gn-tasindi'); };
       try { const k = JSON.parse(localStorage.getItem(K) || 'null'); if (k) yer(k.x, k.y); } catch {}
       el.style.cursor = 'move'; el.style.pointerEvents = 'auto';
       el.addEventListener('pointerdown', (e) => { if (e.button !== 0 || e.target.closest('.kui-btn')) return; const r = el.getBoundingClientRect(); d = { x: e.clientX - r.left, y: e.clientY - r.top, m: false }; el.setPointerCapture(e.pointerId); e.preventDefault(); });
