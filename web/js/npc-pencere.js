@@ -400,6 +400,23 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
           { ad: 'Forgotten Advanced Accessory Chest Exchange', kalsin: true, fn: () => degis([900824000], 'Advanced Forgotten Accessory Box') },
         ] });
       };
+      // (k246) Bifrost taşları (Fragment) kırdırma: her taş kendi ödül tablosundan (sandik_degisim) bir eşya verir
+      const FRAG = [[389166000, 'Fragment of Avarice'], [389165000, 'Fragment of Jealousy'], [389164000, 'Fragment of Lechery'], [389163000, 'Fragment of Sloth'],
+        [389162000, 'Fragment of Rage'], [389161000, 'Fragment of Gluttony'], [389160000, 'Fragment of Arrogance']];
+      const fragMenu = async (ek = '') => {
+        const { npcMenuAc } = await import('./npc-menu.js');
+        const ac = async (num, ad) => {
+          if (!adetOf(num)) return fragMenu(`You don't have a ${ad}.`);
+          try { const p = player.position; await sb.from('characters').update({ x: p.x, y: p.y, z: p.z }).eq('id', character.id); } catch {}
+          const { data: r, error } = await sb.rpc('sandik_ac', { p_char: character.id, p_sandik: num }).then((x) => x, (er) => ({ error: er }));
+          if (error || !r?.ok) { const m = r?.mesaj || error?.message || 'The fragment could not be broken.'; hud.notice?.(m, 'hata'); return fragMenu(m); }
+          await state.inv?.reload?.();
+          hud.info?.(`${ad} broken: you've received ${r.ad}!`, 'seviye');
+          fragMenu(`You broke the ${ad} and found ${r.ad} inside!`);
+        };
+        npcMenuAc({ ad: e.n.n, model: e.n.m, metin: (ek ? ek + '\n\n' : '') + 'Bring me the fragments of Bifrost and I will break them for you. The rarer the fragment, the better the treasure inside.',
+          secenekler: [...FRAG.map(([num, ad]) => ({ ad: `Break ${ad} (${adetOf(num)})`, kalsin: true, fn: () => ac(num, ad) })), { ad: 'Back', kalsin: true, fn: () => koMenu() }] });
+      };
       // KO [Trader] Moira menüsü (birebir): "What would you like to trade?" + 10 değişim satırı
       const yok = (es) => sandikMenu(`You don't have a [${es}].`);
       const koMenu = async (ek = '') => {
@@ -408,6 +425,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
           { ad: 'Exchanging the War Trophy Chest', kalsin: true, fn: () => yok('War Trophy Chest') },
           { ad: 'Treasure chest of the Forgotten Shrine', kalsin: true, fn: () => yok('Treasure chest of the Forgotten Shrine') },
           { ad: 'Abyss Gemstone', kalsin: true, fn: () => sandikAc(379106000, 'Abyss Gem') },
+          { ad: 'Bifrost Fragment Exchange', kalsin: true, fn: () => fragMenu() },
           { ad: 'Lottery ticket', kalsin: true, fn: () => yok('Lottery ticket') },
           { ad: 'Premium lottery ticket', kalsin: true, fn: () => yok('Premium lottery ticket') },
           { ad: 'Exchanging accessory box', kalsin: true, fn: () => aksesuarMenu() },
