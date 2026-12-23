@@ -352,7 +352,9 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     const x = Math.max(4, Math.min(vw - gw - 4, r.left)), y = Math.max(50, Math.min(vh - gh - 60, r.top));
     if (Math.abs(x - r.left) > .5 || Math.abs(y - r.top) > .5) { el.style.left = (parseFloat(el.style.left) || 0) + (x - r.left) / z + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + (y - r.top) / z + 'px'; }
   }
-  addEventListener('resize', () => sigdir());
+  // (k236) iPhone'da döndürünce 'resize' eski ekran ölçüleriyle gelebiliyor → pencere/çubuk ekran dışında kalıyordu; yerleşim oturana kadar birkaç kez yeniden sığdır
+  const donunce = () => { for (const t of [0, 150, 400, 900]) setTimeout(() => { sigdir(); dispatchEvent(new CustomEvent('ko-genie-sigdir')); }, t); };
+  addEventListener('resize', donunce); addEventListener('orientationchange', donunce); window.visualViewport?.addEventListener('resize', donunce);
   const kapat = () => { if (L) L.el.hidden = true; };
 
   // ---------------- sağ üst çubuk (re_genie_sub)
@@ -364,7 +366,7 @@ export function initGenie({ sb, character, state, hud, world = null }) {
     hedefKur();
     // çubuk her zaman sürüklenebilir (düğmeler dışından tut); konum hatırlanır, çift tıkla sağ üst köşeye döner
     { const K = 'ko-genie-sub-konum', el = SUB.el; let d = null;
-      const yer = (x, y) => { const r = el.getBoundingClientRect(); x = Math.max(0, Math.min(innerWidth - r.width, x)); y = Math.max(0, Math.min(innerHeight - r.height, y));   // her zaman tamamen ekranda
+      const yer = (x, y) => { const r = el.getBoundingClientRect(), W = window.visualViewport?.width || innerWidth, H = window.visualViewport?.height || innerHeight; x = Math.max(0, Math.min(W - r.width, x)); y = Math.max(0, Math.min(H - r.height, y));   // her zaman tamamen ekranda
         el.style.setProperty('left', x + 'px', 'important'); el.style.setProperty('top', y + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); el.classList.add('gn-tasindi'); };
       try { const k = JSON.parse(localStorage.getItem(K) || 'null'); if (k) yer(k.x, k.y); } catch {}
       el.style.cursor = 'move'; el.style.pointerEvents = 'auto';
@@ -372,7 +374,9 @@ export function initGenie({ sb, character, state, hud, world = null }) {
       el.addEventListener('pointermove', (e) => { if (!d) return; d.m = true; yer(e.clientX - d.x, e.clientY - d.y); });
       el.addEventListener('pointerup', () => { if (d?.m) { const r = el.getBoundingClientRect(); try { localStorage.setItem(K, JSON.stringify({ x: r.left, y: r.top })); } catch {} } d = null; });
       el.addEventListener('dblclick', (e) => { if (e.target.closest('.kui-btn')) return; for (const p of ['left', 'top', 'right']) el.style.removeProperty(p); el.classList.remove('gn-tasindi'); try { localStorage.removeItem(K); } catch {} });
-      addEventListener('resize', () => { if (el.classList.contains('gn-tasindi')) { const r = el.getBoundingClientRect(); yer(r.left, r.top); } }); }
+      const vw = () => window.visualViewport?.width || innerWidth, vh = () => window.visualViewport?.height || innerHeight;
+      addEventListener('ko-genie-sigdir', () => { if (!el.classList.contains('gn-tasindi')) return; const r = el.getBoundingClientRect();
+        if (r.right > vw() || r.bottom > vh() || r.left < 0 || r.top < 0) yer(Math.min(r.left, vw() - r.width), Math.min(r.top, vh() - r.height)); }); }
     SUB.click('btn_genie_start', () => baslat()); SUB.click('btn_genie_stop', () => durdur('Knight Genie has been stopped.'));
     SUB.click('btn_genie_open', () => ac());
     SUB.get('btn_genie_start').title = 'Start Genie'; SUB.get('btn_genie_stop').title = 'Stop Genie'; SUB.get('btn_genie_open').title = 'Genie settings';
