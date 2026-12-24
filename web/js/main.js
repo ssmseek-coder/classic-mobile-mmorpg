@@ -757,7 +757,7 @@ const clock = new THREE.Clock();
 let fpsT = 0, fpsN = 0;
 const KOSU_ANIM = 1;   // koşu/yürüme klibi normal hızda (yalnız hareket hızı düşük)
 // ana döngü: bir karede hata olsa bile döngü durmaz (önceden tek bir hata oyunu tamamen donduruyordu)
-let tickHata = 0;
+let tickHata = 0, oranSay = 0;
 let sonKare = 0;
 // (6.11) ısınma / güç: pencere odakta değilken (başka program önde) ya da 60 sn hiç fare / klavye kullanılmazken (AFK) en çok 30 FPS;
 //   ilk dokunuşta hemen eski hıza döner
@@ -1170,6 +1170,8 @@ function tickIc() {
   // gizli sekme: çizim yok (görünmüyor), oyun mantığı ve ağ sürer — arkaplan.js rAF'ı 20 Hz worker adımına çevirir
   if (!document.hidden) {
     state.yardimci?.update(dt);   // GM yardımcıları (sahiplerini izler)
+    // (k291) en-boy oranı denetimi: tuvalin gerçek boyutu kamera oranından saparsa (sayfa yenileme / ışınlanma sonrası yerleşim geç oturunca resize olayı gelmeyebilir) düzelt — yoksa görüntü balık gözü gibi gerilir
+    if ((++oranSay & 15) === 0) { const cw = canvas.clientWidth, ch = canvas.clientHeight; if (cw > 0 && ch > 0 && (Math.abs(camera.aspect - cw / ch) > 0.005 || cw !== tuval.w || ch !== tuval.h)) { renderer.setSize(cw, ch, false); camera.aspect = cw / ch; camera.updateProjectionMatrix(); } }
     tuval.uygula();   // (7.11) bekleyen tuval boyutu / oranı yalnız burada (çizimden hemen önce) — siyah kare yok
     if (state.izleyici?.aktif) state.izleyici.kare(dt, clock.elapsedTime);   // GM izleyici görüntüsü (panel tuvaline), ana çizimden önce
     const _r0 = PERF ? performance.now() : 0;
