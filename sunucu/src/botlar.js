@@ -61,7 +61,7 @@ const PAZAR_MERKEZ = { x: 343, z: 365 };   // (k209) Moradon meydanı   // Morad
 // (k281) Ronark Land kasaba → Bowl yolu (ulus: 1 Karus, 2 El Morad); son nokta: 100 m çevresinde dolaşma merkezi
 const ROTA = {
   1: [[1372, 1094], [1256, 1022], [1215, 910], [1185, 934], [1175, 978], [1056, 967]],
-  2: [[1383, 1091], [1242, 1039], [1213, 910], [1186, 924], [1176, 978], [1042, 961]],
+  2: [[636, 909], [765, 964], [840, 1094], [893, 1040], [992, 1041]],   // (k283) El Morad kasabası (636, 909) → Bowl
 };
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 15, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
