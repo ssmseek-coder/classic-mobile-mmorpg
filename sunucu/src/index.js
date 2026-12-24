@@ -56,7 +56,7 @@ const SIR_ANAHTAR = process.env.SUPABASE_SECRET || '';
 const MOB_GOLGE_KARAKTERLERI = mobGolgeIzinListesi(process.env.MOB_GOLGE_KARAKTERLERI);
 const haritalar = new Map();           // anahtar (zone|kanal) → { izgara, oyuncular: Map(id → o) }
 const son = [];                       // son şüpheli sıçramalar (inceleme için)
-let svMobYok = false;   // (k262)
+let svMobYok = 0;   // (k262/k266) sv_mob_strike yoksa 2 dk'da bir yeniden denenir
 const ist = { ping: 0, baglanti: 0, giris: 0, yetkisiz: 0, pos: 0, iletilen: 0, reddedilen: 0, toplu: 0, mob_yayin: 0, mob_paket: 0, mob_kayit: 0, mob_atlanan: 0, vur: 0, vur_hata: 0, vur_ms_toplam: 0, vur_ms_adet: 0, vur_ms_max: 0, yet: 0, yet_hata: 0, yet_ms_toplam: 0, mob_vur: 0, mob_vur_hata: 0, mob_vur_ms_toplam: 0, mob_vur_ms_adet: 0, mob_vur_ms_max: 0 };
 
 function harita(a) {
@@ -302,7 +302,7 @@ setInterval(() => {
     // Aktif oyuncunun oturum jetonuyla önbelleği taze tut; başarısız istekler moblar.js içinde 5 sn kısıtlanır.
     if (moblar.eskiMi(zone, 5000)) moblar.yukle(zone, SIR_ANAHTAR || refreshToken);   // (k201) 5 sn'de bir tazelenir (başka oyuncu / bot öldürmeleri, doğuşlar)
     const adim = mobMotoru.adim(zone, cached.mob, players, now);
-    if (savasHazir() && !YUK_TESTI && !svMobYok) for (const atak of adim.ataklar || []) {   // (k262) sv_mob_strike veritabanında yoksa denenmez (mob vuruşları istemcide: mob_strike)
+    if (savasHazir() && !YUK_TESTI && Date.now() > svMobYok) for (const atak of adim.ataklar || []) {   // (k262) sv_mob_strike veritabanında yoksa denenmez (mob vuruşları istemcide: mob_strike)
       const hedef = players.find((p) => String(p.id) === String(atak.char));
       const kilit = `${zone}:${atak.mob}:${atak.char}`;
       if (!hedef || hedef.ws?.readyState !== 1 || mobVuruslari.has(kilit)) continue;
@@ -314,7 +314,7 @@ setInterval(() => {
           ist.mob_vur_ms_toplam += ms; ist.mob_vur_ms_adet++;
           ist.mob_vur_ms_max = Math.max(ist.mob_vur_ms_max, ms);
         }
-        if (r?.hata) { ist.mob_vur_hata++; ist.mob_vur_son_hata = String(r.hata).slice(0, 200); if (/Could not find the function|PGRST202/i.test(r.hata)) { svMobYok = true; ist.sv_mob_kapali = true; } }   // (k262)
+        if (r?.hata) { ist.mob_vur_hata++; ist.mob_vur_son_hata = String(r.hata).slice(0, 200); if (/Could not find the function|PGRST202/i.test(r.hata)) { svMobYok = Date.now() + 120000; ist.sv_mob_kapali = true; } }   // (k262)
         if (r?.ok) {
           ist.mob_vur++;
           moblar.sonucUygula(zone, atak.mob, r);
