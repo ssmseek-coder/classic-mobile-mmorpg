@@ -40,7 +40,7 @@ export function initBDW({ sb, character, hud, state, zone }) {
       const { data, error } = await sb.rpc('bdw_durum', { p_char: character.id });
       if (error || !data) return;
       const once = d; d = data;
-      if (icerde && !cikti && d.durum === 'yok') {   // savaş bitti: Moradon'a
+      if (icerde && !cikti && d.durum === 'yok' && d.son && d.son.ben != null) {   // savaş bitti (bu savaşa katılan): Moradon'a — (k265) GM / savaş dışı girenler atılmaz
         cikti = true; hud.info?.('Border Defence War bitti. Moradon\'a dönülüyor…', 'seviye');
         await sb.rpc('bdw_cik', { p_char: character.id }).catch(() => {}); ciz(); setTimeout(yenidenYukle, 3500); return;
       }
