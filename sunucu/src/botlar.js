@@ -27,18 +27,29 @@ const DAGILIM = [
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 // (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
 const PZ_ESYA = [
-  // (k239) High Class / Blessed upgrade scroll'lar + orta sınıf scroll'lar
-  [379016000, 240000, 40], [379021000, 1300000, 10], [379152000, 360000, 20], [379205000, 100000, 30], [379214000, 150000, 15],
-  // orta seviye (45-58) +5 / +6 silahlar
-  [110910005, 703044, 1], [110910006, 703044, 1], [121010005, 832508, 1], [126110005, 835084, 1], [140810005, 767596, 1], [140810006, 767596, 1],
-  [145910005, 768856, 1], [150710005, 591404, 1], [155810005, 593756, 1], [155910005, 908504, 1], [168310005, 491868, 1], [168410005, 767596, 1],
-  [168410006, 767596, 1], [171550005, 339896, 1], [171550006, 339896, 1], [180710005, 493884, 1], [180810005, 836760, 1], [190810005, 593640, 1], [190810006, 593640, 1],
-  // orta seviye +5 / +6 zırhlar (warrior / rogue / mage / priest)
-  [205001005, 576000, 1], [205002005, 345600, 1], [205003005, 230400, 1], [205004005, 115200, 1], [205005005, 115200, 1], [205003006, 230400, 1], [205004006, 115200, 1], [205005006, 115200, 1],
-  [245001005, 460800, 1], [245002005, 276480, 1], [245003005, 184320, 1], [245004005, 92160, 1], [245005005, 92160, 1],
-  [265001005, 518400, 1], [265002005, 311040, 1], [265003005, 207360, 1], [265004005, 103680, 1], [265005005, 103680, 1],
-  [285001005, 403200, 1], [285002005, 241920, 1], [285003005, 161280, 1], [285004005, 80640, 1], [285005005, 80640, 1]];
-const PZ_BASLIK = ['+5 Chitin set', 'Blessed scroll var', 'Upgrade scroll', '+5 silahlar', 'Crimson +5', 'Iron Bow +6', 'Elemental Staff', 'Orta sinif esya', 'Hesapli pazar', 'Scroll toptan', 'High class scroll'];
+  // (k288) Moradon pazarı yenilendi, fiyatlar yükseltildi: [eşya, taban fiyat (Noah), en çok adet (1 = tek)]. Satış fiyatı tabanın %85-130'u.
+  // upgrade scroll'lar
+  [379016000, 600000, 40], [379021000, 3500000, 10], [379152000, 900000, 20], [379205000, 300000, 30], [379214000, 450000, 15],
+  // 60 seviye +5 / +6 silahlar
+  [156210005, 9000000, 1], [156210006, 14000000, 1], [126310005, 9500000, 1], [136210005, 8500000, 1], [111210005, 9000000, 1], [111110005, 6500000, 1], [111110006, 10000000, 1],
+  [181010005, 8000000, 1], [181010006, 12500000, 1], [141010005, 7000000, 1], [141010006, 11000000, 1], [191010005, 6500000, 1], [191010006, 10500000, 1], [151110005, 8000000, 1],
+  [146110005, 7500000, 1], [131110005, 8000000, 1], [168410006, 5000000, 1],
+  // 60 seviye +5 / +6 zırhlar: Chitin Shell (savaşçı / rogue / rahip), Complete (büyücü)
+  [206001005, 6000000, 1], [206002005, 4500000, 1], [206003005, 3500000, 1], [206004005, 2500000, 1], [206005005, 2500000, 1], [206001006, 9500000, 1], [206002006, 7000000, 1],
+  [246001005, 5500000, 1], [246002005, 4000000, 1], [246003005, 3200000, 1], [246004005, 2300000, 1], [246005005, 2300000, 1], [246001006, 9000000, 1],
+  [266001005, 5500000, 1], [266002005, 4000000, 1], [266003005, 3200000, 1], [266004005, 2300000, 1], [266005005, 2300000, 1], [266001006, 9000000, 1],
+  [286001005, 5000000, 1], [286002005, 3800000, 1], [286003005, 3000000, 1], [286004005, 2200000, 1], [286005005, 2200000, 1], [286001006, 8500000, 1]];
+// (k288) unique eşyalar: tezgâhların ~%45'inde 1-2 tane; pahalı
+const PZ_UNIQUE = [
+  [330110255, 45000000], [330150257, 40000000], [330150256, 40000000], [330310014, 25000000],   // Ring of Courage / Life / Magic, Kekuri Ring
+  [320310126, 55000000], [320610119, 35000000], [320510120, 35000000], [320310121, 35000000], [320510123, 35000000],   // Iron Necklace, Amulet of Strength / Dexterity / Intelligence / Health
+  [320410011, 18000000], [320410012, 22000000], [320410013, 28000000],   // Lobo / Lupus / Lycaon Pendant
+  [320310129, 30000000], [320610128, 30000000], [320510131, 30000000], [320310130, 32000000], [320510132, 32000000],   // ejder kolyeleri
+  [340510110, 30000000], [340610111, 30000000], [340510112, 30000000], [340610107, 38000000], [340610116, 26000000],   // Belt of Strength / Dexterity / Intelligence, Iron Belt, Helt of Harpy
+  [310310005, 24000000], [310310006, 24000000], [310310004, 24000000], [310310007, 24000000], [310310009, 28000000],   // Warrior / Rogue / Mage / Cleric / Elemental Earring
+  [119101101, 60000000], [129101102, 60000000], [149101103, 65000000], [169101104, 65000000], [199101105, 55000000],   // Dark Vane, Hanguk Sword, Hell Breaker, Enion Bow, Smite Hammer
+  [189101106, 60000000], [189201107, 60000000], [189301108, 60000000], [179101110, 40000000]];   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
+const PZ_BASLIK = ['+5 Chitin Shell', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Iron Necklace', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
 const ORS = { x: 305, z: 353 };
 const BOWL = { x: 1014, z: 946 };
 // (k257) bot yetenekleri (KO Skill_Magic_Main): [seviye, döküm efekti, vuruş efekti, bekleme (0,1 sn), alan]
@@ -126,9 +137,14 @@ export function botlariUret() {
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
         b.pz = { k: -(1001 + i), dx, dz, yaw: Math.hypot(mx, mz) > 1 ? Math.atan2(mx, mz) : r() * Math.PI * 2, b: sec(r, PZ_BASLIK), l: [] };
         const n = 3 + Math.floor(r() * 5), kul = new Set();
-        for (let q = 0; q < n; q++) { const e = sec(r, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
-          const fiyat = Math.max(1000, Math.round(e[1] * (0.8 + r() * 0.5) / 1000) * 1000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + r() * 0.8))) : 1;
+        const pr = rng(88001 + i * 131);   // (k288) tezgâh malı ayrı sayı üreteciyle: diğer botların adı / görünüşü değişmez
+        for (let q = 0; q < n; q++) { const e = sec(pr, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
+          const fiyat = Math.max(1000, Math.round(e[1] * (0.85 + pr() * 0.45) / 10000) * 10000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + pr() * 0.8))) : 1;
           b.pz.l.push([e[0], fiyat, adet]); }
+        if (pr() < 0.45) for (let q = 0, u = 1 + (pr() < 0.35 ? 1 : 0); q < u; q++) {   // unique
+          const e = sec(pr, PZ_UNIQUE); if (kul.has(e[0])) continue; kul.add(e[0]);
+          b.pz.l.push([e[0], Math.round(e[1] * (0.85 + pr() * 0.45) / 100000) * 100000, 1]);
+        }
       }
       b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 16841000));
       if (d.parti) {   // %40 parti: lider + 1-3 üye (aynı ulus)
