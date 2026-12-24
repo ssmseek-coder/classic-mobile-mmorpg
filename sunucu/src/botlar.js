@@ -342,10 +342,20 @@ export class BotMotoru {
       const d = (o.x - b.x) ** 2 + (o.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'oyuncu', id: o.id, o }; }
     }
     if (en) return en;
+    // (k287) bot → bot: kavga dağılsın, hepsi tek noktada toplanmasın
+    //   · mevcut hedef geçerliyse bırakılmaz (her saniye en yakına geçip kümeye koşmaz)
+    //   · bir bota en çok 2 bot saldırır; az saldırılan hedef yeğlenir (her saldıran ≈ 25 m daha uzak sayılır)
+    //   · bot hedefi 35 m içinden seçilir (vurulduysa 80 m)
+    const eski = b.hedef?.tur === 'bot' ? b.hedef.k : null;
+    if (eski && !eski.olu && eski.hazir && (eski.x - b.x) ** 2 + (eski.z - b.z) ** 2 < 60 * 60) return b.hedef;
+    let es = (vuruldu ? 80 : 35) ** 2;
     for (const k of this.botlar) {
-      if (!k.pk || k.olu || k.ulus === b.ulus || k.zone !== b.zone || !k.hazir || ((this.saldiran.get(k.id) || 0) >= 3 && b.hedef?.id !== k.id)) continue;
+      const n = this.saldiran.get(k.id) || 0;
+      if (!k.pk || k.olu || k.ulus === b.ulus || k.zone !== b.zone || !k.hazir || (n >= 2 && b.hedef?.id !== k.id)) continue;
       if (b.bowl && (k.x - BOWL.x) ** 2 + (k.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
-      const d = (k.x - b.x) ** 2 + (k.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'bot', id: k.id, k }; }
+      const d = (k.x - b.x) ** 2 + (k.z - b.z) ** 2; if (d > (vuruldu ? 80 : 35) ** 2) continue;
+      const puan = d + n * 625 + (k.hedef?.tur === 'bot' && k.hedef.id !== b.id ? 400 : 0);   // başkasıyla dövüşene daha az yönel
+      if (puan < es) { es = puan; en = { tur: 'bot', id: k.id, k }; }
     }
     return en;
   }
@@ -355,6 +365,19 @@ export class BotMotoru {
     for (const [zone, g] of this.bolge) if (simdi - g.mobT > 5000) this.mobYukle(zone).catch(() => {});
     for (const g of this.bolge.values()) { let c = 0; for (const m of g.mob.values()) { m.vuran = 0; if (m.yerelOlu && m.yerelOlu < simdi) { m.yerelOlu = 0; } if (!m.olu) c++; } g.canliOran = g.mob.size ? c / g.mob.size : 1; }
     this.saldiran = new Map();   // hedef (oyuncu / bot) → kaç bot saldırıyor: bir oyuncuya en çok 3 bot
+    // (k287) ayrışma: aynı haritada 1,8 m'den yakın canlı botlar birbirinden itilir (üst üste binip tek noktada yığılmasınlar)
+    if (simdi - (this.ayrisT || 0) > 400) {
+      this.ayrisT = simdi;
+      const izg = new Map();
+      for (const b of this.botlar) { if (!b.hazir || b.olu || b.pz || b.takip) continue; const k = b.anahtar + ':' + Math.floor(b.x / 4) + ':' + Math.floor(b.z / 4); (izg.get(k) || izg.set(k, []).get(k)).push(b); }
+      for (const L of izg.values()) for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+        const a = L[i], c = L[j], dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz);
+        if (d >= 1.8) continue;
+        const ux = d > 0.01 ? dx / d : Math.cos(i + j), uz = d > 0.01 ? dz / d : Math.sin(i + j), it = (1.8 - d) * 0.5;
+        if (a.zone !== "freezone_b" || !kapaliMi(a.x - ux * it, a.z - uz * it)) { a.x -= ux * it; a.z -= uz * it; }
+        if (c.zone !== "freezone_b" || !kapaliMi(c.x + ux * it, c.z + uz * it)) { c.x += ux * it; c.z += uz * it; }
+      }
+    }
     for (const b of this.botlar) {
       if (b.hedef?.tur === 'mob' && !b.lider) { const m = this.bolge.get(b.zone)?.mob.get(b.hedef.id); if (m) m.vuran++; }
       else if (b.hedef && b.hedef.tur !== 'mob' && !b.olu) this.saldiran.set(b.hedef.id, (this.saldiran.get(b.hedef.id) || 0) + 1);
@@ -485,11 +508,16 @@ export class BotMotoru {
   botVuruldu(id, o) {   // oyuncu bota vurdu: bot ölürse öldüren o oyuncu olarak duyurulur
     const b = this.botlar.find((x) => x.id === id); if (b && o) b.sonVuran = { ad: o.ad || 'Oyuncu', ulus: o.nation, t: Date.now() };
   }
+  // (k287) her rota botunun kendi dolaşma merkezi: son noktanın 70 m çevresinde (her canında yeni) → kavgalar tek noktada yığılmaz, Bowl çevresine yayılır
+  rotaMerkez(b) {
+    if (!b.rotaM) { const R = b.yol || ROTA[b.ulus], [mx, mz] = R[R.length - 1], a = b.r() * Math.PI * 2, rr = 20 + b.r() * 50; b.rotaM = [mx + Math.sin(a) * rr, mz + Math.cos(a) * rr]; }
+    return b.rotaM;
+  }
   rotaBasla(b) {   // (k281) ulusunun kasabasında (Ronark Land üssü) doğar, yola baştan başlar
     const p = this.bas(b) || { x: ROTA[b.ulus][0][0], z: ROTA[b.ulus][0][1] };
     // (k282) yolun ilk noktası üssün 250 m'den uzağındaysa (ör. El Morad üssü haritanın batısında, verilen ilk noktalar Karus üssünün yanında) üsten doğrudan son noktaya gider
     const R0 = ROTA[b.ulus]; b.yol = Math.hypot(R0[0][0] - p.x, R0[0][1] - p.z) > 250 ? [R0[R0.length - 1]] : R0;
-    b.x = p.x + (b.r() - 0.5) * 8; b.z = p.z + (b.r() - 0.5) * 8; b.rotaBas = { x: b.x, z: b.z }; b.rotaI = 0; b.wp = null; b.hedef = null;
+    b.x = p.x + (b.r() - 0.5) * 8; b.z = p.z + (b.r() - 0.5) * 8; b.rotaBas = { x: b.x, z: b.z }; b.rotaM = null; b.rotaI = 0; b.wp = null; b.hedef = null;
   }
   sabitYetenek(b) {
     if (b.sabitY !== undefined) return b.sabitY;
@@ -565,9 +593,9 @@ export class BotMotoru {
     }
     // (k281) rota botu tasması: kovaladığı hedef onu yolundan çok uzağa götürdüyse bırakır, yoluna döner (5 sn yeni kavga aramaz)
     if (b.rota) {
-      const R = (b.yol || ROTA[b.ulus]), i = Math.min(b.rotaI, R.length - 1), [ax, az] = R[i];
+      const R = (b.yol || ROTA[b.ulus]), i = Math.min(b.rotaI, R.length - 1), [ax, az] = b.rotaI >= R.length ? this.rotaMerkez(b) : R[i];
       const onc = i > 0 ? { x: R[i - 1][0], z: R[i - 1][1] } : (b.rotaBas || { x: ax, z: az });
-      const lim = b.rotaI >= R.length ? 110 : Math.max(150, Math.hypot(ax - onc.x, az - onc.z) + 60);
+      const lim = b.rotaI >= R.length ? 90 : Math.max(150, Math.hypot(ax - onc.x, az - onc.z) + 60);
       if ((b.x - ax) ** 2 + (b.z - az) ** 2 > lim * lim) {
         if (b.hedef) { b.hedef = null; b.dusmanT = simdi + 5000; }
         b.wp = null; this.yuru(b, ax, az, dt, 3, KOSU); return;
@@ -613,7 +641,7 @@ export class BotMotoru {
         if (this.yuru(b, b.wp.x, b.wp.z, dt, 2, KOSU)) { b.wp = null; b.rotaI++; }
         return;
       }
-      if (!b.wp) { const [mx, mz] = R[R.length - 1], a = b.r() * Math.PI * 2, rr = Math.sqrt(b.r()) * 100; b.wp = { x: mx + Math.sin(a) * rr, z: mz + Math.cos(a) * rr }; b.wpHiz = b.r() < 0.6 ? KOSU : YURU; }
+      if (!b.wp) { const [mx, mz] = this.rotaMerkez(b), a = b.r() * Math.PI * 2, rr = Math.sqrt(b.r()) * 60; b.wp = { x: mx + Math.sin(a) * rr, z: mz + Math.cos(a) * rr }; b.wpHiz = b.r() < 0.6 ? KOSU : YURU; }
       if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5, b.wpHiz || KOSU)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 4000; }
       return;
     }
