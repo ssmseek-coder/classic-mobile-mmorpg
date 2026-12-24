@@ -5,7 +5,7 @@ export function initBDW({ sb, character, hud, state, zone }) {
   el.className = 'ko-cr ko-bdw'; el.hidden = true;
   const kap = document.getElementById('ko-sol-panel') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'ko-sol-panel' });   // (k263) CR + BDW alt alta
   kap.prepend(el);
-  let d = null, kucuk = false, mesgul = false, yukleniyor = false, cikti = false;
+  let sonYenile = 0, d = null, kucuk = false, mesgul = false, yukleniyor = false, cikti = false;
   try { kucuk = localStorage.getItem('ko-bdw-kucuk') === '1'; } catch {}
   const icerde = zone === 'in_dungeon04';
   const kalan = (t) => { if (!t) return ''; const s = Math.max(0, Math.floor((new Date(t) - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -32,6 +32,8 @@ export function initBDW({ sb, character, hud, state, zone }) {
     else if (d.kayitli && d.durum === 'savas' && !icerde) h += `<button class="cr-odul" data-b="gir">Savaşa gir</button>`;
     else if (icerde) h += `<div class="cr-not">Düşman ölümü = +1 puan · Ödül: kazanan 1.000 NP + EXP Scroll + Blue Chest</div><button class="cr-odul" data-b="cik" style="background:linear-gradient(#777,#444)">Ayrıl</button>`;
     if (d.durum === 'savas' && !d.kayitli && !kayitAcik) h += `<div class="cr-not">Kayıt kapandı</div>`;
+    { const ko = Number(d.k) || 0, eo = Number(d.e) || 0, kb = Math.max(0, 8 - ko), eb = Math.max(0, 8 - eo);   // (k289) katılımcılar: oyuncu + bot
+      h += `<div class="cr-not bdw-kat">Karus: ${ko} oyuncu + ${kb} bot · El Morad: ${eo} oyuncu + ${eb} bot</div>`; }
     el.innerHTML = h;
   }
   async function yukle() {
@@ -44,9 +46,18 @@ export function initBDW({ sb, character, hud, state, zone }) {
         cikti = true; hud.info?.('Border Defence War bitti. Moradon\'a dönülüyor…', 'seviye');
         await sb.rpc('bdw_cik', { p_char: character.id }).catch(() => {}); ciz(); setTimeout(yenidenYukle, 3500); return;
       }
-      if (once?.durum === 'kayit' && d.durum === 'savas' && d.kayitli && !icerde) hud.notice?.('Border Defence War başladı! "Savaşa gir"e bas.', 'seviye');
+      if (d.durum === 'savas' && d.kayitli && !icerde && !otoGirdi) { otoGirdi = true; hud.notice?.('Border Defence War başladı! Savaşa giriliyor…', 'seviye'); otoGir(); }   // (k289) otomatik giriş
       ciz();
     } catch {} finally { yukleniyor = false; }
+  }
+  let otoGirdi = false;
+  async function otoGir() {
+    if (mesgul) return; mesgul = true;
+    try {
+      const { data: r, error } = await sb.rpc('bdw_gir', { p_char: character.id });
+      if (error || !r?.ok) { otoGirdi = false; hud.notice?.(r?.mesaj || 'Savaşa otomatik girilemedi, "Savaşa gir"e bas.', 'hata'); return; }
+      if (r.zone && r.zone !== zone) { hud.info?.('Border Defence War\'a giriliyor…', 'beceri'); yenidenYukle(); }
+    } finally { mesgul = false; }
   }
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('click', async (e) => {
@@ -63,7 +74,8 @@ export function initBDW({ sb, character, hud, state, zone }) {
     } finally { mesgul = false; }
   });
   setInterval(yukle, icerde ? 8000 : 20000);
-  setInterval(() => { if (!d || el.hidden || kucuk && !el.querySelector('.cr-sure')) return; const t = el.querySelector('.cr-sure'); if (t) t.textContent = kalan(d.durum === 'kayit' ? d.baslangic : d.bitis); }, 1000);
+  setInterval(() => { if (d?.durum === 'kayit' && d.kayitli && !icerde && new Date(d.baslangic) - Date.now() <= 0 && !yukleniyor && Date.now() - (sonYenile || 0) > 3000) { sonYenile = Date.now(); yukle(); }   // (k289) 0:00 → giriş
+    if (!d || el.hidden || kucuk && !el.querySelector('.cr-sure')) return; const t = el.querySelector('.cr-sure'); if (t) t.textContent = kalan(d.durum === 'kayit' ? d.baslangic : d.bitis); }, 1000);
   yukle();
   return { yukle };
 }
