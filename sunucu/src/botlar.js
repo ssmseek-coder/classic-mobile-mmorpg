@@ -212,6 +212,7 @@ export class BotMotoru {
           const o = await getJson(`${this.url}/rest/v1/`, { apikey: SIR, Authorization: `Bearer ${SIR}`, 'Accept-Profile': 'ko98' }, 15000);
           const yol = Object.keys(o.json?.paths || {});
           const t = { durum: o.durum, yol: yol.length };
+          { const z = this.zones?.get('freezone_b'); t.ronark_us = z ? { karus: [z.karus_x, z.karus_z], elmo: [z.elmo_x, z.elmo_z] } : null; t.rota_yol = this.botlar.filter((b) => b.rota).slice(0, 2).map((b) => b.yol?.length); }
           for (const f of ['bot_pvp_skill', 'bot_pvp_attack', 'pvp_skill', 'sv_mob_strike', 'gorev_isinla', 'cr_durum', 'bot_vds_tick', 'bot_sifa']) t[f] = yol.includes('/rpc/' + f);
           const br = await getJson(`${this.url}/rest/v1/bot_registry?zone=in.(freezone_b,in_dungeon04)&role=eq.vds&enabled=eq.true&select=id`, { apikey: SIR, Authorization: `Bearer ${SIR}`, 'Accept-Profile': 'ko98' }, 10000);
           t.bot_acik = Array.isArray(br.json) ? br.json.length : br.json;   // (k278) açık (saldırılabilir) VDS bot sayısı: Ronark + BDW
@@ -477,6 +478,8 @@ export class BotMotoru {
   //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
   rotaBasla(b) {   // (k281) ulusunun kasabasında (Ronark Land üssü) doğar, yola baştan başlar
     const p = this.bas(b) || { x: ROTA[b.ulus][0][0], z: ROTA[b.ulus][0][1] };
+    // (k282) yolun ilk noktası üssün 250 m'den uzağındaysa (ör. El Morad üssü haritanın batısında, verilen ilk noktalar Karus üssünün yanında) üsten doğrudan son noktaya gider
+    const R0 = ROTA[b.ulus]; b.yol = Math.hypot(R0[0][0] - p.x, R0[0][1] - p.z) > 250 ? [R0[R0.length - 1]] : R0;
     b.x = p.x + (b.r() - 0.5) * 8; b.z = p.z + (b.r() - 0.5) * 8; b.rotaBas = { x: b.x, z: b.z }; b.rotaI = 0; b.wp = null; b.hedef = null;
   }
   sabitYetenek(b) {
@@ -553,7 +556,7 @@ export class BotMotoru {
     }
     // (k281) rota botu tasması: kovaladığı hedef onu yolundan çok uzağa götürdüyse bırakır, yoluna döner (5 sn yeni kavga aramaz)
     if (b.rota) {
-      const R = ROTA[b.ulus], i = Math.min(b.rotaI, R.length - 1), [ax, az] = R[i];
+      const R = (b.yol || ROTA[b.ulus]), i = Math.min(b.rotaI, R.length - 1), [ax, az] = R[i];
       const onc = i > 0 ? { x: R[i - 1][0], z: R[i - 1][1] } : (b.rotaBas || { x: ax, z: az });
       const lim = b.rotaI >= R.length ? 110 : Math.max(150, Math.hypot(ax - onc.x, az - onc.z) + 60);
       if ((b.x - ax) ** 2 + (b.z - az) ** 2 > lim * lim) {
@@ -595,7 +598,7 @@ export class BotMotoru {
     }
     // dolaş (nokta okçusu noktasının 8 m çevresinde bekler)
     if (b.rota) {   // (k281) yol boyunca koşar (her noktada biraz dağınık), sonra son noktanın 100 m çevresinde dolaşır
-      const R = ROTA[b.ulus];
+      const R = (b.yol || ROTA[b.ulus]);
       if (b.rotaI < R.length) {
         if (!b.wp) { const [x, z] = R[b.rotaI]; b.wp = { x: x + (b.r() - 0.5) * 10, z: z + (b.r() - 0.5) * 10 }; }
         if (this.yuru(b, b.wp.x, b.wp.z, dt, 2, KOSU)) { b.wp = null; b.rotaI++; }
