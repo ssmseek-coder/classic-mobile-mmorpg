@@ -1234,7 +1234,10 @@ const hudSon = { k: '', m: '' };
 // uyarlamalı çözünürlük: FPS çok düşerse (< 30) çizim çözünürlüğü kademeli azalır (seçilen kalitenin en az %80'i, ama ekran çözünürlüğünün altına asla — (6.11) bulanıklık), FPS toparlanınca (> 50) geri yükselir
 const _prO = { ort: 60, son: 0 };
 function uyarlaCozunurluk(f, now) {
-  if (document.hidden || window.__koPrSabit) return;   // uyarlamalı çözünürlük: FPS < 30 iken kademeli azalır (en az %80), FPS > 50 iken geri yükselir
+  if (document.hidden || window.__koPrSabit) return;
+  _prO.ilk ??= now;
+  if (now < (window.__koPrBekle || 0) || now - _prO.ilk < 12000) { _prO.ort = 60; _prO.dusuk = 0; return; }   // (k290) ışınlanma / harita yükleme takılması çözünürlüğü düşürmesin (ekran bulanıklaşıyordu)
+  // uyarlamalı çözünürlük: FPS < 30 iken kademeli azalır (en az %80), FPS > 50 iken geri yükselir
   _prO.ort = _prO.ort * 0.6 + f * 0.4;
   if (now - _prO.son < 1500) return;
   // modeller bulanıklaşmasın: çözünürlük en çok %20 düşer (eskiden %45 → düşük FPS'te karakter / NPC dokuları belirgin şekilde bulanıklaşıyordu)
@@ -1259,6 +1262,8 @@ function uyarlaCozunurluk(f, now) {
   }
   if (_prO.ort < dus && cur > taban + 0.01) yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05);   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
   else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
+  // (k290) dokunmatik: kısa bir takılmayla tabana inen çözünürlük, FPS 8 sn boyunca 57+ olunca tam değere geri döner (eskiden hiç dönmüyordu → kalıcı bulanıklık)
+  else if (window.__koDok && cur < tavan - 0.01 && cur >= taban - 0.01) { _prO.geri = _prO.ort > 57 ? (_prO.geri || now) : 0; if (_prO.geri && now - _prO.geri > 8000) { yeni = tavan; _prO.geri = 0; } }
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {
@@ -2179,6 +2184,7 @@ async function startMultiplayer({ sb, character }) {
     // (k272) görev ışınlanması: aynı haritada yerinde, başka haritada yeni haritayı yükle (sunucu konumu zaten yazdı)
     ...(window.koIsinla = (zone, x, z) => {
       if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+      window.__koPrBekle = performance.now() + 8000;
       if (String(zone) === String(character.zone)) { player.position.set(x, state.heightAt(x, z), z); state.target = null; marker.visible = false; state.combat?.clearTarget?.(); state.net?.kick?.(); try { state.efekt?.(Number(character.nation) === 2 ? 10047 : 10046, player.position, { follow: () => player.position }); } catch {} return; }
       state.net?.halt?.(); const u = new URL(location.href); for (const k of ['x', 'z', 'bolge']) u.searchParams.delete(k); u.searchParams.set('karakter', character.id);
       setTimeout(() => location.replace(u.toString()), 500);
