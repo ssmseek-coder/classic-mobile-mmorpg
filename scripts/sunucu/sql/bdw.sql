@@ -12,6 +12,14 @@ as $$ select p_zone in ('freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'
 update ko98.zones set karus_x = coalesce(karus_x, 64), karus_z = coalesce(karus_z, 128), elmo_x = coalesce(elmo_x, 192), elmo_z = coalesce(elmo_z, 128),
   start_x = coalesce(start_x, 128), start_z = coalesce(start_z, 128), available = true where id = 'in_dungeon04';
 
+-- bot kayıt tablosu BDW haritasına izin versin (botlar takımları tamamlar)
+do $$ begin
+  if to_regclass('ko98.bot_registry') is not null then
+    alter table ko98.bot_registry drop constraint if exists bot_registry_zone_check;
+    alter table ko98.bot_registry add constraint bot_registry_zone_check check (zone in ('moradon', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004', 'eslantzone', 'in_dungeon04'));
+  end if;
+end $$;
+
 -- ───── EXP Scroll (800281000, KO simgesi 9_1002_20_0): yoksa eklenir
 insert into ko98.items
 select (jsonb_populate_record(null::ko98.items, to_jsonb(i) || jsonb_build_object(

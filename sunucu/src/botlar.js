@@ -213,15 +213,24 @@ export class BotMotoru {
     } catch (e) { console.warn('botlar hazırlanamadı', e?.message || e); setTimeout(() => this.hazirla(), 30000).unref?.(); }
   }
   async kaydet() {
-    const rl = this.botlar.filter((b) => b.pk).map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
+    const rl = this.botlar.filter((b) => b.pk && !b.bdw).map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
     this.pazarKaydet(); setInterval(() => this.pazarKaydet(), 2 * 3600 * 1000).unref?.();
     setInterval(() => this.aliciTik(), 45000).unref?.();
     setInterval(() => this.bdwTik(), 10000).unref?.();
     this.esyaAdlari().catch(() => {}); setInterval(() => this.reklamTik(), 1000).unref?.();
     if (!rl.length) { this.kayitli = true; return; }
     const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch((e) => ({ durum: 0, json: String(e) }));
+    this.bdwKaydet();
     if (r.durum >= 200 && r.durum < 300) { this.kayitli = true; console.log('botlar: Ronark kaydı', r.json); }
     else { this.ist.bot_db_hata++; console.warn('botlar: kayıt hatası', r.durum, JSON.stringify(r.json).slice(0, 200)); setTimeout(() => this.kaydet(), 30000).unref?.(); }
+  }
+  // (k263) BDW botlarının veritabanı kaydı ayrı: bot_registry'nin harita kısıtı in_dungeon04'e izin verene kadar (bdw.sql) Ronark kaydını bozmasın
+  async bdwKaydet() {
+    const L = this.botlar.filter((b) => b.bdw); if (!L.length || !SIR) return;
+    const rl = L.map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
+    const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch(() => null);
+    if (r?.durum >= 200 && r.durum < 300) { this.bdwKayitli = true; console.log('botlar: BDW kaydı', r.json); }
+    else setTimeout(() => this.bdwKaydet(), 300000).unref?.();
   }
   // (k210) 10 pazarcı bot 5 dakikada bir tezgâhlarındaki eşyaları sohbete yazar
   async esyaAdlari() {
