@@ -6658,3 +6658,6 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 #gm-pencere.gm2 .go2-ed-liste > div:hover, #gm-pencere.gm2 .go2-ed-liste > div.secili { background: #e0e7ff; }
 #gm-pencere.gm2 .go2-tehlike { background: #dc2626 !important; color: #fff !important; }
 @media (pointer: coarse) { #gm-pencere.gm2 .go2-ed-sat input, #gm-pencere.gm2 .go2-ed-sat select { font-size: 16px; } }
+/* (k263) BDW penceresi: CR'nin üstünde */
+.ko-bdw { top: 24%; }
+.ko-bdw .cr-satir.tamam span { color: #9fd0ff; }

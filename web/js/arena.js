@@ -13,7 +13,7 @@ export function initArena({ sb, character, state, hud, player, remotes }) {
   const me = Number(character.id), zone = character.zone;
   let hedef = null, son = 0, mesgul = false, icerde = false;
   // Ardream (KO serbest bölge): farklı uluslardan oyuncular her yerde birbirine saldırabilir
-  const ARDREAM = ['freezone_a', 'freezone_b', 'freezone_c'].includes(zone);   // Ardream / Ronark Land / Ronark Land Base
+  const ARDREAM = ['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(zone);   // (k263) BDW de PvP alanı   // Ardream / Ronark Land / Ronark Land Base
   const benArenada = () => ARDREAM || arenada(zone, player.position.x, player.position.z);
   // PvP bölgesinde ulus puanı biterse (0) oyuncu Moradon'a ışınlanır (sunucu np_bitti; ölüyken dirilince)
   if (ARDREAM && sb) {

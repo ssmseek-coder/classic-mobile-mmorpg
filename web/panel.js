@@ -69,7 +69,7 @@ const SINIFLAR = [
   { ad: 'Rahip', kod: '84', renk: '#e2b950', set: 'Priest Full Plate', def: 301, rol: 'Partinin can damarı. Şifa, buff ve diriltme.' },
 ];
 // (k196) sıradaki savaş: [ad, haftanın günü (0 = pazar, null = her gün), saat, dakika] — Türkiye saati
-const SAVASLAR = [['Lunar War', 0, 20, 30], ['Delos War', 4, 21, 30], ['Bifrost', null, 19, 0]];
+const SAVASLAR = [['Lunar War', 0, 20, 30], ['Delos War', 4, 21, 30], ['Bifrost', null, 19, 0], ['Border Defence War', null, 14, 0], ['Border Defence War', null, 18, 0], ['Border Defence War', null, 22, 0]];   // (k263) BDW
 function siradakiSavas(simdi = new Date()) {
   const tr = new Date(simdi.getTime() + (simdi.getTimezoneOffset() + 180) * 60000);   // Türkiye saati (UTC+3)
   let en = null;

@@ -801,7 +801,7 @@ export async function startCombat(ctx) {
     // Ardream: ulusun üssünde; Moradon arenası: arena girişinde; diğer haritalar (Luferson, El Morad, Eslant…): o haritada doğar
     const harita = hud.zoneName || 'Moradon', ulusNoktali = ['karus2004', 'elmo2004', 'eslantzone', 'freezone_b', 'freezone_c'].includes(zone);
     const BOLGESIZ = new Set(['karus_intro', 'elmorad_intro', 'freezone_a', 'freezone_b', 'freezone_c']);
-    const arenadaOldu = ['freezone_a', 'freezone_b', 'freezone_c'].includes(zone) ? 'us' : zone === 'arena' || state.arena?.icinde?.() ? true : { bolge: BOLGESIZ.has(zone) ? 'Moradon' : harita, us: ulusNoktali };
+    const arenadaOldu = ['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(zone) ? 'us' : zone === 'arena' || state.arena?.icinde?.() ? true : { bolge: BOLGESIZ.has(zone) ? 'Moradon' : harita, us: ulusNoktali };
     try { state.net?.save?.(); } catch {}   // ölüm yeri sunucuya yazılsın (arenada ölen arenaya döner)
     let dirildi = false;
     const diril = async () => {
@@ -1298,7 +1298,7 @@ export async function startCombat(ctx) {
       floatText(bas, d.miss ? 'Iska' : String(d.damage), d.miss ? 'iska' : 'o', true);
       hud.info?.(d.miss ? `${S.name || me.name} Missed.` : `${d.ad} received ${d.damage} damage`, d.miss ? 'iska' : 'o');
       state.net?.pvp?.({ hedef: pid, damage: d.damage, miss: !!d.miss, hp: d.hedef_hp, max_hp: d.hedef_max_hp, dead: !!d.dead, ad: me.name, an: me.nation, npk: d.np?.kayip || 0, dk: null, sure: 0, skill: s.id, sad: s.ad });
-      if (d.dead && ['freezone_a', 'freezone_b', 'freezone_c'].includes(me.zone)) { const v = state.arena?.oyuncu?.(pid); state.oldurmeSatiri?.(me.name, me.nation, v?.meta?.name || 'Oyuncu', v?.meta?.nation, v?.obj?.position); }
+      if (d.dead && ['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(me.zone)) { const v = state.arena?.oyuncu?.(pid); state.oldurmeSatiri?.(me.name, me.nation, v?.meta?.name || 'Oyuncu', v?.meta?.nation, v?.obj?.position); }
       else if (d.dead) { const v = state.arena?.oyuncu?.(pid); if (v?.obj) state.arenaOldurme?.(me.name, v?.meta?.name || 'Player', v.obj.position, state.player?.position || v.obj.position); }   // (3.11) arena ölüm duyurusu
       if (d.np?.kazanc) { hud.info?.(`Earned ${d.np.kazanc} national points. `, 'np-kazanc'); state.inv?.stats?.(); }
       state.arena?.canGuncelle?.(d.hedef, d.hedef_hp, d.hedef_max_hp);
@@ -1377,7 +1377,7 @@ export async function startCombat(ctx) {
       hud.info?.(zayif ? `${s.ad} : ${d.ad}` : d.miss ? `${S.name || me.name} Missed.` : `${d.ad} received ${d.damage} damage`, d.miss ? 'iska' : 'o');
       if (d.debuff === 'd32') { const ms = (Number(d.sure) || 3) * 1000; state.silahGizle?.(state.arena?.oyuncu?.(String(d.hedef))?.obj?.userData?.chr, ms); state.net?.fx?.({ k: 'disarm', o: String(d.hedef), ms }); }   // (8.11) Disarm: rakibin sağ elindeki silah süre boyunca herkeste görünmez (envanter değişmez)
       state.net?.pvp?.({ hedef: String(d.hedef), damage: d.damage, miss: !!d.miss, hp: d.hedef_hp, max_hp: d.hedef_max_hp, dead: !!d.dead, ad: me.name, an: me.nation, npk: d.np?.kayip || 0, dk: d.debuff || null, sure: d.sure || 0, skill: s.id, sad: s.ad });
-      if (d.dead && ['freezone_a', 'freezone_b', 'freezone_c'].includes(me.zone)) { const v = state.arena?.oyuncu?.(pid); state.oldurmeSatiri?.(me.name, me.nation, v?.meta?.name || 'Oyuncu', v?.meta?.nation, v?.obj?.position); }
+      if (d.dead && ['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(me.zone)) { const v = state.arena?.oyuncu?.(pid); state.oldurmeSatiri?.(me.name, me.nation, v?.meta?.name || 'Oyuncu', v?.meta?.nation, v?.obj?.position); }
       else if (d.dead) { const v = state.arena?.oyuncu?.(pid); if (v?.obj) state.arenaOldurme?.(me.name, v?.meta?.name || 'Player', v.obj.position, state.player?.position || v.obj.position); }   // (3.11) arena ölüm duyurusu
       if (d.np?.kazanc) { hud.info?.(`Earned ${d.np.kazanc} national points. `, 'np-kazanc'); state.inv?.stats?.(); }
       state.arena?.canGuncelle?.(d.hedef, d.hedef_hp, d.hedef_max_hp);

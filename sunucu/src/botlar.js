@@ -19,7 +19,8 @@ const DAGILIM = [
   { zone: 'moradon', n: 25, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
   { zone: 'moradon', n: 12, ulus: 0, sev: [30, 70], parti: false, alici: true, ek: 'al' },
-  { zone: 'freezone_b', n: 20, ulus: 0, sev: [60, 70], parti: false, pk: true, bowl: true, ek: 'bowl' },   // (k256) Bowl ve çevresi: 10 Karus + 10 El Morad, birbirleriyle PK   // (k239) pazarda dolaşan, oyuncu pazarlarından alışveriş yapan botlar
+  { zone: 'freezone_b', n: 20, ulus: 0, sev: [60, 70], parti: false, pk: true, bowl: true, ek: 'bowl' },
+  { zone: 'in_dungeon04', n: 16, ulus: 0, sev: [60, 70], parti: false, pk: true, bdw: true, ek: 'bdw' },   // (k263) BDW: savaş saatinde eksik oyuncuların yerine (takım başına 8)   // (k256) Bowl ve çevresi: 10 Karus + 10 El Morad, birbirleriyle PK   // (k239) pazarda dolaşan, oyuncu pazarlarından alışveriş yapan botlar
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 // (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
@@ -111,6 +112,7 @@ export function botlariUret() {
       b.gear = donanim(r, sinif, seviye);
       if (d.alici) b.alici = true;
       if (d.bowl) b.bowl = true;
+      if (d.bdw) b.bdw = true;
       if (d.pazar) {   // (k209) Moradon meydanı (343, 365) çevresinde 10 × 5 tezgâh, 7 m × 8 m aralık; satıcı meydanın ortasına bakar
         const sut = i % 5, sat = Math.floor(i / 5) % 5, dx = PAZAR_MERKEZ.x - ORS.x + (sut - 2) * 14 + (r() - 0.5) * 2, dz = PAZAR_MERKEZ.z - ORS.z + (sat - 2) * 8 + (r() - 0.5) * 2;
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
@@ -201,6 +203,7 @@ export class BotMotoru {
       for (const b of this.botlar) {
         const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
         if (b.spot) continue;   // nokta okçusu: noktasında doğar
+        if (b.bdw) { b.x = p.x; b.z = p.z; b.hazir = false; continue; }   // (k263) BDW botu: savaş başlayınca bdwTik açar
         if (b.bowl) { const a = b.r() * Math.PI * 2, rr = 8 + b.r() * 32; b.x = BOWL.x + Math.sin(a) * rr; b.z = BOWL.z + Math.cos(a) * rr; b.hazir = true; b.bekle = Date.now() + b.r() * 5000; continue; }
         if (b.alici) { b.x = PAZAR_MERKEZ.x + (b.r() - 0.5) * 60; b.z = PAZAR_MERKEZ.z + (b.r() - 0.5) * 36; b.hazir = true; b.bekle = Date.now() + b.r() * 8000; continue; }
         if (b.pz) { const o = ORS; b.x = o.x + b.pz.dx; b.z = o.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
@@ -213,6 +216,7 @@ export class BotMotoru {
     const rl = this.botlar.filter((b) => b.pk).map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
     this.pazarKaydet(); setInterval(() => this.pazarKaydet(), 2 * 3600 * 1000).unref?.();
     setInterval(() => this.aliciTik(), 45000).unref?.();
+    setInterval(() => this.bdwTik(), 10000).unref?.();
     this.esyaAdlari().catch(() => {}); setInterval(() => this.reklamTik(), 1000).unref?.();
     if (!rl.length) { this.kayitli = true; return; }
     const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch((e) => ({ durum: 0, json: String(e) }));
@@ -295,7 +299,7 @@ export class BotMotoru {
   }
   dusmanSec(b) {   // Ronark: 30 m içindeki karşı ulus oyuncusu, yoksa botu
     const h = this.harita(b.anahtar), simdi = Date.now();
-    let en = null, ed = (b.bowl ? 45 : PK_MESAFE) ** 2;
+    let en = null, ed = (b.bowl ? 45 : b.bdw ? 70 : PK_MESAFE) ** 2;
     for (const o of h.oyuncular.values()) {
       if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
       if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
@@ -327,7 +331,7 @@ export class BotMotoru {
       else if (b.olu) {
         if (b.oluBitis && simdi >= b.oluBitis && simdi - b.diriltIstendi > 3000) {   // kapıda yeniden doğ
           b.diriltIstendi = simdi; this.bekleyen.dirilt.push(b.id);
-          const p = b.bowl ? { x: BOWL.x + (b.r() - 0.5) * 50, z: BOWL.z + (b.r() - 0.5) * 50 } : this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }   // (k256) Bowl botu Bowl çevresinde doğar
+          const p = b.bowl ? { x: BOWL.x + (b.r() - 0.5) * 50, z: BOWL.z + (b.r() - 0.5) * 50 } : b.bdw && this.bdwNokta ? (b.ulus === 1 ? { x: this.bdwNokta.kx, z: this.bdwNokta.kz } : { x: this.bdwNokta.ex, z: this.bdwNokta.ez }) : this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }   // (k256) Bowl botu Bowl çevresinde doğar
           b.hedef = null; b.wp = null;
         }
       } else if (simdi < b.bekle) { /* bekliyor */ }
@@ -375,6 +379,24 @@ export class BotMotoru {
     }
     if (!b.wp) b.wp = { x: PAZAR_MERKEZ.x + (b.r() - 0.5) * 70, z: PAZAR_MERKEZ.z + (b.r() - 0.5) * 40 };
     if (this.yuru(b, b.wp.x, b.wp.z, dt, 1, YURU)) { b.wp = null; b.bekle = simdi + 2000 + b.r() * 7000; }
+  }
+  // (k263) BDW: savaş sürerken her takımı 8'e tamamlayacak kadar bot açılır (gerçek oyuncu girdikçe azalır), savaş bitince kapanır
+  async bdwTik() {
+    if (!SIR || this.bdwMesgul) return; this.bdwMesgul = true;
+    try {
+      const r = await postJson(`${this.url}/rest/v1/rpc/bdw_bot_durum`, { apikey: SIR, 'Content-Profile': 'ko98' }, {}, 8000).catch(() => null);
+      if (!r || r.durum !== 200 || !r.json) return;
+      const d = r.json; if (Number.isFinite(Number(d.kx))) this.bdwNokta = { kx: Number(d.kx), kz: Number(d.kz), ex: Number(d.ex), ez: Number(d.ez) };
+      for (const ulus of [1, 2]) {
+        const L = this.botlar.filter((b) => b.bdw && b.ulus === ulus), ihtiyac = d.savas ? Math.max(0, 8 - Number(ulus === 1 ? d.k : d.e)) : 0;
+        L.forEach((b, i) => {
+          const ac = i < ihtiyac;
+          if (ac && !b.hazir && this.bdwNokta) { const n = this.bdwNokta; b.x = (ulus === 1 ? n.kx : n.ex) + (b.r() - 0.5) * 8; b.z = (ulus === 1 ? n.kz : n.ez) + (b.r() - 0.5) * 8; b.hedef = null; b.wp = null; b.olu = false; b.bekle = Date.now() + 2000 + b.r() * 3000; b.hazir = true; }
+          else if (!ac && b.hazir) { b.hazir = false; b.hedef = null; b.wp = null; }
+        });
+      }
+      this.ist.bdw = { savas: !!d.savas, bot: this.botlar.filter((b) => b.bdw && b.hazir).length, k: d.k, e: d.e };
+    } finally { this.bdwMesgul = false; }
   }
   async aliciTik() {
     if (!SIR || this.aliciMesgul) return; this.aliciMesgul = true;
@@ -480,10 +502,11 @@ export class BotMotoru {
       return;
     }
     if (!b.mobT || simdi - b.mobT > 1500) {
-      b.mobT = simdi; const m = !b.bowl && (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
+      b.mobT = simdi; const m = !b.bowl && !b.bdw && (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
       if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
     }
     // dolaş (nokta okçusu noktasının 8 m çevresinde bekler)
+    if (!b.wp && b.bdw) { const n = this.bdwNokta, hd = n && (b.ulus === 1 ? { x: n.ex, z: n.ez } : { x: n.kx, z: n.kz }); if (hd) b.wp = { x: hd.x + (b.r() - 0.5) * 40, z: hd.z + (b.r() - 0.5) * 40 }; }   // (k263) karşı üsse doğru
     if (!b.wp) b.wp = b.bowl ? ((a, rr) => ({ x: BOWL.x + Math.sin(a) * rr, z: BOWL.z + Math.cos(a) * rr }))(b.r() * Math.PI * 2, Math.sqrt(b.r()) * 100) : b.spot ? { x: b.spot.x + (b.r() - 0.5) * 16, z: b.spot.z + (b.r() - 0.5) * 16 } : this.wpSec(b, g);
     if (!b.wp) return;
     if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 5000; }

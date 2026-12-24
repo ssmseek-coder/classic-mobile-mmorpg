@@ -18,11 +18,11 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // alt sunucu (Ares 1-4): her kanal ayrı dünya kopyası — aynı bölgedeki oyuncular yalnızca kendi kanallarında görünür
   let kanal = 1; try { kanal = Math.max(1, Number(sessionStorage.getItem('ko-kanal') || localStorage.getItem('ko-kanal')) || 1); } catch {}
   // KO: Ardream, Ronark Land ve Ronark Land Base tek dünya — herkes 1. kanalda (diğer bölgelerde seçilen kanal geçerli)
-  if (['freezone_a', 'freezone_b', 'freezone_c'].includes(character.zone)) kanal = 1;
+  if (['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(character.zone)) kanal = 1;   // (k263) BDW de tek kanal
   // Bölge kanalı yalnız broadcast: Supabase Presence (track) sunucuda zaman aşımına düşüp kanalı sürekli kapatıyordu
   // (realtime_logs: PresenceHandler.track … time out) → kanal her 5-6 sn yeniden kuruluyor, konum paketleri kayboluyordu.
   // Artık oyuncu bilgisi (meta) ve varlık, broadcast "meta" yayınlarıyla (katılınca, 4 sn'de bir, değişince) taşınır.
-  const PVP = ['freezone_a', 'freezone_b', 'freezone_c'].includes(character.zone);
+  const PVP = ['freezone_a', 'freezone_b', 'freezone_c', 'in_dungeon04'].includes(character.zone);
   const ch = sb.channel(`bolge:${character.zone}:k${kanal}`, { config: { broadcast: { self: false } } });
   const known = new Map();          // görünen oyuncular: id → meta
   const bekleyen = new Map();       // sessizliği yüzünden gizlenen (PvP dışı) oyuncular: id → meta (paket gelince geri döner)
