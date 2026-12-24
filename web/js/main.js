@@ -1248,7 +1248,7 @@ function uyarlaCozunurluk(f, now) {
   if (window.__koDok) {
     _prO.dusuk = _prO.ort < 36 ? (_prO.dusuk || now) : 0;
     _prO.iyi = _prO.ort > 57 ? (_prO.iyi || now) : 0;
-    const isi = Math.max(1.2, taban - 0.3);
+    const isi = Math.max(1.35, taban - 0.3);   // (k271) ısınmada en düşük 1,35 (1,2'de görüntü pikselleniyordu)
     // (k200) ilk kademe: ekran sonrası işlem (ton / parlama / pus) kapanır — tam ekran ikinci geçiş ısınan GPU'nun en pahalı işi; ikinci kademe: çözünürlük
     if (_prO.dusuk && now - _prO.dusuk > 12000 && !postIsi && post?.durum?.()?.tam) { postIsi = true; _prO.dusuk = 0; return; }
     if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= taban + 0.01 && cur > isi + 0.01) { renderer.setPixelRatio(isi); _prO.son = now; _prO.dusuk = 0; return; }
@@ -1805,7 +1805,7 @@ $('mini-dot').addEventListener('click', (e) => {
         camera.far = uzak + 64; camera.updateProjectionMatrix();
         golgeler.ayarla(s); golgeler.gunes(sun.position.clone().normalize());
         post.sisRengi(fogColor);
-        anisoAyar = Math.min(s.aniso || 1, s.dx === 'dx9' ? 4 : 16, renderer.capabilities.getMaxAnisotropy?.() || 1); anisoUygula(true);
+        anisoAyar = Math.min(s.aniso || 1, s.dx === 'dx9' ? 8 : 16, renderer.capabilities.getMaxAnisotropy?.() || 1); anisoUygula(true);
         state.sky?.children.forEach((c) => { if (c.userData.off) c.visible = FX.clouds; });
         for (const sp of labels) { const k = sp.userData.kind; if (k) sp.visible = k === 'canavar' ? FX.monsterNames : FX.names; }
         document.documentElement.classList.toggle('gm-sabit', !FX.gmGlow);

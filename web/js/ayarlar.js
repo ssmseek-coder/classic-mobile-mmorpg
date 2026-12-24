@@ -56,7 +56,7 @@ const FX = [
   ['names', 'Oyuncu isimleri'], ['monsterNames', 'Canavar isimleri'], ['gmGlow', '<GM> parıltısı'],
 ];
 const KEY = 'ko-ayar';
-const ANISO = { dx9: [1, 2, 4], dx11: [1, 2, 4, 8, 16] };
+const ANISO = { dx9: [1, 2, 4, 8], dx11: [1, 2, 4, 8, 16] };   // (k271) DX-9'da 8x (uzak zemin titremesi)
 
 export function loadSettings() {
   let s = {};
@@ -75,6 +75,8 @@ function standartUygula(o) {
   if (!STANDART) return o;
   for (const k of STANDART_ANAHTAR) if (STANDART[k] !== undefined) o[k] = STANDART[k];
   for (const k of STANDART_FX) if (STANDART.fx?.[k] !== undefined) o.fx[k] = STANDART.fx[k];
+  // (k271) aşırı keskinlik: netlik / keskinlik filtresi ve 'Canlı' doygunluk standardı uygulanmaz (görüntü kırık, titrek görünüyordu; tam ekran ek geçiş FPS de yiyordu)
+  o.clarity = 0; o.sharp = 0; if (o.mode === 'canli') o.mode = 'normal';
   return o;
 }
 const standartOf = (o) => { const r = { fx: {} }; for (const k of STANDART_ANAHTAR) r[k] = o[k]; for (const k of STANDART_FX) r.fx[k] = o.fx?.[k]; return r; };
@@ -181,7 +183,7 @@ export function initSettings(ctx) {
   const hex2 = (v) => Math.round((Math.max(50, Math.min(150, v)) - 50) / 100 * 255).toString(16).padStart(2, '0');
   const fill = () => {
     const dx11 = s.dx !== 'dx9', an = el.querySelector('[data-k="aniso"]');
-    if (an) { const L = ANISO[dx11 ? 'dx11' : 'dx9']; if (!dx11 && s.aniso > 4) s.aniso = 4; an.innerHTML = L.map((v) => `<option value="${v}">${v === 1 ? 'Kapalı' : v + 'x'}</option>`).join(''); }
+    if (an) { const L = ANISO[dx11 ? 'dx11' : 'dx9']; if (!dx11 && s.aniso > 8) s.aniso = 8; an.innerHTML = L.map((v) => `<option value="${v}">${v === 1 ? 'Kapalı' : v + 'x'}</option>`).join(''); }
     el.querySelectorAll('[data-dx11]').forEach((d) => (d.hidden = !dx11 || s.mode === 'klasik'));   // Klasik KO: DX-11 ekran efektleri kullanılmaz
     const dn = el.querySelector('[data-dxnot]'); if (dn) dn.textContent = dx11
       ? 'DirectX 11: HDR ton eşleme, ışık parlaması, atmosferik mavi pus, yumuşak ve güneşe göre uzayan karakter gölgeleri, 16x doku süzme.'

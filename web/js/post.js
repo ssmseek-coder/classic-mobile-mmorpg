@@ -15,6 +15,7 @@ export const MODES = {
 
 export function createPost(renderer) {
   const size = new THREE.Vector2();
+  const msaa = (() => { try { return !!renderer.getContext().getContextAttributes()?.antialias; } catch { return true; } })();
   // Sahne her zamanki gibi ekrana çizilir, sonra ekranın kendisi (gösterilen sRGB değerleri, kenar yumuşatmalı)
   // dokuya kopyalanır ve işlenip geri çizilir → renk uzayı dönüşümü yok, tüm malzemeler aynı görünür.
   let ft = null;
@@ -24,7 +25,7 @@ export function createPost(renderer) {
       tMap: { value: null }, uTexel: { value: new THREE.Vector2() },
       uBlur: { value: 0 }, uSharp: { value: 0 }, uClarity: { value: 0 }, uBright: { value: 1 },
       uSat: { value: 1 }, uCon: { value: 1 }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uVig: { value: 0 }, uGray: { value: 0 }, uVib: { value: 0 }, uRGB: { value: new THREE.Vector3(1, 1, 1) },
-      uTone: { value: 0 }, uBloom: { value: 0 }, uGrade: { value: 0 }, uHaze: { value: 0 }, uHazeCol: { value: new THREE.Vector3(0.55, 0.72, 0.85) },
+      uFxaa: { value: 0 }, uTone: { value: 0 }, uBloom: { value: 0 }, uGrade: { value: 0 }, uHaze: { value: 0 }, uHazeCol: { value: new THREE.Vector3(0.55, 0.72, 0.85) },
     },
     vertexShader: /* glsl */`
       out vec2 vUv;
@@ -32,7 +33,7 @@ export function createPost(renderer) {
     fragmentShader: /* glsl */`
       precision highp float;
       uniform sampler2D tMap; uniform vec2 uTexel;
-      uniform float uBlur, uSharp, uClarity, uBright, uSat, uCon, uVig, uGray, uVib, uTone, uBloom, uGrade, uHaze; uniform vec3 uTint, uRGB, uHazeCol;
+      uniform float uFxaa, uBlur, uSharp, uClarity, uBright, uSat, uCon, uVig, uGray, uVib, uTone, uBloom, uGrade, uHaze; uniform vec3 uTint, uRGB, uHazeCol;
       in vec2 vUv; out vec4 fragColor;
       vec3 box(vec2 uv, float r) {   // 9 örnekli yumuşak ortalama, yarıçap r piksel
         vec2 d = uTexel * r;
@@ -41,8 +42,23 @@ export function createPost(renderer) {
         c += texture(tMap, uv + d).rgb + texture(tMap, uv - d).rgb + texture(tMap, uv + vec2(d.x, -d.y)).rgb + texture(tMap, uv + vec2(-d.x, d.y)).rgb;
         return c / 16.0;
       }
+      // (k271) hafif FXAA: yalnız donanım kenar yumuşatması (MSAA) olmayan cihazlarda; 5 örnek, kenar yönünde 2 ek örnek
+      vec3 fxaa(vec2 uv) {
+        vec3 rgbM = texture(tMap, uv).rgb;
+        vec3 rgbNW = texture(tMap, uv + vec2(-1.0, -1.0) * uTexel).rgb, rgbNE = texture(tMap, uv + vec2(1.0, -1.0) * uTexel).rgb;
+        vec3 rgbSW = texture(tMap, uv + vec2(-1.0, 1.0) * uTexel).rgb, rgbSE = texture(tMap, uv + vec2(1.0, 1.0) * uTexel).rgb;
+        vec3 W = vec3(0.299, 0.587, 0.114);
+        float lM = dot(rgbM, W), lNW = dot(rgbNW, W), lNE = dot(rgbNE, W), lSW = dot(rgbSW, W), lSE = dot(rgbSE, W);
+        float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+        if (lMax - lMin < max(0.0312, lMax * 0.125)) return rgbM;   // kenar değil: dokunma (dokular bulanıklaşmaz)
+        vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+        float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125);
+        dir = clamp(dir / (min(abs(dir.x), abs(dir.y)) + red), vec2(-4.0), vec2(4.0)) * uTexel;
+        vec3 a = 0.5 * (texture(tMap, uv + dir * (1.0 / 3.0 - 0.5)).rgb + texture(tMap, uv + dir * (2.0 / 3.0 - 0.5)).rgb);
+        return mix(rgbM, a, 0.75);   // hafif: tam FXAA'dan yumuşak
+      }
       void main() {
-        vec3 src = texture(tMap, vUv).rgb;
+        vec3 src = uFxaa > 0.5 ? fxaa(vUv) : texture(tMap, vUv).rgb;
         vec3 col = uBlur > 0.01 ? box(vUv, uBlur) : src;
         if (uSharp > 0.001) col += (src - box(vUv, 1.0)) * uSharp;                         // keskinlik: ince ayrıntı
         if (uClarity > 0.001) {                                                            // netlik: orta ton yerel kontrast
@@ -96,6 +112,7 @@ export function createPost(renderer) {
   return {
     set(o) {
       const m = MODES[o.mode] || MODES.normal;
+      U.uFxaa.value = o.aa !== false && !msaa ? 1 : 0;   // (k271) MSAA yoksa hafif FXAA
       U.uBlur.value = (o.blur || 0) / 100 * 3;
       U.uSharp.value = (o.sharp || 0) / 100 * 1.6 + (m.sharp || 0);
       U.uClarity.value = (o.clarity || 0) / 100 * 0.9 + (m.clarity || 0);
@@ -108,11 +125,11 @@ export function createPost(renderer) {
       U.uBloom.value = fx11 ? (o.dxBloom ?? 45) / 100 * 0.9 : 0;
       U.uGrade.value = 0;   // 'Deadsoft renk tonları' kaldırıldı
       U.uHaze.value = fx11 ? (o.dxHaze ?? 40) / 100 : 0;   // (7.11) DX-9 / Klasik: pus yok (görüntü puslu / bulanık görünmesin)   // klasik modda da hafif pus (oyun biraz puslu)
-      active = U.uTone.value > 0 || U.uBloom.value > 0 || U.uGrade.value > 0 || U.uHaze.value > 0 || U.uBlur.value > 0.01 || U.uSharp.value > 0.001 || U.uClarity.value > 0.001 || Math.abs(U.uBright.value - 1) > 0.001 || U.uRGB.value.x !== 1 || U.uRGB.value.y !== 1 || U.uRGB.value.z !== 1 || o.mode && o.mode !== 'normal';
+      active = U.uFxaa.value > 0 || U.uTone.value > 0 || U.uBloom.value > 0 || U.uGrade.value > 0 || U.uHaze.value > 0 || U.uBlur.value > 0.01 || U.uSharp.value > 0.001 || U.uClarity.value > 0.001 || Math.abs(U.uBright.value - 1) > 0.001 || U.uRGB.value.x !== 1 || U.uRGB.value.y !== 1 || U.uRGB.value.z !== 1 || o.mode && o.mode !== 'normal';
       // (17.12) dokunmatik: yalnız renk ayarı (doygunluk / kontrast / parlaklık) varsa ekran kopyası + tam ekran geçişi yerine
       //   tuvale CSS süzgeci (iOS'ta kare başına ekran kopyası GPU'yu bekletiyordu: çizim süresinin büyük kısmı). ?post=1 ile eski yol.
       {
-        const yalnizRenk = U.uTone.value === 0 && U.uBloom.value === 0 && U.uHaze.value === 0 && U.uBlur.value <= 0.01 && U.uSharp.value <= 0.001 && U.uClarity.value <= 0.001 && U.uVig.value === 0 && U.uGray.value === 0 && U.uVib.value === 0 && U.uRGB.value.x === 1 && U.uRGB.value.y === 1 && U.uRGB.value.z === 1;
+        const yalnizRenk = U.uFxaa.value === 0 && U.uTone.value === 0 && U.uBloom.value === 0 && U.uHaze.value === 0 && U.uBlur.value <= 0.01 && U.uSharp.value <= 0.001 && U.uClarity.value <= 0.001 && U.uVig.value === 0 && U.uGray.value === 0 && U.uVib.value === 0 && U.uRGB.value.x === 1 && U.uRGB.value.y === 1 && U.uRGB.value.z === 1;
         const css = typeof window !== 'undefined' && window.__koDok && yalnizRenk && !/[?&]post=1/.test(location.search);
         const c = renderer.domElement;
         if (css && active) { c.style.filter = `saturate(${U.uSat.value}) contrast(${U.uCon.value}) brightness(${U.uBright.value})`; active = false; }
