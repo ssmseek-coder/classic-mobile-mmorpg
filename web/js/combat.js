@@ -1294,7 +1294,7 @@ export async function startCombat(ctx) {
     if (!H.length && !B.length) return;
     const sonuc = [];
     if (H.length) { try { const r = await sb.rpc('pvp_alan', { p_char: me.id, p_skill: s.id, p_x: player.position.x, p_z: player.position.z, p_mx: alanP.x, p_mz: alanP.z, p_hedefler: H }); sonuc.push(...(r?.data?.sonuc || [])); } catch {} }
-    if (B.length) { try { const r = await sb.rpc('bot_pvp_skill', { p_char: me.id, p_skill: s.id, p_botlar: B, p_x: player.position.x, p_z: player.position.z, p_hx: alanP.x, p_hz: alanP.z, p_alan: true }); sonuc.push(...(r?.data?.sonuc || [])); if (r?.data?.ok) { Object.assign(S, { hp: r.data.hp, max_hp: r.data.max_hp, mp: r.data.mp, max_mp: r.data.max_mp }); showStats(); } } catch {} }
+    if (B.length) { for (const b of B) state.net?.botVurdum?.(b); try { const r = await sb.rpc('bot_pvp_skill', { p_char: me.id, p_skill: s.id, p_botlar: B, p_x: player.position.x, p_z: player.position.z, p_hx: alanP.x, p_hz: alanP.z, p_alan: true }); sonuc.push(...(r?.data?.sonuc || [])); if (r?.data?.ok) { Object.assign(S, { hp: r.data.hp, max_hp: r.data.max_hp, mp: r.data.mp, max_mp: r.data.max_mp }); showStats(); } } catch {} }
     for (const d of sonuc) {
       const pid = String(d.hedef), bas = (state.arena?.konum?.(pid) || new THREE.Vector3(alanP.x, player.position.y, alanP.z)).clone().add(new THREE.Vector3(0, 2.1, 0));
       floatText(bas, d.miss ? 'Iska' : String(d.damage), d.miss ? 'iska' : 'o', true);
@@ -1357,6 +1357,7 @@ export async function startCombat(ctx) {
       if (S.dead) { skillBusy = false; mpGeri(); return false; }
     }
     let res;
+    if (String(pid).startsWith('bot:')) state.net?.botVurdum?.(pid);   // (k286)
     try { res = String(pid).startsWith('bot:')   // (k203) CZ sunucu botu: yetenek bot_pvp_skill ile işler
       ? await sb.rpc('bot_pvp_skill', { p_char: me.id, p_skill: s.id, p_botlar: [String(pid)], p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z })
       : await sb.rpc('pvp_skill', { p_char: me.id, p_skill: s.id, p_hedef: Number(pid), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z }); }

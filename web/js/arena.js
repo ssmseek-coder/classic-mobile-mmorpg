@@ -97,6 +97,7 @@ export function initArena({ sb, character, state, hud, player, remotes }) {
       state.gorunmez?.boz?.('you attacked');
       state.gorunmez?.korumaBitir?.();
       const bot = String(hedef).startsWith('bot:');   // sunucu botu: ayrı RPC (NP / sıralama yok)
+      if (bot) state.net?.botVurdum?.(hedef);   // (k286)
       const { data, error } = bot ? await sb.rpc('bot_pvp_attack', { p_char: me, p_bot: String(hedef), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z })
         : await sb.rpc('pvp_attack', { p_char: me, p_hedef: Number(hedef), p_x: player.position.x, p_z: player.position.z, p_hx: hp.x, p_hz: hp.z });
       if (error) { hud.notice?.(error.message, 'hata'); birak(); return; }

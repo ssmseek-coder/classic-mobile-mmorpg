@@ -476,6 +476,15 @@ export class BotMotoru {
   //   savaşçı / rogue / priest yetenek vuruşu (KO hedef efekti). Efekt istemcide mobun / hedefin üstünde oynar.
   // (k257) gerçek oyuncu gibi yetenek kullanımı: sınıfın seviyede açık yeteneklerinden bekleme süresi dolmuş olanı (rastgele) kullanır;
   //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
+  // (k286) öldürme duyurusu (sol alt sohbet: "Öldüren -> Ölen"): o haritadaki herkese
+  olumYayin(anahtar, a, an, v, vn, x, z) {
+    const s = JSON.stringify({ t: 'kl', a, an, v, vn, x: Math.round(x), z: Math.round(z) });
+    for (const o of this.harita(anahtar).oyuncular.values()) if (o.ws?.readyState === 1) try { o.ws.send(s); } catch {}
+    this.ist.olum_duyuru = (this.ist.olum_duyuru || 0) + 1;
+  }
+  botVuruldu(id, o) {   // oyuncu bota vurdu: bot ölürse öldüren o oyuncu olarak duyurulur
+    const b = this.botlar.find((x) => x.id === id); if (b && o) b.sonVuran = { ad: o.ad || 'Oyuncu', ulus: o.nation, t: Date.now() };
+  }
   rotaBasla(b) {   // (k281) ulusunun kasabasında (Ronark Land üssü) doğar, yola baştan başlar
     const p = this.bas(b) || { x: ROTA[b.ulus][0][0], z: ROTA[b.ulus][0][1] };
     // (k282) yolun ilk noktası üssün 250 m'den uzağındaysa (ör. El Morad üssü haritanın batısında, verilen ilk noktalar Karus üssünün yanında) üsten doğrudan son noktaya gider
@@ -574,7 +583,7 @@ export class BotMotoru {
         if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && (h.o.olu || simdi - h.o.t > 8000)) || Math.hypot(tx - b.x, tz - b.z) > 95) { b.hedef = null; return; }   // (k273) kovalama 45 → 95 m
         const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = menzil * (0.6 + b.r() * 0.01 + (b.id.length % 3) * 0.12);   // (k257) her bot hedefin farklı yanında durur
         if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
-          if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 });
+          if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else { this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 }); h.k.sonVuran = { ad: b.ad, ulus: b.ulus, t: simdi }; }
         }
         return;
       }
@@ -640,6 +649,27 @@ export class BotMotoru {
         try { if (o.ws?.readyState === 1) o.ws.send(JSON.stringify({ t: 'bs', hp: d.hp, max_hp: d.max_hp, n: d.iyilesti, ad: b.ad })); } catch {}
       }).catch(() => {}).finally(() => { b.sifaIstek = false; });
     }
+    // (k286) PvP bölgesinde partideki bot oyuncunun 45 m çevresindeki düşman oyuncu / bota saldırır (oyuncudan 60 m'den fazla uzaklaşmaz)
+    if (b.pk && this.kayitli) {
+      const yer = (h) => (h.tur === 'oyuncu' ? h.o : h.k);
+      if (!b.dusmanT || simdi - b.dusmanT > 1000) {
+        b.dusmanT = simdi; const d = this.dusmanSec(b);
+        if (d && Math.hypot(yer(d).x - o.x, yer(d).z - o.z) <= 45) { if (!b.hedef || b.hedef.id !== d.id) { b.hedef = d; b.pkAci = null; } }
+        else if (!d && b.hedef?.tur !== 'mob') b.hedef = null;
+      }
+      const h = b.hedef;
+      if (h && h.tur !== 'mob') {
+        const { x: tx, z: tz } = yer(h);
+        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && (h.o.olu || simdi - h.o.t > 8000)) || Math.hypot(tx - o.x, tz - o.z) > 60) b.hedef = null;
+        else {
+          const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = (b.yay ? UZAK : MELEE) * 0.7;
+          if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
+            if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else { this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 }); h.k.sonVuran = { ad: b.ad, ulus: b.ulus, t: simdi }; }
+          }
+          return;
+        }
+      }
+    }
     const m0 = o.hm != null && simdi - (o.hmT || 0) < 5000 ? g.mob.get(o.hm) : null;
     const k = m0 && (this.mobKonum?.(b.zone, m0.id) || m0);   // (k202) mob motorundaki gerçek konum: vuruş / büyü mobun durduğu yere iner
     if (m0 && !m0.olu && k && Math.hypot(k.x - o.x, k.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur; hasar gerçek, son vuruşun ödülü oyuncunun
@@ -694,6 +724,7 @@ export class BotMotoru {
           const b = this.botlar.find((x) => x.id === v.from); if (!b) continue;
           const o = this.harita(b.anahtar).oyuncular.get(String(v.hedef)) || this.harita(b.anahtar).oyuncular.get(Number(v.hedef));
           if (o?.ws?.readyState === 1) try { o.ws.send(JSON.stringify({ t: 'pvp', p: v })); } catch {}
+          if (v.dead && o) this.olumYayin(b.anahtar, b.ad, b.ulus, o.ad || 'Oyuncu', o.nation, o.x, o.z);   // (k286)
         }
         this.ist.bot_vurus_ileti = (this.ist.bot_vurus_ileti || 0) + j.vl.length;
       }
@@ -704,7 +735,7 @@ export class BotMotoru {
           const olu = a[3] != null || (a[1] != null && Number(a[1]) <= 0);
           if (!olu && b.sonHp != null && Number(a[1]) < b.sonHp) { b.vurulduT = Date.now(); b.dusmanT = 0; }   // (k273) vuruldu: hemen karşılık ver
           b.sonHp = Number(a[1]);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
-          if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
+          if (olu && !b.olu) { const kv = b.sonVuran && Date.now() - b.sonVuran.t < 10000 ? b.sonVuran : null; if (kv) this.olumYayin(b.anahtar, kv.ad, kv.ulus, b.ad, b.ulus, b.x, b.z); b.sonVuran = null; b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
           if (olu) b.oluBitis = a[3] != null ? Number(a[3]) : (b.oluBitis || Date.now() + 15000);
           else if (b.olu && Number(a[1]) > 0) { if (b.rota) { b.rotaI = 0; b.wp = null; } b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
         }

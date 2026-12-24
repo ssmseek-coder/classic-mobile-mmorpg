@@ -149,6 +149,7 @@ wss.on('connection', (ws) => {
       try { ws.send(JSON.stringify({ t: 'bpk', b, ...r })); } catch {}
       return;
     }
+    if (o && m.t === 'bk') { botMotoru?.botVuruldu?.(String(m.b || ''), o); return; }   // (k286) oyuncu bota vurdu (öldürme duyurusu için)
     if (o && m.t === 'bpc') { botMotoru?.partiBirak(o, m.b ? String(m.b) : null); return; }   // botu partiden çıkar (b yoksa hepsi)
     if (o && m.t === 'bh') { o.hm = Number.isFinite(Number(m.mob)) && m.mob !== null ? Number(m.mob) : null; o.hmT = Date.now(); return; }   // oyuncunun hedef mobu
     // (k201) istemci vuruşu doğrudan veritabanına yaptığında motora bildirir: mh → mob saldırana döner, mk → mob öldü (doğuş yeri tazelenir)

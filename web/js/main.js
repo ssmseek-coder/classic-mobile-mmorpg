@@ -1981,8 +1981,11 @@ function uniqueSatiri(a) {
   duyuruEkle(d, null, null);   // (5.11) KO: unique eşya adı sabit #dcc77c (CSS)
 }
 // PvP bölgeleri: "Öldüren -> Ölen" satırı, isimler ulus rengiyle (Karus kırmızı, El Morad mavi)
+const oldurmeGordu = new Map();
+addEventListener('ko-olum-duyuru', (e) => { const m = e.detail || {}; state.oldurmeSatiri?.(m.a, m.an, m.v, m.vn, { x: m.x, z: m.z }); });   // (k286) oyun sunucusundan: bot / oyuncu öldürmeleri
 state.oldurmeSatiri = (a, an, v, vn, yer = null) => {
   const box = $('sohbet-mesajlar'); if (!box) return;
+  { const k = `${a}|${v}`, t = Date.now(); if (t - (oldurmeGordu.get(k) || 0) < 5000) return; oldurmeGordu.set(k, t); if (oldurmeGordu.size > 200) oldurmeGordu.clear(); }   // aynı öldürme iki yoldan gelirse bir kez
   const d = document.createElement('div'); d.className = 'sistem k-sistem ko-oldurme';
   const ad = (t, n) => { const b = document.createElement('b'); b.textContent = t; b.style.setProperty('color', Number(n) === 2 ? '#4fa3ff' : '#ff4a4a', 'important'); return b; };
   const ok = document.createElement('span'); ok.textContent = ' -> '; ok.style.setProperty('color', '#9a9a9a', 'important');   // ok gri

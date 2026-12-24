@@ -51,6 +51,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'c') { try { dispatchEvent(new CustomEvent('ko-ws-sohbet', { detail: m })); } catch {} }   // (k208) sohbet
       else if (m.t === 'bpv') { try { dispatchEvent(new CustomEvent('ko-bot-vurus', { detail: m })); } catch {} }   // (k202) parti botunun öldürdüğü mob (ödül bende)
       else if (m.t === 'bpk') { try { dispatchEvent(new CustomEvent('ko-bot-parti', { detail: m })); } catch {} }   // (k193) bota parti daveti yanıtı
+      else if (m.t === 'kl') { try { dispatchEvent(new CustomEvent('ko-olum-duyuru', { detail: m })); } catch {} }   // (k286) öldürme duyurusu
       else if (m.t === 'pvp' && m.p) { try { onPvp?.(m.p); } catch {} }   // (k279) bot → oyuncu vuruşu (Realtime yerine oyun sunucusundan)
       else if (m.t === 'bf' && Array.isArray(m.l)) { for (const f of m.l) try { onBotFx(String(f.id), f.p); } catch {} }   // (k183) bot yetenek efekti
     };
