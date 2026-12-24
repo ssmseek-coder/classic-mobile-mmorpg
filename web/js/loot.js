@@ -78,17 +78,17 @@ export async function startLoot({ sb, character, world, state, player, hud, came
     for (const [id, b] of boxes) {
       if (!b.obj || Math.hypot(b.obj.position.x - player.position.x, b.obj.position.z - player.position.z) > 52) continue;   // (k214) otomatik toplama menzili 40 → 52 m (+%30)
       if (b.row.owner != null && Number(b.row.owner) !== Number(character.id)) continue;
-      if (Date.now() - (b.t0 || 0) < 1500) continue;   // (k223) sandık önce görünsün (otomatik toplama anında alıp 'sandık düşmüyor' gibi görünüyordu)
+      if (Date.now() - (b.t0 || 0) < 350) continue;   // (k269) 1,5 sn → 0,35 sn (k223) sandık önce görünsün (otomatik toplama anında alıp 'sandık düşmüyor' gibi görünüyordu)
       // (k219) kararlı toplama: elle açılan sandığın isteği sürerken bile diğer sandıklar beklemez; aynı sandık 2,5 sn'de bir denenir,
       //   3 kez başarısız olan sandık (çanta dolu / başkasının) bırakılır ve hata satırı sohbeti doldurmaz
-      if (Date.now() - (otoDeneme.get(id) || 0) < 2500 || (otoHata.get(id) || 0) >= 3) continue;
+      if (Date.now() - (otoDeneme.get(id) || 0) < 1500 || (otoHata.get(id) || 0) >= 3) continue;
       if ([...pending].some((k) => k.startsWith(id + ':'))) continue;
       otoDeneme.set(id, Date.now());
       if (b.row.gold > 0) take(-1, false, id, null, true);
       b.row.items.forEach((x) => { if (x) take(b.row.items.indexOf(x), false, id, x, true); });
     }
     for (const k of otoDeneme.keys()) if (!boxes.has(k)) { otoDeneme.delete(k); otoHata.delete(k); }
-  }, 800);
+  }, 250);   // (k269) 800 → 250 ms
 
   // ---- KO drop penceresi (re_droppeditem, 2 sütun × 3 satır)
   let win = null, openId = null, tip = null, surukle = null, surukBitti = false;
