@@ -2267,7 +2267,7 @@ async function startMultiplayer({ sb, character }) {
     }),
     onPvp: (p) => state.arena?.onPvp(p),
     // diğer oyuncunun efekti: 70 m görüş kuralı (model de o mesafede çizilir)
-    onFx: (id, p) => {
+    onFx: (state.botFx = (id, p) => {
       dispatchEvent(new CustomEvent('ko-hedef-etki-yenile', { detail: { id: String(id), from: String(id) } }));   // oyuncu kendine güçlendirme / scroll kullandı → hedef etkileri yenilenir
       const r = remotes.get(id) || remotes.get(Number(id)); if (!r || !state.efekt) return;
       if (p.k === 'koruma') { state.gorunmez?.uzakKoruma?.(r, p.s); return; }
@@ -2283,17 +2283,32 @@ async function startMultiplayer({ sb, character }) {
       if (Math.hypot(r.obj.position.x - player.position.x, r.obj.position.z - player.position.z) > 70) return;
       if (p.k === 'o') {   // oyuncuya yetenek: hedef ben ya da başka bir oyuncu
         const hedef = String(p.o) === String(character.id) ? player : (remotes.get(String(p.o)) || remotes.get(Number(p.o)))?.obj; if (!hedef) return;
+        // (k277) bot yeteneği: uçan efekt (ok / büyü topu) bottan hedefe gider, vuruş efekti varınca; yakın dövüşte vuruş karesine dek beklenir
+        if (p.u || p.g) {
+          const vur = { ...p, u: 0, g: 0, ums: 0 };
+          if (p.u) {
+            const t0 = performance.now(), ms = Math.max(120, Math.min(1500, Number(p.ums) || 350)), p0 = r.obj.position.clone().add(new THREE.Vector3(0, 1.2, 0)), vv = new THREE.Vector3(), hv = new THREE.Vector3();
+            const hdf = () => hv.set(hedef.position.x, hedef.position.y + 1.1, hedef.position.z);
+            const b = state.efekt(Number(p.u), p0, { boyut: 0.8, enFazla: 2, dir: hdf().clone().sub(p0), follow: () => vv.copy(p0).lerp(hdf(), Math.min(1, (performance.now() - t0) / ms)) });
+            setTimeout(() => { b?.stop?.(); state.botFx?.(id, vur); }, ms);
+          } else setTimeout(() => state.botFx?.(id, vur), Math.min(1200, Number(p.g) || 0));
+          return;
+        }
         if (p.cure && state.combat?.cureFx) { const ben = hedef === player; state.combat.cureFx(Number(p.id), () => hedef.position, ben ? state.combat.basYuk() : 1.8, new THREE.Vector3(Math.sin(ben ? state.yaw || 0 : hedef.rotation.y), 0, Math.cos(ben ? state.yaw || 0 : hedef.rotation.y))); return; }   // (8.11) Cure Curse / Disease: kendindekiyle aynı (sarmal zeminde sabit, halka başın üstünde)
         const v = new THREE.Vector3(), dy = Number(p.dy) || 0; state.efekt(Number(p.id), hedef.position, { follow: () => { v.copy(hedef.position); v.y += dy; return v; }, boyut: p.b ?? 0.8, enFazla: p.e ?? 3, ...(p.up ? { dir: new THREE.Vector3(0, 1, 0) } : p.yon ? { dir: new THREE.Vector3(Math.sin(hedef.rotation.y), 0, Math.cos(hedef.rotation.y)) } : {}) }); return;   // dy: başın üstündeki efektler (Eskrima)
       }
       if (p.k === 'kule') { state.towers?.uzakAtes?.(p.t, r.obj); return; }   // kule/muhafız o oyuncuya ateş etti
       state.combat?.uzakFx?.(p, r.obj);
-    },
+    }),
     onAnim: (id, a) => {
       const r = remotes.get(id) || remotes.get(Number(id)); if (!r) return;
       const c = r.obj.userData.chr;
       if (!c) { r.pendingAnim = a; return; }
       if (a.n === 'stop' || a.n === 'stopx') { c.stopOnce(a.n === 'stopx' || r.olu); r.olu = null; }
+      else if (Array.isArray(a.k)) {   // (k277) bot yeteneği: kol animasyonu adaylarından bu modelde var olan ilki (yoksa düz saldırı)
+        const kl = a.k.find((k) => c.has?.(k) !== false && (c.sure?.(k) ?? 1) >= 0.3) || 'attack';
+        c.playOnce(kl, { hold: false, speed: Math.min(4, Math.max(0.25, Number(a.s) || 1)) }); r.olu = null;
+      }
       else if (c.has?.(a.n) !== false) { c.playOnce(a.n, { hold: !!a.h, speed: Math.min(4, Math.max(0.25, Number(a.s) || 1)), bas: Number(a.b) || 0 }); r.olu = a.n === 'dead' && a.h ? { x: r.obj.position.x, z: r.obj.position.z } : null; }
     },
     onChat: (name, text, nation, id, cls) => {

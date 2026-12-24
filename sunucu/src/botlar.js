@@ -7,6 +7,7 @@
 //   Veritabanına saniyede tek çağrı: ko98.bot_vds_tick (mob ölümleri, oyuncuya / bota vuruşlar, dirilme) — yalnız service_role.
 // Kapatmak: ortam değişkeni BOTLAR=0.
 import { postJson, getJson } from './db.js';
+import { BOT_YET } from './bot-yetenek.js';
 
 const SIR = process.env.SUPABASE_SECRET || '';
 export const BOTLAR_ACIK = process.env.BOTLAR !== '0';
@@ -394,7 +395,7 @@ export class BotMotoru {
       for (const o of h.oyuncular.values()) {
         if (o.ws.readyState !== 1 || o.ws.bufferedAmount > 262144) continue;
         const yakin = l.filter((a) => Math.abs(a.x - o.x) < 80 && Math.abs(a.z - o.z) < 80);
-        if (yakin.length) try { o.ws.send(JSON.stringify({ t: 'ba', l: yakin.map((a) => ({ id: a.id, n: 'attack', h: 0 })) })); } catch {}
+        if (yakin.length) try { o.ws.send(JSON.stringify({ t: 'ba', l: yakin.map((a) => (a.k ? { id: a.id, n: 'attack', h: 0, k: a.k } : { id: a.id, n: 'attack', h: 0 })) })); } catch {}
         const fx = yakin.flatMap((a) => [a.fx2 && { id: a.id, p: a.fx2 }, a.fx && { id: a.id, p: a.fx }].filter(Boolean));   // (k257) döküm + vuruş
         if (fx.length) try { o.ws.send(JSON.stringify({ t: 'bf', l: fx })); } catch {}
       }
@@ -461,15 +462,18 @@ export class BotMotoru {
   //   savaşçı / rogue / priest yetenek vuruşu (KO hedef efekti). Efekt istemcide mobun / hedefin üstünde oynar.
   // (k257) gerçek oyuncu gibi yetenek kullanımı: sınıfın seviyede açık yeteneklerinden bekleme süresi dolmuş olanı (rastgele) kullanır;
   //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
+  // (k277) oyuncu gibi yetenek seçimi: oyunun yetenek tablosundan (BOT_YET), seviyesine uygun en iyi ~6 yetenek arasından, gerçek bekleme süreleriyle
   yetenekSec(b, simdi) {
     const tur = b.sinif === 3 ? 'buyucu' : b.sinif === 4 ? 'rahip' : b.sinif === 2 ? (b.yay ? 'okcu' : 'suikast') : 'savasci';
-    const cd = (b.cd ||= {}), hazir = YET[tur].map((y, i) => [y, i]).filter(([y, i]) => b.seviye >= y[0] && (cd[i] || 0) <= simdi);
+    const cd = (b.cd ||= {}), L = BOT_YET[tur] || [];
+    const uygun = L.map((y, i) => [y, i]).filter(([y]) => y.sv <= b.seviye).slice(-6);   // tablo seviyeye göre sıralı: en güçlü son 6
+    const hazir = uygun.filter(([, i]) => (cd[i] || 0) <= simdi);
     if (!hazir.length) return null;
-    const alan = hazir.filter(([y]) => y[4]), tek = hazir.filter(([y]) => !y[4]);
-    const havuz = alan.length && (b.r() < 0.25 || !tek.length) ? alan : tek;
-    const [y, i] = havuz[Math.floor(b.r() * havuz.length)] || hazir[0];
-    cd[i] = simdi + Math.max(800, y[3] * 100) + b.r() * 400;
-    return { dok: y[1], vur: y[2], alan: !!y[4] };
+    const alan = hazir.filter(([y]) => y.a), tek = hazir.filter(([y]) => !y.a);
+    const havuz = alan.length && (b.r() < 0.2 || !tek.length) ? alan : tek;
+    const [y, i] = havuz[Math.floor(b.r() * havuz.length)];
+    cd[i] = simdi + Math.max(1200, y.cd) + b.r() * 500;
+    return y;
   }
   vur(b, simdi, animlar, hedef = null) {
     const okcu = b.sinif === 2 && b.yay;
@@ -482,12 +486,17 @@ export class BotMotoru {
       // (k275) gerçek oyuncu gibi: düz vuruş (R) ile yetenek karışık — okçu çoğunlukla yetenek, savaşçı / suikastçı yarı yarıya, rahip az
       const oran = b.sinif === 4 ? 0.4 : (b.sinif === 2 && b.yay) ? 0.75 : 0.55;
       const y = b.r() < oran ? this.yetenekSec(b, simdi) : null;
-      const nova = !!y?.alan && !hedef.parti;
       if (y) {
-        b.sonKat = y.alan ? 1.3 : 1.5;
-        const hed = (id, b2) => (hedef.mob != null ? { k: 'z', id, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: b2 }) } : { k: 'o', id, o: String(hedef.o), b: nova ? 1 : b2 });
-        a.fx = hed(y.vur, 0.9);
-        if (y.dok && y.dok !== 500) a.fx2 = { k: 'o', id: y.dok, o: b.id, b: 0.7 };   // döküm (yay çekme 500 hariç)
+        b.sonKat = y.a ? 1.3 : 1.5;
+        a.k = y.k;   // kol animasyonu adayları (istemci ilk var olanı oynatır)
+        const nova = !!y.a && !hedef.parti;
+        if (y.c && y.c !== 500) a.fx2 = { k: 'o', id: y.c, o: b.id, b: 0.7 };   // döküm (yay çekme 500 hariç)
+        const gec = y.t === 3 ? 650 : y.t === 2 ? 0 : 380;   // büyü: döküm sonu, yakın: vuruş karesi, ok: uçuş süresi
+        if (hedef.mob != null) a.fx = { k: 'z', id: y.h, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: 0.9 }) };
+        else {
+          const ms = Math.round(Math.max(180, Math.min(900, Math.hypot(hedef.x - b.x, hedef.z - b.z) * 40)));
+          a.fx = { k: 'o', id: y.h, o: String(hedef.o), b: nova ? 1 : 0.9, ...(y.u ? { u: y.u, ums: ms, g: gec } : { g: gec }) };
+        }
         if (nova) b.nova = true;
       }
     }
