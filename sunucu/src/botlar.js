@@ -308,7 +308,9 @@ export class BotMotoru {
   }
   dusmanSec(b) {   // Ronark: 30 m içindeki karşı ulus oyuncusu, yoksa botu
     const h = this.harita(b.anahtar), simdi = Date.now();
-    let en = null, ed = (b.bowl ? 45 : b.bdw ? 70 : PK_MESAFE) ** 2;
+    // (k273) Ronark: mob noktasındaki botlar da 50 m'ye kadar karşı ulus oyuncusuna saldırır; vurulan bot 80 m'ye kadar karşılık verir
+    const vuruldu = b.vurulduT && simdi - b.vurulduT < 15000;
+    let en = null, ed = (vuruldu ? 80 : b.bowl ? 50 : b.bdw ? 70 : 50) ** 2;
     for (const o of h.oyuncular.values()) {
       if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
       if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
@@ -501,7 +503,7 @@ export class BotMotoru {
       const h = b.hedef;
       if (h && h.tur !== 'mob') {
         const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
-        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > PK_MESAFE + 15) { b.hedef = null; return; }
+        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > 95) { b.hedef = null; return; }   // (k273) kovalama 45 → 95 m
         const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = menzil * (0.6 + b.r() * 0.01 + (b.id.length % 3) * 0.12);   // (k257) her bot hedefin farklı yanında durur
         if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, Math.hypot(tx - b.x, tz - b.z) < 6 ? YURU : KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
           if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id });
@@ -611,7 +613,9 @@ export class BotMotoru {
         const durum = new Map(j.botlar.map((a) => [a[0], a]));
         for (const b of this.botlar) {
           const a = durum.get(b.id); if (!a) continue;
-          const olu = a[3] != null || (a[1] != null && Number(a[1]) <= 0);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
+          const olu = a[3] != null || (a[1] != null && Number(a[1]) <= 0);
+          if (!olu && b.sonHp != null && Number(a[1]) < b.sonHp) { b.vurulduT = Date.now(); b.dusmanT = 0; }   // (k273) vuruldu: hemen karşılık ver
+          b.sonHp = Number(a[1]);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
           if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
           if (olu) b.oluBitis = a[3] != null ? Number(a[3]) : (b.oluBitis || Date.now() + 15000);
           else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
