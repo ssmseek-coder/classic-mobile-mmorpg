@@ -6719,3 +6719,5 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 @media (max-height: 480px) { .ko-gp { height: calc(100vh - 12px); } }
 .gp-ikon.gp-sec { cursor: pointer; opacity: .55; }
 .gp-ikon.gp-sec.secili { opacity: 1; border: 2px solid #8dff7a; box-shadow: 0 0 6px #8dff7a; }
+#ko-sol-panel > .ko-gorev-kisa { min-width: 120px; max-width: 170px; }
+.ko-gorev-kisa .cr-satir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

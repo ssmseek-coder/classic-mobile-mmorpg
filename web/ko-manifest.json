@@ -1,5 +1,5 @@
 {
-  "v": "my1bwgjo",
+  "v": "my1bxzpb",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15682,8 +15682,8 @@
       "77d11e61ffd3"
     ],
     "js/gorev.js": [
-      64255,
-      "e59955d75173"
+      65503,
+      "fb9f66ee4c81"
     ],
     "js/gorunmez.js": [
       8427,
@@ -16118,8 +16118,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      735815,
-      "f2cd7849c08f"
+      735984,
+      "1919d0ff9f8c"
     ]
   }
 }

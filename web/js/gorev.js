@@ -164,7 +164,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
   }, 120);
   function ciz() {
     if (SH && !SH.el.hidden) shCiz();
-    PANO?.ciz(); otoTeslim();
+    PANO?.ciz(); otoTeslim(); kisaCiz();
     window.dispatchEvent(new CustomEvent('ko-gorev-degisti'));
     const w = pencere(); w.classList.add('gt-orj'); w.classList.toggle('gt-koyu', !!ayar.koyu);
     const aktif = [...benim].filter(([id, s]) => s.durum === 1 && !takipDisi.has(id)).map(([id, s]) => [G.get(id), s]).filter(([q]) => q);
@@ -770,6 +770,21 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     secmeli, secimNe: (q) => secimler.get(q.id) ?? 0, sec: (q, i) => { secimler.set(q.id, i); },
     ayrinti: (q) => gorevGoster(q, { mod: 'takip' }),
   });
+  // (k267) sol paneldeki kısa görev kutusu (CR'nin altında): aktif görevler ve ilerleme; dokununca görev penceresi açılır
+  let KISA = null;
+  function kisaCiz() {
+    if (!KISA) {
+      const kap = document.getElementById('ko-sol-panel') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'ko-sol-panel' });
+      KISA = document.createElement('div'); KISA.className = 'ko-cr ko-gorev-kisa'; KISA.style.order = '5';
+      KISA.addEventListener('pointerdown', (e) => e.stopPropagation());
+      KISA.onclick = (e) => { e.stopPropagation(); seedAc(); };
+      kap.append(KISA);
+    }
+    const aktif = [...benim].filter(([, s]) => s.durum === 1).map(([id, s]) => [G.get(id), s]).filter(([q]) => q);
+    const sat = aktif.slice(0, 3).map(([q, s]) => { const g = q.gruplar[0], n = g ? Math.min(g.n, s.sayac?.[0] || 0) : 0, ok = tamam(q, s);
+      return `<div class="cr-satir${ok ? ' tamam' : ''}"><span>${esc(g ? g.ad.split(' / ')[0] : q.ad)}</span><b>${g ? `${n}/${g.n}` : ok ? '✓' : '…'}</b></div>`; }).join('');
+    KISA.innerHTML = `<div class="cr-bas"><b>Görevler</b><span class="cr-sure">${aktif.length}/5</span></div>` + (sat || '<div class="cr-not">Görev almak için dokun</div>');
+  }
   await yukle();
   // KO NPC başı görev işareti: 'bitti' (teslim edilebilir görev) > 'yeni' (alınabilir görev) > 'devam' (alınmış, sürüyor)
   const isaret = (npc) => {
