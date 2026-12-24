@@ -57,7 +57,7 @@ const YET = {
 };
    // (k256) Ronark Land Bowl (Chaos Stone; hazirla'da towers'tan güncellenir)
 const PAZAR_MERKEZ = { x: 343, z: 365 };   // (k209) Moradon meydanı   // Moradon örsü (Blacksmith Hepa)
-const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 9, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
+const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 15, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
 // tohumlu rastgele (sunucu yeniden başlasa da aynı botlar, aynı adlar)
 function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -417,7 +417,8 @@ export class BotMotoru {
       return;
     }
     if (!b.wp) b.wp = { x: PAZAR_MERKEZ.x + (b.r() - 0.5) * 70, z: PAZAR_MERKEZ.z + (b.r() - 0.5) * 40 };
-    if (this.yuru(b, b.wp.x, b.wp.z, dt, 1, YURU)) { b.wp = null; b.bekle = simdi + 2000 + b.r() * 7000; }
+    b.wpHiz ??= b.r() < 0.7 ? KOSU : YURU;   // (k280) oyuncular çoğunlukla koşarak dolaşır
+    if (this.yuru(b, b.wp.x, b.wp.z, dt, 1, b.wpHiz)) { b.wp = null; b.wpHiz = null; b.bekle = simdi + 1500 + b.r() * 5000; }
   }
   // (k263) BDW: savaş sürerken her takımı 8'e tamamlayacak kadar bot açılır (gerçek oyuncu girdikçe azalır), savaş bitince kapanır
   async bdwTik() {
@@ -465,6 +466,17 @@ export class BotMotoru {
   //   savaşçı / rogue / priest yetenek vuruşu (KO hedef efekti). Efekt istemcide mobun / hedefin üstünde oynar.
   // (k257) gerçek oyuncu gibi yetenek kullanımı: sınıfın seviyede açık yeteneklerinden bekleme süresi dolmuş olanı (rastgele) kullanır;
   //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
+  sabitYetenek(b) {
+    if (b.sabitY !== undefined) return b.sabitY;
+    const L = BOT_YET[b.sinif === 1 ? 'savasci' : 'okcu'] || [];
+    const esik = b.seviye >= 70 ? 70 : b.seviye >= 60 ? 60 : b.seviye;
+    const tek = L.filter((y) => !y.a && y.sv <= esik);
+    const en = tek.length ? tek.filter((y) => y.sv === tek[tek.length - 1].sv) : [];
+    // aynı seviyede birden çok yetenek varsa sınıfın ana saldırı sekmesinden olanı (savaşçı 60: Sword dancing, 70: Howling Sword; okçu 60: Shadow hunter, 70: Dark pursuer)
+    const tercih = { savasci: ['Howling Sword', 'Sword dancing'], okcu: ['Dark pursuer', 'Shadow hunter'] }[b.sinif === 1 ? 'savasci' : 'okcu'];
+    b.sabitY = en.find((y) => tercih.includes(y.ad)) || en[0] || null;
+    return b.sabitY;
+  }
   // (k277) oyuncu gibi yetenek seçimi: oyunun yetenek tablosundan (BOT_YET), seviyesine uygun en iyi ~6 yetenek arasından, gerçek bekleme süreleriyle
   yetenekSec(b, simdi) {
     const tur = b.sinif === 3 ? 'buyucu' : b.sinif === 4 ? 'rahip' : b.sinif === 2 ? (b.yay ? 'okcu' : 'suikast') : 'savasci';
@@ -487,10 +499,12 @@ export class BotMotoru {
     b.sonKat = 1;   // (k275) yetenek vuruşu düz vuruştan güçlü (sunucu bot_vds_tick: k)
     if (hedef) {
       // (k275) gerçek oyuncu gibi: düz vuruş (R) ile yetenek karışık — okçu çoğunlukla yetenek, savaşçı / suikastçı yarı yarıya, rahip az
-      const oran = b.sinif === 4 ? 0.4 : (b.sinif === 2 && b.yay) ? 0.75 : 0.55;
-      const y = b.r() < oran ? this.yetenekSec(b, simdi) : null;
+      // (k280) savaşçı ve okçu: seviyesinin yeteneğini sabit kullanır (60 → 60 yeteneği, 70 → 70 yeteneği), düz vuruş / yumruk yok
+      const sabit = b.sinif === 1 || (b.sinif === 2 && b.yay);
+      const oran = b.sinif === 4 ? 0.4 : 0.55;
+      const y = sabit ? this.sabitYetenek(b) : b.r() < oran ? this.yetenekSec(b, simdi) : null;
       if (y) {
-        b.sonKat = y.a ? 1.3 : 1.5;
+        b.sonKat = sabit ? 1.3 : y.a ? 1.3 : 1.5;   // (k280) sabit yetenek her vuruşta: hasar dengesi için 1,3
         a.k = y.k;   // kol animasyonu adayları (istemci ilk var olanı oynatır)
         const nova = !!y.a && !hedef.parti;
         if (y.c && y.c !== 500) a.fx2 = { k: 'o', id: y.c, o: b.id, b: 0.7 };   // döküm (yay çekme 500 hariç)
@@ -533,7 +547,7 @@ export class BotMotoru {
         const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
         if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && (h.o.olu || simdi - h.o.t > 8000)) || Math.hypot(tx - b.x, tz - b.z) > 95) { b.hedef = null; return; }   // (k273) kovalama 45 → 95 m
         const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = menzil * (0.6 + b.r() * 0.01 + (b.id.length % 3) * 0.12);   // (k257) her bot hedefin farklı yanında durur
-        if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, Math.hypot(tx - b.x, tz - b.z) < 6 ? YURU : KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
+        if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
           if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 });
         }
         return;
@@ -546,7 +560,7 @@ export class BotMotoru {
       const k = this.mobKonum?.(b.zone, m.id) || m;   // (k202) mob motorundaki konum (oyuncuların gördüğü yer)
       const ac = b.aci ??= b.r() * Math.PI * 2, mr = menzil * 0.85, ax = k.x + Math.sin(ac) * mr, az = k.z + Math.cos(ac) * mr;
       const yakin = Math.hypot(ax - b.x, az - b.z) < 6;
-      if (this.yuru(b, ax, az, dt, 0.3, yakin ? YURU : KOSU) && this.yuz(b, k.x, k.z) && this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z })) {
+      if (this.yuru(b, ax, az, dt, 0.3, KOSU) && this.yuz(b, k.x, k.z) && this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z })) {
         if (b.nova) { b.nova = false; b.vurus += 2; }
         if (++b.vurus >= b.gerek) { b.aci = null; m.olu = true; m.yerelOlu = simdi + 30000; this.bekleyen.mob.push(m.id); this.onMobOldu?.(b.zone, m.id); b.hedef = null; b.bekle = simdi + 800 + b.r() * 2500; }
       }
@@ -593,7 +607,7 @@ export class BotMotoru {
     const k = m0 && (this.mobKonum?.(b.zone, m0.id) || m0);   // (k202) mob motorundaki gerçek konum: vuruş / büyü mobun durduğu yere iner
     if (m0 && !m0.olu && k && Math.hypot(k.x - o.x, k.z - o.z) < 25) {   // oyuncunun hedefi: yanına gidip vurur; hasar gerçek, son vuruşun ödülü oyuncunun
       const ac = (b.uyeAci ??= b.r() * Math.PI * 2), mr = (b.yay ? UZAK : MELEE) * 0.85;
-      if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(k.x - b.x, k.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, k.x, k.z)
+      if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, KOSU) && this.yuz(b, k.x, k.z)
         && this.vur(b, simdi, animlar, { mob: m0.id, x: k.x, z: k.z, parti: true })) this.partiVur.push({ o, mob: m0.id, x: k.x, z: k.z, zone: b.zone });
       return;
     }
@@ -606,7 +620,7 @@ export class BotMotoru {
     if (L.hedef?.tur === 'mob') {
       const m = g.mob.get(L.hedef.id);
       if (m && !m.olu) { const k = this.mobKonum?.(b.zone, m.id) || m, ac = (L.aci ?? 0) + (b.uyeAci ??= (1 + b.r() * 4) * (b.r() < 0.5 ? -0.5 : 0.5)), mr = (b.yay ? UZAK : MELEE) * 0.85;
-        if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, Math.hypot(k.x - b.x, k.z - b.z) < 8 ? YURU : KOSU) && this.yuz(b, k.x, k.z)) this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z }); return; }
+        if (this.yuru(b, k.x + Math.sin(ac) * mr, k.z + Math.cos(ac) * mr, dt, 0.3, KOSU) && this.yuz(b, k.x, k.z)) this.vur(b, simdi, animlar, { mob: m.id, x: k.x, z: k.z }); return; }
     }
     const tx = L.x + b.ofs.x, tz = L.z + b.ofs.z;
     if (Math.hypot(tx - b.x, tz - b.z) > 120) { b.x = tx; b.z = tz; return; }   // çok geride kaldıysa yanına (ışınlanma)
