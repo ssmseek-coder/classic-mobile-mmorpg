@@ -313,7 +313,7 @@ setInterval(() => {
           ist.mob_vur_ms_toplam += ms; ist.mob_vur_ms_adet++;
           ist.mob_vur_ms_max = Math.max(ist.mob_vur_ms_max, ms);
         }
-        if (r?.hata) ist.mob_vur_hata++;
+        if (r?.hata) { ist.mob_vur_hata++; ist.mob_vur_son_hata = String(r.hata).slice(0, 200); }   // (k262) tanı
         if (r?.ok) {
           ist.mob_vur++;
           moblar.sonucUygula(zone, atak.mob, r);
@@ -321,7 +321,7 @@ setInterval(() => {
         } else if (r?.reason === 'olu' || r?.reason === 'koruma' || r?.reason === 'gm') {
           mobMotoru.hedefiBirak(zone, cached.mob, atak.mob, hedef.id);
         }
-      }).catch(() => { ist.mob_vur_hata++; }).finally(() => mobVuruslari.delete(kilit));
+      }).catch((e) => { ist.mob_vur_hata++; ist.mob_vur_son_hata = 'catch: ' + String(e?.message || e).slice(0, 160); }).finally(() => mobVuruslari.delete(kilit));
     }
     if (!MOB_MOTORU_YAYIN) continue;
 
