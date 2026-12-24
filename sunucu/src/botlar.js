@@ -21,7 +21,8 @@ const DAGILIM = [
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
   { zone: 'moradon', n: 12, ulus: 0, sev: [30, 70], parti: false, alici: true, ek: 'al' },
   { zone: 'freezone_b', n: 20, ulus: 0, sev: [60, 70], parti: false, pk: true, bowl: true, ek: 'bowl' },
-  { zone: 'in_dungeon04', n: 16, ulus: 0, sev: [60, 70], parti: false, pk: true, bdw: true, ek: 'bdw' },   // (k263) BDW: savaş saatinde eksik oyuncuların yerine (takım başına 8)   // (k256) Bowl ve çevresi: 10 Karus + 10 El Morad, birbirleriyle PK   // (k239) pazarda dolaşan, oyuncu pazarlarından alışveriş yapan botlar
+  { zone: 'in_dungeon04', n: 16, ulus: 0, sev: [60, 70], parti: false, pk: true, bdw: true, ek: 'bdw' },
+  { zone: 'freezone_b', n: 40, ulus: 0, sev: [60, 70], parti: false, pk: true, rota: true, ek: 'rota' },   // (k281) 20 Karus + 20 El Morad: kasabadan Bowl'a yürür, son noktanın 100 m çevresinde dolaşır; ölünce kasabadan yeniden   // (k263) BDW: savaş saatinde eksik oyuncuların yerine (takım başına 8)   // (k256) Bowl ve çevresi: 10 Karus + 10 El Morad, birbirleriyle PK   // (k239) pazarda dolaşan, oyuncu pazarlarından alışveriş yapan botlar
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 // (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
@@ -57,6 +58,11 @@ const YET = {
 };
    // (k256) Ronark Land Bowl (Chaos Stone; hazirla'da towers'tan güncellenir)
 const PAZAR_MERKEZ = { x: 343, z: 365 };   // (k209) Moradon meydanı   // Moradon örsü (Blacksmith Hepa)
+// (k281) Ronark Land kasaba → Bowl yolu (ulus: 1 Karus, 2 El Morad); son nokta: 100 m çevresinde dolaşma merkezi
+const ROTA = {
+  1: [[1372, 1094], [1256, 1022], [1215, 910], [1185, 934], [1175, 978], [1056, 967]],
+  2: [[1383, 1091], [1242, 1039], [1213, 910], [1186, 924], [1176, 978], [1042, 961]],
+};
 const KANAL = 1, TICK = 200, KOSU = 6.5, YURU = 2.6, MELEE = 2.3, UZAK = 15, VURUS = 1200, PK_MESAFE = 30, MOB_ARA = 45;
 
 // tohumlu rastgele (sunucu yeniden başlasa da aynı botlar, aynı adlar)
@@ -114,6 +120,7 @@ export function botlariUret() {
       if (d.alici) b.alici = true;
       if (d.bowl) b.bowl = true;
       if (d.bdw) b.bdw = true;
+      if (d.rota) { b.rota = true; b.rotaI = 0; }
       if (d.pazar) {   // (k209) Moradon meydanı (343, 365) çevresinde 10 × 5 tezgâh, 7 m × 8 m aralık; satıcı meydanın ortasına bakar
         const sut = i % 5, sat = Math.floor(i / 5) % 5, dx = PAZAR_MERKEZ.x - ORS.x + (sut - 2) * 14 + (r() - 0.5) * 2, dz = PAZAR_MERKEZ.z - ORS.z + (sat - 2) * 8 + (r() - 0.5) * 2;
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
@@ -217,6 +224,7 @@ export class BotMotoru {
         const p = this.bas(b) || this.bolge.get(b.zone)?.sp[0]; if (!p) continue;
         if (b.spot) continue;   // nokta okçusu: noktasında doğar
         if (b.bdw) { b.x = p.x; b.z = p.z; b.hazir = false; continue; }   // (k263) BDW botu: savaş başlayınca bdwTik açar
+        if (b.rota) { this.rotaBasla(b); b.hazir = true; b.bekle = Date.now() + b.r() * 20000; continue; }
         if (b.bowl) { const a = b.r() * Math.PI * 2, rr = 8 + b.r() * 32; b.x = BOWL.x + Math.sin(a) * rr; b.z = BOWL.z + Math.cos(a) * rr; b.hazir = true; b.bekle = Date.now() + b.r() * 5000; continue; }
         if (b.alici) { b.x = PAZAR_MERKEZ.x + (b.r() - 0.5) * 60; b.z = PAZAR_MERKEZ.z + (b.r() - 0.5) * 36; b.hazir = true; b.bekle = Date.now() + b.r() * 8000; continue; }
         if (b.pz) { const o = ORS; b.x = o.x + b.pz.dx; b.z = o.z + b.pz.dz; b.yaw = b.pz.yaw; b.hazir = true; continue; }
@@ -358,7 +366,8 @@ export class BotMotoru {
       else if (b.olu) {
         if (b.oluBitis && simdi >= b.oluBitis && simdi - b.diriltIstendi > 3000) {   // kapıda yeniden doğ
           b.diriltIstendi = simdi; this.bekleyen.dirilt.push(b.id);
-          const p = b.bowl ? { x: BOWL.x + (b.r() - 0.5) * 50, z: BOWL.z + (b.r() - 0.5) * 50 } : b.bdw && this.bdwNokta ? (b.ulus === 1 ? { x: this.bdwNokta.kx, z: this.bdwNokta.kz } : { x: this.bdwNokta.ex, z: this.bdwNokta.ez }) : this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }   // (k256) Bowl botu Bowl çevresinde doğar
+          if (b.rota) this.rotaBasla(b);   // (k281) kasabada doğar, Bowl yoluna baştan
+          const p = b.rota ? null : b.bowl ? { x: BOWL.x + (b.r() - 0.5) * 50, z: BOWL.z + (b.r() - 0.5) * 50 } : b.bdw && this.bdwNokta ? (b.ulus === 1 ? { x: this.bdwNokta.kx, z: this.bdwNokta.kz } : { x: this.bdwNokta.ex, z: this.bdwNokta.ez }) : this.bas(b); if (p) { b.x = p.x + (b.r() - 0.5) * 12; b.z = p.z + (b.r() - 0.5) * 12; }   // (k256) Bowl botu Bowl çevresinde doğar
           b.hedef = null; b.wp = null;
         }
       } else if (simdi < b.bekle) { /* bekliyor */ }
@@ -466,6 +475,10 @@ export class BotMotoru {
   //   savaşçı / rogue / priest yetenek vuruşu (KO hedef efekti). Efekt istemcide mobun / hedefin üstünde oynar.
   // (k257) gerçek oyuncu gibi yetenek kullanımı: sınıfın seviyede açık yeteneklerinden bekleme süresi dolmuş olanı (rastgele) kullanır;
   //   döküm efekti botun üstünde, vuruş efekti hedefte. Okçu / suikastçı / savaşçı / büyücü her vuruşta, rahip saldırı + müttefiklere şifa.
+  rotaBasla(b) {   // (k281) ulusunun kasabasında (Ronark Land üssü) doğar, yola baştan başlar
+    const p = this.bas(b) || { x: ROTA[b.ulus][0][0], z: ROTA[b.ulus][0][1] };
+    b.x = p.x + (b.r() - 0.5) * 8; b.z = p.z + (b.r() - 0.5) * 8; b.rotaBas = { x: b.x, z: b.z }; b.rotaI = 0; b.wp = null; b.hedef = null;
+  }
   sabitYetenek(b) {
     if (b.sabitY !== undefined) return b.sabitY;
     const L = BOT_YET[b.sinif === 1 ? 'savasci' : 'okcu'] || [];
@@ -538,6 +551,16 @@ export class BotMotoru {
       if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5)) b.wp = null;
       return;
     }
+    // (k281) rota botu tasması: kovaladığı hedef onu yolundan çok uzağa götürdüyse bırakır, yoluna döner (5 sn yeni kavga aramaz)
+    if (b.rota) {
+      const R = ROTA[b.ulus], i = Math.min(b.rotaI, R.length - 1), [ax, az] = R[i];
+      const onc = i > 0 ? { x: R[i - 1][0], z: R[i - 1][1] } : (b.rotaBas || { x: ax, z: az });
+      const lim = b.rotaI >= R.length ? 110 : Math.max(150, Math.hypot(ax - onc.x, az - onc.z) + 60);
+      if ((b.x - ax) ** 2 + (b.z - az) ** 2 > lim * lim) {
+        if (b.hedef) { b.hedef = null; b.dusmanT = simdi + 5000; }
+        b.wp = null; this.yuru(b, ax, az, dt, 3, KOSU); return;
+      }
+    }
     const menzil = b.yay ? UZAK : MELEE;
     // Ronark: düşman önceliklidir
     if (b.pk && this.kayitli) {
@@ -567,10 +590,21 @@ export class BotMotoru {
       return;
     }
     if (!b.mobT || simdi - b.mobT > 1500) {
-      b.mobT = simdi; const m = !b.bowl && !b.bdw && (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
+      b.mobT = simdi; const m = !b.bowl && !b.bdw && !b.rota && (g.canliOran ?? 1) >= 0.55 ? this.hedefSec(b, g) : null;   // (k190) bölgedeki mobların en az ~yarısı oyunculara kalsın
       if (m && b.r() < 0.85) { b.hedef = { tur: 'mob', id: m.id }; b.vurus = 0; b.gerek = 4 + Math.floor(b.r() * 6); m.vuran++; return; }
     }
     // dolaş (nokta okçusu noktasının 8 m çevresinde bekler)
+    if (b.rota) {   // (k281) yol boyunca koşar (her noktada biraz dağınık), sonra son noktanın 100 m çevresinde dolaşır
+      const R = ROTA[b.ulus];
+      if (b.rotaI < R.length) {
+        if (!b.wp) { const [x, z] = R[b.rotaI]; b.wp = { x: x + (b.r() - 0.5) * 10, z: z + (b.r() - 0.5) * 10 }; }
+        if (this.yuru(b, b.wp.x, b.wp.z, dt, 2, KOSU)) { b.wp = null; b.rotaI++; }
+        return;
+      }
+      if (!b.wp) { const [mx, mz] = R[R.length - 1], a = b.r() * Math.PI * 2, rr = Math.sqrt(b.r()) * 100; b.wp = { x: mx + Math.sin(a) * rr, z: mz + Math.cos(a) * rr }; b.wpHiz = b.r() < 0.6 ? KOSU : YURU; }
+      if (this.yuru(b, b.wp.x, b.wp.z, dt, 1.5, b.wpHiz || KOSU)) { b.wp = null; b.bekle = simdi + 1000 + b.r() * 4000; }
+      return;
+    }
     if (!b.wp && b.bdw) { const n = this.bdwNokta, hd = n && (b.ulus === 1 ? { x: n.ex, z: n.ez } : { x: n.kx, z: n.kz }); if (hd) b.wp = { x: hd.x + (b.r() - 0.5) * 40, z: hd.z + (b.r() - 0.5) * 40 }; }   // (k263) karşı üsse doğru
     if (!b.wp) b.wp = b.bowl ? ((a, rr) => ({ x: BOWL.x + Math.sin(a) * rr, z: BOWL.z + Math.cos(a) * rr }))(b.r() * Math.PI * 2, Math.sqrt(b.r()) * 100) : b.spot ? { x: b.spot.x + (b.r() - 0.5) * 16, z: b.spot.z + (b.r() - 0.5) * 16 } : this.wpSec(b, g);
     if (!b.wp) return;
@@ -669,7 +703,7 @@ export class BotMotoru {
           b.sonHp = Number(a[1]);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
           if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
           if (olu) b.oluBitis = a[3] != null ? Number(a[3]) : (b.oluBitis || Date.now() + 15000);
-          else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
+          else if (b.olu && Number(a[1]) > 0) { if (b.rota) { b.rotaI = 0; b.wp = null; } b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
         }
       }
     } catch (e) { this.ist.bot_db_hata++; }
