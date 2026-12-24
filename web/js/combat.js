@@ -1114,6 +1114,8 @@ export async function startCombat(ctx) {
   }
   const yukIste = (n) => { if (!n.model && !n.loading && !n._kuyrukta) { n._kuyrukta = true; yukKuyruk.push(n); } };
   function update(dt, t) {
+    // (k276) ölüyken karakter hep yerde: başka bir animasyon (yetenek denemesi, darbe) ölü pozunu kaldırırsa geri yatırılır
+    if (S.dead && state.avatar?.onceBilgi && state.avatar.onceBilgi()?.name !== 'dead') state.avatar.playOnce('dead', { hold: true, bas: 999 });
     mobSahip = [];
     yukIsle();
     _mf.setFromProjectionMatrix(_mm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -1308,6 +1310,7 @@ export async function startCombat(ctx) {
   }
   // arena: oyuncuya yetenek (animasyon + kendi/hedef efekti, hasar hedefin başında, karşı tarafa yayın)
   async function pvpYetenek(s, pid) {
+    if (S.dead) return false;
     setTimeout(() => dispatchEvent(new CustomEvent('ko-hedef-etki-yenile', { detail: { id: String(pid) } })), 400);   // rakibe uygulanan zayıflatma hedef simgelerine anında düşer
     const hp = state.arena?.konum?.(pid); if (!hp) return false;
     if (s.tip1 === 2 && !takiliYay()) { hud.notice('You must equip a bow to use this skill.', 'hata'); return false; }
@@ -1551,7 +1554,8 @@ export async function startCombat(ctx) {
     });
   }
   // (4.11) KO View Option: kullanılan her yetenek (kısayol, sağ tık, Genie, yaklaşma…) karakterin üstünde süzülen simge için tek noktadan bildirilir
-  async function useSkill(s) { if (state.gorunmez?.korumada?.()) { hud.notice?.('You cannot use skills while under login protection.', 'hata'); return false; }   // (4.11) KO giriş koruması: yetenek kullanılamaz (sunucu skill_use / pvp_skill da reddeder)
+  async function useSkill(s) { if (S.dead) return false;   // (k276) ölüyken yetenek yok: denemesi ölü pozunu kaldırıyordu
+    if (state.gorunmez?.korumada?.()) { hud.notice?.('You cannot use skills while under login protection.', 'hata'); return false; }   // (4.11) KO giriş koruması: yetenek kullanılamaz (sunucu skill_use / pvp_skill da reddeder)
     const r = await useSkill0(s); if (r?.ok && s?.id) dispatchEvent(new CustomEvent('ko-yetenek-simge', { detail: { id: s.id } })); return r; }
   async function useSkill0(s) {
     const genieHiz = Number(state.genieYetHiz) || 1; state.genieYetHiz = 0;   // Genie saldırı / iyileşme yuvalarından: kol animasyonu ve döküm %15 hızlı

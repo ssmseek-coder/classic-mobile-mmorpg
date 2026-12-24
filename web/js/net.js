@@ -196,7 +196,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     // (6.11) kısa paket: sıfır hız / yürüyüş / nefes klibi yazılmaz (alıcı varsayılanı kullanır)
     const pl = { id: me, s: ++seq, ts: Math.round(performance.now()), x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3) };
     if (Math.abs(vx) >= 0.01) pl.vx = +vx.toFixed(2); if (Math.abs(vz) >= 0.01) pl.vz = +vz.toFixed(2);
-    if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv;
+    if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv; if (can?.dead) pl.o = 1;   // (k276) ölü: oyun sunucusundaki botlar saldırmaz
     if (oyunWs?.hazir) oyunWs.gonder(pl);                                   // oyun sunucusu bağlıysa yalnız oradan
     else ch.send({ type: 'broadcast', event: 'pos', payload: pl });         // yedek: Supabase Realtime
   }

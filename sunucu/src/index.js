@@ -215,7 +215,7 @@ wss.on('connection', (ws) => {
     const dt = Math.max(0.05, (Date.now() - o.t) / 1000), d = Math.hypot(x - o.x, z - o.z);
     // aşama 2a: yalnız KAYIT (engelleme yok) — ışınlanma gibi meşru sıçramalar paketin iletilmesini bozmasın
     if (d > IZIN_MESAFE && d / dt > MAX_HIZ) { ist.reddedilen++; son.push({ char: o.id, mesafe: +d.toFixed(1), sn: +dt.toFixed(2), hiz: +(d / dt).toFixed(1) }); if (son.length > 12) son.shift(); }
-    o.x = x; o.z = z; o.t = Date.now();
+    o.x = x; o.z = z; o.t = Date.now(); o.olu = !!p.o;   // (k276) ölü oyuncuya bot saldırmaz
     const h = harita(o.anahtar); h.izgara.koy(o.id, x, z);
     h.bekle.set(o.id, JSON.stringify(p));              // aynı tick içinde son paket kazanır; yayın tick'te toplu yapılır
   });

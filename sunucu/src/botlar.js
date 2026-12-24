@@ -324,7 +324,7 @@ export class BotMotoru {
     const vuruldu = b.vurulduT && simdi - b.vurulduT < 15000;
     let en = null, ed = (vuruldu ? 80 : b.bowl ? 50 : b.bdw ? 70 : 50) ** 2;
     for (const o of h.oyuncular.values()) {
-      if (!o.nation || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
+      if (!o.nation || o.olu || o.nation === b.ulus || simdi - o.t > 8000 || ((this.saldiran.get(o.id) || 0) >= 3 && b.hedef?.id !== o.id)) continue;
       if (b.bowl && (o.x - BOWL.x) ** 2 + (o.z - BOWL.z) ** 2 > 115 * 115) continue;   // (k259)
       const d = (o.x - b.x) ** 2 + (o.z - b.z) ** 2; if (d < ed) { ed = d; en = { tur: 'oyuncu', id: o.id, o }; }
     }
@@ -519,7 +519,7 @@ export class BotMotoru {
       const h = b.hedef;
       if (h && h.tur !== 'mob') {
         const tx = h.tur === 'oyuncu' ? h.o.x : h.k.x, tz = h.tur === 'oyuncu' ? h.o.z : h.k.z;
-        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && simdi - h.o.t > 8000) || Math.hypot(tx - b.x, tz - b.z) > 95) { b.hedef = null; return; }   // (k273) kovalama 45 → 95 m
+        if ((h.tur === 'bot' && h.k.olu) || (h.tur === 'oyuncu' && (h.o.olu || simdi - h.o.t > 8000)) || Math.hypot(tx - b.x, tz - b.z) > 95) { b.hedef = null; return; }   // (k273) kovalama 45 → 95 m
         const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = menzil * (0.6 + b.r() * 0.01 + (b.id.length % 3) * 0.12);   // (k257) her bot hedefin farklı yanında durur
         if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, Math.hypot(tx - b.x, tz - b.z) < 6 ? YURU : KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
           if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 });
