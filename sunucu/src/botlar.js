@@ -239,7 +239,10 @@ export class BotMotoru {
   }
   // (k263) BDW botlarının veritabanı kaydı ayrı: bot_registry'nin harita kısıtı in_dungeon04'e izin verene kadar (bdw.sql) Ronark kaydını bozmasın
   async bdwKaydet() {
-    const L = this.botlar.filter((b) => b.bdw); if (!L.length || !SIR) return;
+    // (k278) bot_vds_kayit listede olmayan tüm VDS botlarını kapatır: yalnız BDW listesi gönderilince Ronark botları kapanıyordu
+    //   (yetenek / vuruş işlemiyor, 'The target is already dead'; botlar da hasar vermiyordu) → Ronark + BDW birlikte gönderilir
+    if (!this.botlar.some((b) => b.bdw) || !SIR) return;
+    const L = this.botlar.filter((b) => b.pk);
     const rl = L.map((b) => { const p = this.bas(b) || { x: b.x, z: b.z }; return { id: b.id, name: b.ad, zone: b.zone, nation: b.ulus, race: b.irk, cls: b.cls, level: b.seviye, face: b.yuz, hair: b.sac, gear: b.gear, x: p.x, z: p.z }; });
     const r = await postJson(`${this.url}/rest/v1/rpc/bot_vds_kayit`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: rl }, 15000).catch(() => null);
     if (r?.durum >= 200 && r.durum < 300) { this.bdwKayitli = true; console.log('botlar: BDW kaydı', r.json); }
