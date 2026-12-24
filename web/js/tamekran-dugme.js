@@ -21,6 +21,11 @@ export function tamEkranTik() { elle = tamEkranda(); return tamEkranDegis(); }
 export function tamEkranDugme() {
   if (document.getElementById('ko-tam-btn')) return;
   let donme = 0;
+  // (k293) harita değişince sayfa yeniden yüklenir: tam ekrandaysa bayrak bırakılır, yeni sayfa açılır açılmaz tam ekran düzeni geri gelir
+  //   (CSS tam ekran hemen; gerçek tam ekran API'si tarayıcı izni gerektirdiği için ilk dokunuşta)
+  const kaydet = () => { try { if (tamEkranda() && !elle) sessionStorage.setItem('ko-tam-don', '1'); else sessionStorage.removeItem('ko-tam-don'); } catch {} };
+  addEventListener('pagehide', kaydet); addEventListener('beforeunload', kaydet);
+  try { if (sessionStorage.getItem('ko-tam-don') === '1' && !pencereMi()) document.documentElement.classList.add('ko-css-tam-ekran'); } catch {}
 
   const b = document.createElement('button');
   b.id = 'ko-tam-btn'; b.type = 'button'; b.title = 'Fullscreen'; b.setAttribute('aria-label', 'Fullscreen');
@@ -40,7 +45,9 @@ export function tamEkranDugme() {
   // ilk dokunuşta tam ekrana dön (tarayıcılar tam ekranı yalnız kullanıcı dokunuşuyla açar).
   // Dinleyici açılışta BİR KEZ ve herkesten önce (window, capture) kurulur: oyunun kendi dokunuş işleyicileri olayı durdursa da çalışır.
   const dokunus = () => {
-    if (elle || pencereMi() || tamEkranda() || document.visibilityState !== 'visible') return;
+    const api = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+    const gercek = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (elle || pencereMi() || (api ? gercek : tamEkranda()) || document.visibilityState !== 'visible') return;   // (k293) CSS geri dönüşü açık olsa da API varsa gerçek tam ekrana geç
     tamEkranIste();
     setTimeout(durum, 200);
   };
