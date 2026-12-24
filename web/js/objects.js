@@ -64,7 +64,7 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
 
   const windUniform = { value: 0 }, shineUniform = { value: 0 };
   const group = new THREE.Group(); group.name = 'objects';
-  const batches = [], flipbooks = [];
+  const batches = [], flipbooks = [], golgeAday = new Map();   // (k285) gölge lekesi adayları
   const tmp = new THREE.Vector3();
   const gizlenen = [];   // opt.gizle ile çizilmeyen nesnelerin ayak noktaları [x, z] (çarpışması da kaldırılır)
   for (const gm of meta.groups) {
@@ -129,6 +129,12 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
       cr[j * 4 + 3] = gr * Math.max(sx, sy, sz);
     }
     batches.push({ mesh, all, cr, count });
+    // (k285) gölge lekesi adayları: ışıklı, katkısal olmayan; 2,2–14 m yarıçaplı örnekler (ağaç, kaya, direk; çim / küçük taş ve binalar hariç)
+    if (!(f & RF.NOLIGHT) && mat.blending !== THREE.AdditiveBlending) for (let j = 0; j < count; j++) {
+      const r = cr[j * 4 + 3]; if (r < 2.2 || r > 14) continue;
+      const o = j * 16, x = all[o + 12], z = all[o + 14], k = Math.round(x / 2) + ',' + Math.round(z / 2);
+      const e = golgeAday.get(k); if (!e || e[3] < r) golgeAday.set(k, [x, all[o + 13], z, r]);   // gövde + yaprak aynı yerde: büyüğü
+    }
   }
 
   // Görüş mesafesi dışındaki örnekleri çizme (orijinal: CN3ShapeMgr görünür hücre listesi).
@@ -174,6 +180,7 @@ export async function loadObjects(base, renderer, onProgress = () => {}, opt = {
     for (const f of flipbooks) { const k = f.frames[(Math.floor(t * f.fps) + (f.bas || 0)) % f.frames.length]; if (k?.image && f.mat.map !== k) { f.mat.map = k; } }
   };
   group.userData.cull = cull;
+  group.userData.golgeNoktalari = [...golgeAday.values()];
   group.userData.collision = meta.collision;
   group.userData.gizlenen = gizlenen;
   group.userData.stats = { groups: meta.groups.length, parts: meta.parts, shapes: meta.shapes, s3tc, textures: textures.length };

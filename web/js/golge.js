@@ -81,10 +81,25 @@ export function createGolgeler({ world, player, remotes }) {
     return i + 1;
   };
 
+  let nesneIm = null;
   return {
+    // (k285) ağaç ve büyük nesnelerin altına yumuşak gölge lekesi: harita yüklenince bir kez kurulur, tek çizim çağrısı, kare başına iş yok
+    nesneler(noktalar = []) {
+      if (nesneIm) { world.remove(nesneIm); nesneIm.dispose(); nesneIm = null; }
+      const L = noktalar.slice(0, 6000); if (!L.length) return;
+      nesneIm = new THREE.InstancedMesh(geo, mat, L.length);
+      nesneIm.renderOrder = 2; nesneIm.name = 'nesne-golgeleri';
+      L.forEach(([x, y, z, r], i) => {
+        const g = Math.min(7, Math.max(1.6, r * 0.5));
+        _p.set(x + uzat.x * g * 0.3, y + 0.08, z + uzat.y * g * 0.3); _s.set(g * 1.15, g, 1); _q.copy(YUKARI);
+        _m.compose(_p, _q, _s); nesneIm.setMatrixAt(i, _m);
+      });
+      nesneIm.instanceMatrix.needsUpdate = true; nesneIm.computeBoundingSphere(); nesneIm.visible = acik;
+      world.add(nesneIm);
+    },
     ayarla({ golge = true, dx = 'dx11', golgeGuc = 45 } = {}) {
       acik = !!golge; dx11 = dx !== 'dx9';
-      im.visible = acik;
+      im.visible = acik; if (nesneIm) nesneIm.visible = acik;
       mat.uniforms.uGuc.value = (dx11 ? 0.55 : 0.7) * (golgeGuc / 100);
       mat.uniforms.uYumusak.value = dx11 ? 0.85 : 0.35;
     },

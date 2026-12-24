@@ -1372,7 +1372,7 @@ $('mini-dot').addEventListener('click', (e) => {
       const GIZLE = HARITA === 'freezone_c' ? /(tree|bush)/i : null, GIZLE_ISTISNA = /treepostwoo/i;
       const objs = await loadObjects(base, renderer, (t) => { const m = /\((\d+)\/(\d+)\)/.exec(t); status(t, m ? 0.3 + 0.45 * (m[1] / m[2]) : 0.3); },
         GIZLE ? { gizle: { test: (n) => GIZLE.test(n) && !GIZLE_ISTISNA.test(n) } } : {});
-      if (objs) { world.add(objs); state.objects = objs; }
+      if (objs) { world.add(objs); state.objects = objs; try { golgeler.nesneler(objs.userData.golgeNoktalari); } catch {} }   // (k285) ağaç / büyük nesne gölge lekeleri
       const cr = await fetch(`${base}/objects/collision.bin`);
       if (cr.ok) {
         const raw = await cr.arrayBuffer();
