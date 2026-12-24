@@ -3,7 +3,8 @@
 export function initBDW({ sb, character, hud, state, zone }) {
   const el = document.createElement('div');
   el.className = 'ko-cr ko-bdw'; el.hidden = true;
-  document.body.append(el);
+  const kap = document.getElementById('ko-sol-panel') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'ko-sol-panel' });   // (k263) CR + BDW alt alta
+  kap.prepend(el);
   let d = null, kucuk = false, mesgul = false, yukleniyor = false, cikti = false;
   try { kucuk = localStorage.getItem('ko-bdw-kucuk') === '1'; } catch {}
   const icerde = zone === 'in_dungeon04';

@@ -3,7 +3,8 @@
 export function initCR({ sb, character, hud, ronark = true }) {   // (k248) tüm haritalarda görünür; mob sayacı yalnız Ronark Land'de işler
   const el = document.createElement('div');
   el.className = 'ko-cr'; el.hidden = true;
-  document.body.append(el);
+  const kap = document.getElementById('ko-sol-panel') || Object.assign(document.body.appendChild(document.createElement('div')), { id: 'ko-sol-panel' });   // (k263) CR + BDW alt alta
+  kap.append(el);
   let d = null, kucuk = false, yukleniyor = false, sonMesaj = '';
   try { kucuk = localStorage.getItem('ko-cr-kucuk') === '1'; } catch {}
   const sure = () => { if (!d?.bitis) return ''; const s = Math.max(0, Math.floor((new Date(d.bitis) - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };

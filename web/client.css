@@ -6658,6 +6658,7 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 #gm-pencere.gm2 .go2-ed-liste > div:hover, #gm-pencere.gm2 .go2-ed-liste > div.secili { background: #e0e7ff; }
 #gm-pencere.gm2 .go2-tehlike { background: #dc2626 !important; color: #fff !important; }
 @media (pointer: coarse) { #gm-pencere.gm2 .go2-ed-sat input, #gm-pencere.gm2 .go2-ed-sat select { font-size: 16px; } }
-/* (k263) BDW penceresi: CR'nin üstünde */
-.ko-bdw { top: 24%; }
+/* (k263) CR + BDW penceresi: sol kenarda alt alta (BDW üstte) */
+#ko-sol-panel { position: fixed; left: max(6px, env(safe-area-inset-left)); top: 30%; z-index: 3900; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+#ko-sol-panel > .ko-cr { position: static; pointer-events: auto; }
 .ko-bdw .cr-satir.tamam span { color: #9fd0ff; }
