@@ -1,5 +1,5 @@
 {
-  "v": "my19apm9",
+  "v": "my1awmps",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -10942,8 +10942,8 @@
       "50090445f4df"
     ],
     "assets/gorev/gorevler.json": [
-      349139,
-      "5bac490ab35c"
+      427525,
+      "2dd8a9f119da"
     ],
     "assets/gorev/kobugda.json": [
       159888,
@@ -15677,9 +15677,13 @@
       4940,
       "9d9dc6178e43"
     ],
+    "js/gorev-pano.js": [
+      8989,
+      "77d11e61ffd3"
+    ],
     "js/gorev.js": [
-      60372,
-      "2fb21530bcda"
+      64255,
+      "e59955d75173"
     ],
     "js/gorunmez.js": [
       8427,
@@ -16114,8 +16118,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      730316,
-      "692efe42817e"
+      735815,
+      "f2cd7849c08f"
     ]
   }
 }

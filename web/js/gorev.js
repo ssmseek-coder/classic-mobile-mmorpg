@@ -6,6 +6,7 @@ import { mobilPencereSigdir } from './ko-pencere.js';
 import { hasLayout, buildLayout, draggable, ekUI } from './kui.js';
 import { bindScroll } from './hud.js';
 import { iconHtml, fromDb, tooltipHtml } from './esya.js';
+import { gorevPano } from './gorev-pano.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');   // KO: 4,500
@@ -163,6 +164,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
   }, 120);
   function ciz() {
     if (SH && !SH.el.hidden) shCiz();
+    PANO?.ciz(); otoTeslim();
     window.dispatchEvent(new CustomEvent('ko-gorev-degisti'));
     const w = pencere(); w.classList.add('gt-orj'); w.classList.toggle('gt-koyu', !!ayar.koyu);
     const aktif = [...benim].filter(([id, s]) => s.durum === 1 && !takipDisi.has(id)).map(([id, s]) => [G.get(id), s]).filter(([q]) => q);
@@ -236,13 +238,13 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
       if (r.esya) {   // görev eşyası düştü (çantaya eklendi)
         hud.info?.(`${q.ad}: ${esyaAdi(q, r.esya)} ${Math.min(r.adet, r.gerek)} / ${r.gerek}`, 'gorev');
         if (r.adet >= r.gerek && (q.ister?.esya || []).every(([n, c]) => n === r.esya || esyaSay(n) >= c) && q.gruplar.every((g, i) => (s.sayac?.[i] || 0) >= g.n))
-          hud.notice?.(`${q.ad} completed! Return to ${NPC_AD[q.npc] || q.npcAd || 'the quest giver'} for your reward.`, 'gorev');
+          hud.notice?.(`${q.ad} completed!`, 'gorev');
         yeniEsya = true; continue;
       }
       const once = tamam(q, s); s.sayac = r.sayac || s.sayac;
       ilerlemeGoster(q, s);
       q.gruplar.forEach((g, i) => { const n = Math.min(g.n, s.sayac[i] || 0); hud.info?.(`${q.ad}: ${g.ad} ${n} / ${g.n}`, 'gorev'); });
-      if (!once && tamam(q, s)) hud.notice?.(`${q.ad} completed! Return to ${NPC_AD[q.npc] || q.npcAd || 'the quest giver'} for your reward.`, 'gorev');
+      if (!once && tamam(q, s)) hud.notice?.(`${q.ad} completed!`, 'gorev');
     }
     if (yeniEsya) Promise.resolve(onEsya?.()).then(() => ciz()); else ciz();
   }
@@ -389,7 +391,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     // açıklama: teklif / ilerleme + sayaçlar / tamamlandı
     const sayac = q.gruplar.map((g, i) => `${g.ad} : ${Math.min(g.n, s?.sayac?.[i] || 0)}/${g.n}`)
       .concat((q.ister?.esya || []).map(([n, c]) => `${esyaAdi(q, n)} : ${Math.min(c, esyaSay(n))}/${c}`));
-    const metin = !al ? String(q.teklif || '').replace(/\s*\|\s*/g, '\n') : bitti ? `${q.ilerleme}\n\nQuest complete. Talk to ${NPC_AD[q.npc] || q.npcAd || 'the quest giver'} to receive your reward.` : `${q.ilerleme}\n${sayac.join('\n')}`;
+    const metin = !al ? String(q.teklif || '').replace(/\s*\|\s*/g, '\n') : bitti ? `${q.ilerleme}\n\nQuest complete. The reward is delivered to your bag automatically.` : `${q.ilerleme}\n${sayac.join('\n')}`;
     const nd = L.el.querySelector('.gv-not'); if (nd) { nd.textContent = metin; nd.scrollTop = 0; }
     // toplanacaklar: av grupları + teslim edilecek eşyalar + Noah
     const top = [];
@@ -535,6 +537,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
 
   // ---- KO tohum yardımcısı (deadsoft re_seed_helper): sol alttaki kız simgesi açar. "Görevler" sekmesi: devam eden görevler
   // (ad, durum, sayaçlar; tıklayınca görev ayrıntısı). "Rehber" sekmesi: seviyeye göre alınabilecek görevler (seviye ara, ◀ ▶, 3'er).
+  let PANO = null;
   let SH = null, shSekme = 'liste', shSayfa = 0, shSev = null; const SH_SATIR = 5;
   function shKur() {
     if (SH) return SH;
@@ -637,6 +640,7 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     if (hud.mesaj) hud.mesaj(k[0], metin); else hud.info?.(`${k[0]}: ${k[5]}`, 'beceri');
   }
   function seedAc(ac = null) {
+    if (PANO) { const a = ac == null ? !PANO.acik : ac; if (!a) return PANO.kapat(); PANO.ac(); document.querySelectorAll('[data-id="btn_question"]').forEach((b) => b.classList.add('secili')); return; }
     const L = shKur(); if (!L) return takip(ac);
     const ac2 = ac == null ? L.el.hidden : ac;
     if (!ac2) return shKapat();
@@ -715,6 +719,57 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
     ana(0);
   }
 
+  // ---- (k266) görev penceresi (Active / Quest Board) ve otomatik ödül: görev bitince ödül NPC'ye gitmeden çantaya gelir
+  const tesl = new Set(), hata = new Map(), secimler = new Map(), secDuyuru = new Set();
+  // sınıf ödülünde birden çok eşya (ör. 70 silah görevi: Two-Handed Sword / Spear / Shield): otomatik verilmez, oyuncu pencereden seçer
+  const secmeli = (q) => !!q.sinif && (odulu(q).esya || []).length > 1;
+  async function teslimEt(q, oto = false) {
+    if (tesl.has(q.id)) return; const s = benim.get(q.id); if (!s || s.durum !== 1 || !tamam(q, s)) return;
+    tesl.add(q.id);
+    try {
+      await esyalar(odulNums(q)).catch(() => {});
+      const { data: d, error } = await sb.rpc('gorev_teslim', { p_char: character.id, p_q: q.id, p_secim: secimler.get(q.id) ?? 0 });
+      if (error || !d?.ok) {
+        const m = error?.message || d?.mesaj || 'Error'; const h = hata.get(q.id);
+        if (!oto || h?.m !== m) hud.notice?.(`${q.ad}: ${m}`, 'hata');
+        hata.set(q.id, { m, t: Date.now() }); return;
+      }
+      hata.delete(q.id); s.durum = 2;
+      const p = []; if (d.exp_odul) p.push(`+${fmt(d.exp_odul)} EXP`); if (d.noah_odul) p.push(`+${fmt(d.noah_odul)} Noah`);
+      for (const e of d.esyalar || []) p.push(`${e.name}${e.count > 1 ? ' x' + e.count : ''}`);
+      hud.notice?.(`${q.ad} completed! ${p.join(', ')}`, 'exp'); hud.info?.(`Quest reward: ${p.join(', ')}`, 'gorev');
+      onOdul?.(d); import('./ko-bildirim.js').then((M) => M.odulPenceresi(sb, d)).catch(() => {});
+    } finally { tesl.delete(q.id); setTimeout(ciz, 0); }
+  }
+  function otoTeslim() {
+    for (const [id, s] of benim) {
+      if (s.durum !== 1 || tesl.has(id)) continue;
+      const q = G.get(id); if (!q || !tamam(q, s)) continue;
+      if (secmeli(q)) { if (!secDuyuru.has(id)) { secDuyuru.add(id); hud.notice?.(`${q.ad} completed! Choose your reward in the Quests window.`, 'gorev'); setTimeout(() => PANO?.ac('aktif'), 300); } continue; }
+      const h = hata.get(id); if (h && Date.now() - h.t < 15000) continue;   // çanta dolu vb.: 15 sn sonra / çanta değişince yeniden
+      teslimEt(q, true);
+    }
+  }
+  const ikonIste = new Set(), ikonYok = new Set(); let ikonT = 0;
+  PANO = gorevPano({
+    liste: () => [...G.values()], durum: (id) => benim.get(id) || null, seviye, ulus: ULUS, odul: odulu, esyaSay,
+    takipte: (id) => !takipDisi.has(id),
+    ikon: (n, px) => { const it = IT.get(n); if (it) return iconHtml(it, px); if (ikonYok.has(n)) return null;   // oyunda olmayan eşya: gösterilmez
+      if (!ikonIste.has(n)) { ikonIste.add(n); clearTimeout(ikonT); ikonT = setTimeout(() => { const l = [...ikonIste]; esyalar(l).then(() => { for (const x of l) { ikonIste.delete(x); if (!IT.has(x)) ikonYok.add(x); } PANO.ciz(); }).catch(() => {}); }, 60); }
+      return ''; },
+    al: async (q) => {
+      const d = await rpc('gorev_al', { p_q: q.id }); if (!d) return;
+      if (!d.ok) { hud.notice?.(d.mesaj, 'hata'); return; }
+      benim.set(q.id, { durum: 1, sayac: d.sayac || [] }); takipDisi.delete(q.id); tdKaydet(); ciz();
+      hud.notice?.(`Quest accepted: ${q.ad}`, 'gorev');
+    },
+    birak: (q) => { hud.soru?.('Abandon quest', `Do you want to give up the "${q.ad}" quest? Your progress will be lost.`, async () => {
+      const d = await rpc('gorev_birak', { p_q: q.id }); if (d) { benim.delete(q.id); ciz(); hud.info?.(`Quest abandoned: ${q.ad}`, 'gorev'); } }); },
+    takipDegis: (q) => { if (takipDisi.has(q.id)) takipDisi.delete(q.id); else takipDisi.add(q.id); tdKaydet(); ayar.gizli = false; ayarKaydet(); ciz(); },
+    teslim: (q) => teslimEt(q),
+    secmeli, secimNe: (q) => secimler.get(q.id) ?? 0, sec: (q, i) => { secimler.set(q.id, i); },
+    ayrinti: (q) => gorevGoster(q, { mod: 'takip' }),
+  });
   await yukle();
   // KO NPC başı görev işareti: 'bitti' (teslim edilebilir görev) > 'yeni' (alınabilir görev) > 'devam' (alınmış, sürüyor)
   const isaret = (npc) => {
