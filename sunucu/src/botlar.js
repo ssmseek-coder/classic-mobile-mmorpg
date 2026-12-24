@@ -41,15 +41,15 @@ const PZ_ESYA = [
   [286001005, 5000000, 1], [286002005, 3800000, 1], [286003005, 3000000, 1], [286004005, 2200000, 1], [286005005, 2200000, 1], [286001006, 8500000, 1]];
 // (k288) unique eşyalar: tezgâhların ~%45'inde 1-2 tane; pahalı
 const PZ_UNIQUE = [
-  [330110255, 45000000], [330150257, 40000000], [330150256, 40000000], [330310014, 25000000],   // Ring of Courage / Life / Magic, Kekuri Ring
-  [320310126, 55000000], [320610119, 35000000], [320510120, 35000000], [320310121, 35000000], [320510123, 35000000],   // Iron Necklace, Amulet of Strength / Dexterity / Intelligence / Health
-  [320410011, 18000000], [320410012, 22000000], [320410013, 28000000],   // Lobo / Lupus / Lycaon Pendant
-  [320310129, 30000000], [320610128, 30000000], [320510131, 30000000], [320310130, 32000000], [320510132, 32000000],   // ejder kolyeleri
-  [340510110, 30000000], [340610111, 30000000], [340510112, 30000000], [340610107, 38000000], [340610116, 26000000],   // Belt of Strength / Dexterity / Intelligence, Iron Belt, Helt of Harpy
-  [310310005, 24000000], [310310006, 24000000], [310310004, 24000000], [310310007, 24000000], [310310009, 28000000],   // Warrior / Rogue / Mage / Cleric / Elemental Earring
-  [119101101, 60000000], [129101102, 60000000], [149101103, 65000000], [169101104, 65000000], [199101105, 55000000],   // Dark Vane, Hanguk Sword, Hell Breaker, Enion Bow, Smite Hammer
-  [189101106, 60000000], [189201107, 60000000], [189301108, 60000000], [179101110, 40000000]];   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
-const PZ_BASLIK = ['+5 Chitin Shell', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Iron Necklace', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
+  [330110255, 60000000], [330150257, 56000000], [330150256, 56000000], [330310014, 45000000],   // Ring of Courage / Life / Magic, Kekuri Ring
+  [320610119, 53000000], [320510120, 53000000], [320310121, 53000000], [320510123, 53000000],   // Amulet of Strength / Dexterity / Intelligence / Health
+  [320410011, 40000000], [320410012, 43000000], [320410013, 47000000],   // Lobo / Lupus / Lycaon Pendant
+  [320310129, 49000000], [320610128, 49000000], [320510131, 49000000], [320310130, 50000000], [320510132, 50000000],   // ejder kolyeleri
+  [340510110, 49000000], [340610111, 49000000], [340510112, 49000000], [340610116, 46000000],   // Belt of Strength / Dexterity / Intelligence, Helt of Harpy
+  [310310005, 44000000], [310310006, 44000000], [310310004, 44000000], [310310007, 44000000], [310310009, 47000000],   // Warrior / Rogue / Mage / Cleric / Elemental Earring
+  [119101101, 71000000], [129101102, 71000000], [149101103, 75000000], [169101104, 75000000], [199101105, 68000000],   // Dark Vane, Hanguk Sword, Hell Breaker, Enion Bow, Smite Hammer
+  [189101106, 71000000], [189201107, 71000000], [189301108, 71000000], [179101110, 56000000]];   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
+const PZ_BASLIK = ['+5 Chitin Shell', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Unique aksesuar', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
 const ORS = { x: 305, z: 353 };
 const BOWL = { x: 1014, z: 946 };
 // (k257) bot yetenekleri (KO Skill_Magic_Main): [seviye, döküm efekti, vuruş efekti, bekleme (0,1 sn), alan]
@@ -143,7 +143,7 @@ export function botlariUret() {
           b.pz.l.push([e[0], fiyat, adet]); }
         if (pr() < 0.45) for (let q = 0, u = 1 + (pr() < 0.35 ? 1 : 0); q < u; q++) {   // unique
           const e = sec(pr, PZ_UNIQUE); if (kul.has(e[0])) continue; kul.add(e[0]);
-          b.pz.l.push([e[0], Math.round(e[1] * (0.85 + pr() * 0.45) / 100000) * 100000, 1]);
+          b.pz.l.push([e[0], Math.max(40000000, Math.round(e[1] * (0.95 + pr() * 0.35) / 100000) * 100000), 1]);   // (k290) unique en az 40M
         }
       }
       b.yay = sinif === 3 || (sinif === 2 && b.gear.some((g) => g[1] === 16841000));
