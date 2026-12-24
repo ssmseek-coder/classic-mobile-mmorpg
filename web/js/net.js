@@ -90,7 +90,16 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   ch.on('broadcast', { event: 'fx' }, ({ payload }) => { if (payload && String(payload.from) !== me && known.has(String(payload.from))) onFx(String(payload.from), payload); });
   // ortak mob konumları: mobu kovalatan oyuncunun istemcisi yayınlar
   ch.on('broadcast', { event: 'mob' }, ({ payload }) => { if (payload && String(payload.from) !== me && Array.isArray(payload.l)) onMob(payload.l); });
-  ch.on('broadcast', { event: 'pvp' }, ({ payload }) => { if (payload && payload.from !== me) onPvp(payload); });
+  // (k279) PvP vuruşu iki yoldan gelebilir (Realtime + oyun sunucusu): aynısı 3 sn içinde bir kez işlenir
+  const pvpGordu = new Map();
+  const pvpGel = (payload) => {
+    if (!payload || payload.from === me) return;
+    const k = `${payload.from}|${payload.hedef}|${payload.damage}|${payload.hp}|${payload.miss ? 1 : 0}`, t = Date.now();
+    if (t - (pvpGordu.get(k) || 0) < 3000) return; pvpGordu.set(k, t);
+    if (pvpGordu.size > 300) for (const [a, v] of pvpGordu) if (t - v > 3000) pvpGordu.delete(a);
+    onPvp(payload);
+  };
+  ch.on('broadcast', { event: 'pvp' }, ({ payload }) => pvpGel(payload));
   // (k208) sohbet iki yoldan gelir (oyun sunucusu WS + eski realtime): aynı mesaj 3 sn içinde bir kez yazılır
   const sohbetGordu = new Map();
   const sohbetAl = (payload) => {
@@ -164,6 +173,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     onAyril: (id) => { if (known.has(id)) cik(id, 'bye'); },
     onBotMeta: (id, m) => { if (!m) return; botMeta.set(id, m); if (known.has(id)) metaGuncelle(id, m); },
     onBotFx: (id, p) => { if (p && known.has(id)) onFx(id, p); },
+    onPvp: (p) => pvpGel(p),
     onBotAnim: (a) => { const id = String(a?.id ?? ''); if (id && known.has(id) && typeof a.n === 'string') { duy(id); onAnim(id, a); } },
     onMobSnapshot: (p) => {
     if (!MOB_WS_TANI) return;

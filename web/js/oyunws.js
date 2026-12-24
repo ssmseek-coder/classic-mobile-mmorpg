@@ -15,7 +15,7 @@ export function svAcikMi() {
   try { return /[?&]sv=1\b/.test(location.search) || localStorage.getItem('ko-sv') === '1'; } catch { return false; }
 }
 
-export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, onMeta = null, onHazir = null, onCanli = null, onAyril = null, mobws = false }) {
+export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnapshot = () => {}, onMobStrike = () => {}, onBotMeta = () => {}, onBotAnim = () => {}, onBotFx = () => {}, onPvp = null, onMeta = null, onHazir = null, onCanli = null, onAyril = null, mobws = false }) {
   const pingGizli = new Set();   // gizliyken gönderilen / yanıtı beklenirken sayfa gizlenen pingler
   let ws = null, bekleyen = new Map(), no = 0, hazir = false, kapali = false, deneme = 0, zaman = null, mobEpoch = null, mobSeq = 0, sayac = { gelen: 0, giden: 0, msjGelen: 0, msjGiden: 0, baytGelen: 0, baytGiden: 0, rtt: [], pingNo: 0, pingBekle: new Map() };
   const gonderHam = (str) => { ws.send(str); sayac.msjGiden++; sayac.baytGiden += str.length; };
@@ -51,6 +51,7 @@ export function baglan({ sb, charId, kanal, onPos, onDurum = () => {}, onMobSnap
       else if (m.t === 'c') { try { dispatchEvent(new CustomEvent('ko-ws-sohbet', { detail: m })); } catch {} }   // (k208) sohbet
       else if (m.t === 'bpv') { try { dispatchEvent(new CustomEvent('ko-bot-vurus', { detail: m })); } catch {} }   // (k202) parti botunun öldürdüğü mob (ödül bende)
       else if (m.t === 'bpk') { try { dispatchEvent(new CustomEvent('ko-bot-parti', { detail: m })); } catch {} }   // (k193) bota parti daveti yanıtı
+      else if (m.t === 'pvp' && m.p) { try { onPvp?.(m.p); } catch {} }   // (k279) bot → oyuncu vuruşu (Realtime yerine oyun sunucusundan)
       else if (m.t === 'bf' && Array.isArray(m.l)) { for (const f of m.l) try { onBotFx(String(f.id), f.p); } catch {} }   // (k183) bot yetenek efekti
     };
     const kopt = () => { hazir = false; ws = null; if (!kapali) { deneme = Math.min(deneme + 1, 6); zaman = setTimeout(ac, Math.min(5000, 300 * 2 ** deneme)); } };

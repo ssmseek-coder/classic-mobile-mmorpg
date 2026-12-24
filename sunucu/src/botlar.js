@@ -494,10 +494,10 @@ export class BotMotoru {
         a.k = y.k;   // kol animasyonu adayları (istemci ilk var olanı oynatır)
         const nova = !!y.a && !hedef.parti;
         if (y.c && y.c !== 500) a.fx2 = { k: 'o', id: y.c, o: b.id, b: 0.7 };   // döküm (yay çekme 500 hariç)
-        const gec = y.t === 3 ? 650 : y.t === 2 ? 0 : 380;   // büyü: döküm sonu, yakın: vuruş karesi, ok: uçuş süresi
+        const gec = y.t === 3 ? 300 : y.t === 2 ? 0 : 120;   // (k279) gecikme kısaltıldı: büyü 650 → 300, yakın 380 → 120 ms
         if (hedef.mob != null) a.fx = { k: 'z', id: y.h, m: hedef.mob, x: +hedef.x.toFixed(2), y: 0, z: +hedef.z.toFixed(2), ...(nova ? { tam: 1, b: 1 } : { b: 0.9 }) };
         else {
-          const ms = Math.round(Math.max(180, Math.min(900, Math.hypot(hedef.x - b.x, hedef.z - b.z) * 40)));
+          const ms = Math.round(Math.max(150, Math.min(600, Math.hypot(hedef.x - b.x, hedef.z - b.z) * 25)));   // (k279) uçuş daha hızlı
           a.fx = { k: 'o', id: y.h, o: String(hedef.o), b: nova ? 1 : 0.9, ...(y.u ? { u: y.u, ums: ms, g: gec } : { g: gec }) };
         }
         if (nova) b.nova = true;
@@ -637,6 +637,15 @@ export class BotMotoru {
       if (r.durum < 200 || r.durum >= 300) { this.ist.bot_db_hata++; if (this.ist.bot_db_hata % 30 === 1) console.warn('bot_vds_tick', r.durum, JSON.stringify(r.json).slice(0, 200)); return; }
       const j = r.json || {};
       this.ist.bot_mob_olum += Number(j.mob) || 0; this.ist.bot_pk += Number(j.pk) || 0;
+      // (k279) bot → oyuncu vuruşları doğrudan oyuncunun bağlantısına (Realtime yayınına güvenmeden): sağ bilgi çubuğunda hasar, can, ölüm
+      if (Array.isArray(j.vl) && j.vl.length) {
+        for (const v of j.vl) {
+          const b = this.botlar.find((x) => x.id === v.from); if (!b) continue;
+          const o = this.harita(b.anahtar).oyuncular.get(String(v.hedef)) || this.harita(b.anahtar).oyuncular.get(Number(v.hedef));
+          if (o?.ws?.readyState === 1) try { o.ws.send(JSON.stringify({ t: 'pvp', p: v })); } catch {}
+        }
+        this.ist.bot_vurus_ileti = (this.ist.bot_vurus_ileti || 0) + j.vl.length;
+      }
       if (Array.isArray(j.botlar)) {
         const durum = new Map(j.botlar.map((a) => [a[0], a]));
         for (const b of this.botlar) {
