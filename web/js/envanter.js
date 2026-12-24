@@ -403,8 +403,9 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   // tüketilen eşya (iksir, pirinç keki, parşömen): sunucu etkisini uygular, adet düşer
   const canManaIksiri = (it) => /^(holy water|water of |potion of (life|spirit|intelligence|sagacity|wisdom|soul)|premium potion (hp|mp))/i.test(String(it?.strName || '').trim());
   const MS_ESYA = new Set([900144023, 300144036, 300145037, 300145039]);   // Monster Stone (yetenek çubuğundan kullanılır)
-  const IRK_ESYA = new Set([810096000, 800016000]);   // Nation Transfer → ulus değiştirme (irk-degistir.js)
-  const kullanilir = (it) => [511000000, 750680000, VIP_KEY, MAGIC_HAMMER, 800281000].includes(Number(it?.Num)) || KIRILIR.has(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || PUS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
+  const IRK_ESYA = new Set([810096000, 800016000]);
+  const JOB_CHANGE = 810097000;   // (k292) Job Change → sınıf değiştirme (irk-degistir.js)   // Nation Transfer → ulus değiştirme (irk-degistir.js)
+  const kullanilir = (it) => [511000000, 750680000, VIP_KEY, MAGIC_HAMMER, 800281000, JOB_CHANGE].includes(Number(it?.Num)) || KIRILIR.has(Number(it?.Num)) || PREMIUM_ESYA.has(Number(it?.Num)) || PATHOS_PAKET.has(Number(it?.Num)) || PUS_PAKET.has(Number(it?.Num)) || IRK_ESYA.has(Number(it?.Num)) || DONUSUM_ESYA.has(Number(it?.Num)) || MS_ESYA.has(Number(it?.Num)) || Number(it?.Num) === 389191000 || ((Number(it?.Countable) > 0 || Number(it?.Kind) === 255) && Number(it?.Effect1) >= 490000);   // 255: premium iksir / 30'luk scroll (dayanıklılık = kullanım hakkı)
   const PREMIUM_ESYA = new Set([399300914,399281000,399281685,399282000,399282686,399292000,399292764,399295000,399295859,998020000,998020717,811800000,811800672,811034000,811036000,900757000,900757874,914012000,914012673,1113335000,1113335112]);
   async function premiumEtkinlestir(slot) {
     if (bekleyen.has(slot)) return;
@@ -515,6 +516,7 @@ export async function initInventory({ sb, character, hud, onStats, onEquip, onUs
   async function kullan(slot) {
     const e = items.get(slot); if (!e || bekleyen.has(slot)) return false;
     if (DONUSUM_ESYA.has(Number(e.row.item_num))) { onDonusum?.(Number(e.row.item_num)); return true; }
+    if (Number(e.row.item_num) === JOB_CHANGE) { dispatchEvent(new CustomEvent('ko-job-change', { detail: { slot } })); return true; }
     if (IRK_ESYA.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-irk-degistir', { detail: { slot } })); return true; }
     if (MS_ESYA.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-monster-stone', { detail: { slot, num: Number(e.row.item_num) } })); return true; }
     if (PAZAR_GOZ.has(Number(e.row.item_num))) { dispatchEvent(new CustomEvent('ko-pazar-goz', { detail: { num: Number(e.row.item_num) } })); return true; }

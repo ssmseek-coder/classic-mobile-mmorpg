@@ -31,7 +31,7 @@ const once = (t) => {
 const ROMA = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V' };
 const TUR_AD = { mavi: 'Knight', akredite: 'Accredited Knight', royal: 'Royal Knight' };
 // KO CheckClanGrade / m_byGrade: klan türünden bağımsız, ulus puanına (üyeler + bağış) göre 1–5 (GameServer GRADE1–4: 720000 / 360000 / 144000 / 72000)
-const puanDerece = (k) => { const np = Number(k?.seviye?.np ?? 0); return np >= 720000 ? 1 : np >= 360000 ? 2 : np >= 144000 ? 3 : np >= 72000 ? 4 : 5; };
+const puanDerece = () => 1;   // (k292) sunucudaki tüm klanlar Grade 1
 const seviyeOf = (k) => k?.seviye || { tur: 'mavi', derece: k?.derece || 5 };
 export const dereceAdi = (k) => { const v = seviyeOf(k); return `${TUR_AD[v.tur] || 'Knight'} ${ROMA[v.derece] || v.derece}`; };
 /** klan arması (derece simgesi): assets/ui/klan/<tur><derece>.webp */
