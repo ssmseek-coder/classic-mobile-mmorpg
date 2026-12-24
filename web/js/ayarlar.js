@@ -229,6 +229,6 @@ export function initSettings(ctx) {
   const koAc = (gecis) => koPencere().then((p) => { if (!p) { if (gecis) { if (el.hidden) eskiAc(); else el.hidden = true; } else eskiAc(); return; } if (gecis) p.toggle(); else p.ac(); });
   // KO: görev menüsü (Q / sol alttaki Seed simgesi) aynı pencerenin Mission sekmesi
   const gorevAc = () => koPencere().then((p) => { if (p) p.toggle('btn_questlist'); return !!p; });
-  window.koSeedGorev = () => koPencere().then((p) => p?.ac('btn_questlist'));   // Quest tips ● düğmesi
+  window.koSeedGorev ||= () => koPencere().then((p) => p?.ac('btn_questlist'));   // Quest tips ● düğmesi
   return { open() { koAc(false); return true; }, toggle() { koPencere().then((p) => { if (p) p.toggle('btn_option'); else koAc(true); }); return true; }, gorev: gorevAc, get: () => s };
 }

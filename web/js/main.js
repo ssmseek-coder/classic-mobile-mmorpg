@@ -1574,7 +1574,7 @@ $('mini-dot').addEventListener('click', (e) => {
           onOdul: (d) => { state.combat?.odulUygula?.(d); return state.inv?.reload?.(); }, onEsya: () => state.inv?.reload?.(),
           sinif: () => BOOT.character.class,
           esyaSay: (num) => { let n = 0; for (const [slot, e] of state.inv?.items || []) if (slot >= 14 && slot <= 41 && e.row.item_num === num) n += e.row.count || 1; return n; } }))
-          .then((g) => { state.gorev = g; hud.onGorev = () => { state.ayarlar?.gorev?.().then((ok) => { if (!ok) g.seedAc(); }); }; let imza = ''; setInterval(() => { const it = state.inv?.items; if (!it) return; const s = [...it].map(([k, e]) => k + ':' + e.row.item_num + ':' + e.row.count).join(','); if (s !== imza) { imza = s; g.ciz(); } }, 1500); })
+          .then((g) => { state.gorev = g; hud.onGorev = () => g.seedAc(); window.koSeedGorev = () => g.seedAc(true); let imza = ''; setInterval(() => { const it = state.inv?.items; if (!it) return; const s = [...it].map(([k, e]) => k + ':' + e.row.item_num + ':' + e.row.count).join(','); if (s !== imza) { imza = s; g.ciz(); } }, 1500); })
           .catch((e) => console.warn('görevler', e));
         // yetenekler: sunucu puan bilgisi + kısayol çubuğu (sürükle-bırak, 1-0 tuşları)
         import('./yetenek.js').then((Y) => Y.setYetenekBaglam({ sb: BOOT.sb, character: BOOT.character, hud })).catch(() => {});
