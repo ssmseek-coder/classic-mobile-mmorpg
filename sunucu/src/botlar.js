@@ -198,6 +198,18 @@ export class BotMotoru {
       this.zones = new Map(r.json.map((z) => [z.id, z]));
       try { const t = await getJson(`${this.url}/rest/v1/towers?zone=eq.freezone_b&ad=eq.Chaos%20Stone&select=x,z&limit=1`, { apikey: SIR, 'Accept-Profile': 'ko98' }); if (t.durum === 200 && t.json?.[0]) { BOWL.x = Number(t.json[0].x); BOWL.z = Number(t.json[0].z); } } catch {}
       for (const d of DAGILIM) await this.spYukle(d.zone);
+      // (k274) tanı: canlı veritabanında gereken RPC'ler var mı, Ronark bot kayıtları (sağlık çıktısında 'rpc_tani')
+      setTimeout(async () => {
+        try {
+          const o = await getJson(`${this.url}/rest/v1/`, { apikey: SIR, Authorization: `Bearer ${SIR}`, 'Accept-Profile': 'ko98' }, 15000);
+          const yol = Object.keys(o.json?.paths || {});
+          const t = { durum: o.durum, yol: yol.length };
+          for (const f of ['bot_pvp_skill', 'bot_pvp_attack', 'pvp_skill', 'sv_mob_strike', 'gorev_isinla', 'cr_durum', 'bot_vds_tick', 'bot_sifa']) t[f] = yol.includes('/rpc/' + f);
+          const br = await getJson(`${this.url}/rest/v1/bot_registry?zone=eq.freezone_b&role=eq.vds&select=id,enabled,nation,hp,max_hp,ac,ap&limit=3`, { apikey: SIR, Authorization: `Bearer ${SIR}`, 'Accept-Profile': 'ko98' }, 10000);
+          t.bot_ornek = br.json;
+          this.ist.rpc_tani = t;
+        } catch (e) { this.ist.rpc_tani = { hata: String(e).slice(0, 200) }; }
+      }, 20000).unref?.();
       for (const d of DAGILIM) if (d.spot) { const l = noktaOkculari(d, this.bolge.get(d.zone)?.sp || []); this.botlar.push(...l); console.log('botlar: nokta okçusu', d.zone, l.length); }
       this.ist.bot = this.botlar.length;
       for (const b of this.botlar) {
