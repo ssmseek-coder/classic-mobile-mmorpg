@@ -2287,7 +2287,7 @@ async function startMultiplayer({ sb, character }) {
       const c = r.obj.userData.chr;
       if (!c) { r.pendingAnim = a; return; }
       if (a.n === 'stop' || a.n === 'stopx') { c.stopOnce(a.n === 'stopx' || r.olu); r.olu = null; }
-      else if (c.has?.(a.n) !== false) { c.playOnce(a.n, { hold: !!a.h, speed: Math.min(4, Math.max(0.25, Number(a.s) || 1)) }); r.olu = a.n === 'dead' && a.h ? { x: r.obj.position.x, z: r.obj.position.z } : null; }
+      else if (c.has?.(a.n) !== false) { c.playOnce(a.n, { hold: !!a.h, speed: Math.min(4, Math.max(0.25, Number(a.s) || 1)), bas: Number(a.b) || 0 }); r.olu = a.n === 'dead' && a.h ? { x: r.obj.position.x, z: r.obj.position.z } : null; }
     },
     onChat: (name, text, nation, id, cls) => {
       addLine(name, text, nation, cls, id === 'ben' ? BOOT?.character?.id : id);

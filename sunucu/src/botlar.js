@@ -359,8 +359,20 @@ export class BotMotoru {
     // (k257) bot ölüm / dirilme hareketi: 80 m içindeki oyunculara
     if (this.olumAnim.length) {
       const L = this.olumAnim; this.olumAnim = [];
-      for (const { b, n, h } of L) { const hr = this.harita(b.anahtar);
-        for (const o of hr.oyuncular.values()) if (o.ws.readyState === 1 && Math.abs(b.x - o.x) < 80 && Math.abs(b.z - o.z) < 80) try { o.ws.send(JSON.stringify({ t: 'ba', l: [{ id: b.id, n, h }] })); } catch {} }
+      for (const { b, n, h } of L) { const hr = this.harita(b.anahtar); b.oluGoren = n === 'dead' ? new Set() : null;
+        for (const o of hr.oyuncular.values()) if (o.ws.readyState === 1 && Math.abs(b.x - o.x) < 80 && Math.abs(b.z - o.z) < 80) try { o.ws.send(JSON.stringify({ t: 'ba', l: [{ id: b.id, n, h }] })); b.oluGoren?.add(o); } catch {} }
+    }
+    // (k268) sonradan yaklaşan / haritaya giren oyuncu ölü botu ayakta görmesin: ölü poz (klibin son karesi) bir kez gönderilir
+    if (simdi - (this.oluTarama || 0) > 1000) {
+      this.oluTarama = simdi;
+      for (const b of this.botlar) {
+        if (!b.olu || !b.hazir) continue;
+        const hr = this.harita(b.anahtar); b.oluGoren ||= new Set();
+        for (const o of hr.oyuncular.values()) {
+          if (b.oluGoren.has(o) || o.ws.readyState !== 1 || Math.abs(b.x - o.x) >= 80 || Math.abs(b.z - o.z) >= 80) continue;
+          try { o.ws.send(JSON.stringify({ t: 'ba', l: [{ id: b.id, n: 'dead', h: 1, b: 999 }] })); b.oluGoren.add(o); } catch {}
+        }
+      }
     }
     // vuruş animasyonları: 80 m içindeki oyunculara
     for (const [anahtar, l] of animlar) {
@@ -598,11 +610,10 @@ export class BotMotoru {
       if (Array.isArray(j.botlar)) {
         const durum = new Map(j.botlar.map((a) => [a[0], a]));
         for (const b of this.botlar) {
-          if (!b.pk) continue;
           const a = durum.get(b.id); if (!a) continue;
-          const olu = a[3] != null;
+          const olu = a[3] != null || (a[1] != null && Number(a[1]) <= 0);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
           if (olu && !b.olu) { b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
-          if (olu) b.oluBitis = Number(a[3]);
+          if (olu) b.oluBitis = a[3] != null ? Number(a[3]) : (b.oluBitis || Date.now() + 15000);
           else if (b.olu && Number(a[1]) > 0) { b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
         }
       }
