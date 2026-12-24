@@ -163,7 +163,7 @@ create or replace function pg_temp.odul_suz(o jsonb) returns jsonb language sql 
     || jsonb_build_object('esya', coalesce((select jsonb_agg(e order by i) from jsonb_array_elements(o -> 'esya') with ordinality t(e, i) where pg_temp.esya_var(e)), '[]'::jsonb))
     || jsonb_build_object('esyaAd', coalesce((select jsonb_agg(coalesce(o -> 'esyaAd' -> (i::int - 1), '""'::jsonb) order by i) from jsonb_array_elements(o -> 'esya') with ordinality t(e, i) where pg_temp.esya_var(e)), '[]'::jsonb)) end $f$;
 update ko98.quest_defs set odul = pg_temp.odul_suz(odul),
-  sinif = case when sinif is null then null else (select jsonb_object_agg(k, pg_temp.odul_suz(v)) from jsonb_each(sinif) s(k, v)) end
+  sinif = case when jsonb_typeof(sinif) = 'object' then (select jsonb_object_agg(k, pg_temp.odul_suz(v)) from jsonb_each(sinif) s(k, v)) else sinif end
 where true;
 
 -- devam eden görevlerin sayacı yeni tek hedefe uyarlanır (en yüksek ilerleme korunur, en fazla 20)
