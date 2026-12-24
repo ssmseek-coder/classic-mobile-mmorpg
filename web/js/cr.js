@@ -15,7 +15,7 @@ export function initCR({ sb, character, hud, ronark = true }) {   // (k248) tüm
     if (kucuk) { el.innerHTML = `<b>CR</b> ${d.bitti ? '✓' : `${bitti}/${d.liste.length}`} <span class="cr-sure">${sure()}</span>`; return; }
     el.innerHTML = `<div class="cr-bas"><b>Collection Race</b><span class="cr-sure">${sure()}</span></div>` + (ronark ? '' : `<div class="cr-not" style="margin:0 0 3px">Ronark Land'de</div>`)
       + (d.liste || []).map((x) => `<div class="cr-satir${x.k >= x.n ? ' tamam' : ''}"><span>${x.ad}</span><b>${Math.min(x.k, x.n)}/${x.n}</b></div>`).join('')
-      + (d.bitti ? `<div class="cr-bitti">Tamamlandı · ${d.sira}. sıra</div>` : `<div class="cr-not">Ödül: 10 Blessed Upgrade, 1 Treasure Chest, 2 Fragment</div>`)
+      + (d.bitti ? `<div class="cr-bitti">2/2 tamamlandı · ${d.sira}. sıra</div>` : `<div class="cr-not">Ödül: 3 Blessed Upgrade, 1 Treasure Chest, 2 Fragment · ${Math.min(d.tamam || 0, 2)}/2 tamamlandı</div>`)
       + (d.odul_bekliyor ? `<button class="cr-odul">Ödülü al</button>` : '')
       + `<div class="cr-not">Bu turda bitiren: ${d.bitiren || 0}</div>`;
   }
@@ -27,6 +27,7 @@ export function initCR({ sb, character, hud, ronark = true }) {   // (k248) tüm
         const once = d; d = data;
         if (once?.aktif && !once.bitti && d.bitti) hud.info?.(`Collection Race tamamlandı! ${d.sira}. sıradasın.${d.odul_bekliyor ? ' Çantanda 4 boş yer açıp "Ödülü al"a bas.' : ' Ödüller çantana eklendi.'}`, 'seviye');
         if (once?.aktif && !once.bitti && d.bitti) dispatchEvent(new CustomEvent('ko-envanter-yenile'));
+        if (once?.aktif && !d.bitti && (d.tamam || 0) > (once.tamam || 0)) { hud.info?.(`Collection Race ${d.tamam}/2 tamamlandı! ${d.odul_bekliyor ? 'Çantanda 4 boş yer açıp "Ödülü al"a bas.' : 'Ödüller çantana eklendi.'} Bu turda bir kez daha yapabilirsin.`, 'seviye'); dispatchEvent(new CustomEvent('ko-envanter-yenile')); }
         ciz();
       }
     } catch {} finally { yukleniyor = false; }

@@ -1,5 +1,5 @@
 {
-  "v": "my1c99w3",
+  "v": "my1ck2p1",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15510,8 +15510,8 @@
       "28ec21e36b6f"
     ],
     "js/cr.js": [
-      3634,
-      "9b5ea9c45b63"
+      4022,
+      "a3acc5f3abe9"
     ],
     "js/dinlen.js": [
       4406,
@@ -15678,12 +15678,12 @@
       "9d9dc6178e43"
     ],
     "js/gorev-pano.js": [
-      8989,
-      "77d11e61ffd3"
+      9178,
+      "c9b2a7edc17e"
     ],
     "js/gorev.js": [
-      65503,
-      "fb9f66ee4c81"
+      65978,
+      "a16e457e7cea"
     ],
     "js/gorunmez.js": [
       8427,
@@ -15818,8 +15818,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      228552,
-      "ece5f8a1612c"
+      229371,
+      "f775638b4cca"
     ],
     "js/mineguard.js": [
       6321,
@@ -16118,8 +16118,8 @@
       "08fd7545d13d"
     ],
     "client.css": [
-      735984,
-      "1919d0ff9f8c"
+      736122,
+      "1f5fff801d0f"
     ]
   }
 }

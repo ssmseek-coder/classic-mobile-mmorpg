@@ -767,6 +767,12 @@ export async function initGorev({ sb, character, hud, seviye, onOdul, onEsya, es
       const d = await rpc('gorev_birak', { p_q: q.id }); if (d) { benim.delete(q.id); ciz(); hud.info?.(`Quest abandoned: ${q.ad}`, 'gorev'); } }); },
     takipDegis: (q) => { if (takipDisi.has(q.id)) takipDisi.delete(q.id); else takipDisi.add(q.id); tdKaydet(); ayar.gizli = false; ayarKaydet(); ciz(); },
     teslim: (q) => teslimEt(q),
+    isinla: async (q) => {   // (k272) görev moblarının yanına ışınlan (sunucu gorev_isinla: düşman ulus haritası / Ronark / BDW hariç)
+      const d = await rpc('gorev_isinla', { p_q: q.id }); if (!d) return;
+      if (!d.ok) { hud.notice?.(d.mesaj || 'Işınlanılamadı.', 'hata'); return; }
+      PANO.kapat(); hud.info?.(`${q.ad}: görev moblarının yanına ışınlanıyorsun…`, 'gorev');
+      window.koIsinla?.(d.zone, Number(d.x), Number(d.z));
+    },
     secmeli, secimNe: (q) => secimler.get(q.id) ?? 0, sec: (q, i) => { secimler.set(q.id, i); },
     ayrinti: (q) => gorevGoster(q, { mod: 'takip' }),
   });

@@ -79,6 +79,7 @@ export function gorevPano(o) {
     if (al) {
       durum = hazir ? '<span class="gp-et gp-et-hazir">Reward pending</span>' : '<span class="gp-et gp-et-devam">In progress</span>';
       dugme = `<button class="gp-d gp-d-ikinci${o.takipte(q.id) ? ' secili' : ''}" data-e="takipDegis" data-q="${q.id}" title="Show in Quest tips">${o.takipte(q.id) ? 'Tracking' : 'Track'}</button>`
+        + (!hazir && q.gruplar.length && o.isinla ? `<button class="gp-d gp-d-isin" data-e="isinla" data-q="${q.id}" title="Görev moblarının yanına ışınlan">Teleport</button>` : '')
         + (hazir ? `<button class="gp-d" data-e="teslim" data-q="${q.id}">Get reward</button>` : `<button class="gp-d gp-d-sil" data-e="birak" data-q="${q.id}">Abandon</button>`);
     } else if (bitti) durum = '<span class="gp-et gp-et-bitti">Completed</span>';
     else if (kilit) durum = `<span class="gp-et gp-et-kilit">Requires Lv ${q.seviye}</span>`;

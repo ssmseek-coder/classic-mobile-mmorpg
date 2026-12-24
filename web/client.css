@@ -6721,3 +6721,5 @@ html.ko-dokunmatik .etiket.kapi-ad { font-size: 11px !important; }
 .gp-ikon.gp-sec.secili { opacity: 1; border: 2px solid #8dff7a; box-shadow: 0 0 6px #8dff7a; }
 #ko-sol-panel > .ko-gorev-kisa { min-width: 120px; max-width: 170px; }
 .ko-gorev-kisa .cr-satir span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gp-d-isin { background: linear-gradient(#2a5a8a, #163454); border-color: #5a9ad0; }
+.gp-dugmeler .gp-d { min-width: 0; flex: 0 1 auto; }

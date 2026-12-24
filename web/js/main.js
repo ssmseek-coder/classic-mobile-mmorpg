@@ -2173,6 +2173,13 @@ async function startMultiplayer({ sb, character }) {
     yakinVar: () => { for (const r of remotes.values()) if (!r.hayalet && Math.hypot(r.obj.position.x - player.position.x, r.obj.position.z - player.position.z) < 90) return true; return false; },
     getLocal: () => ({ x: player.position.x, y: player.position.y + (state.pazarUcus || 0), z: player.position.z, yaw: state.yaw, clip: state.clipNow || 'breath', run: state.run }),
     // GM /tp <oyuncu>: aynı haritadaysa yerinde ışınlan, başka haritadaysa (sunucu konumu güncelledi) o haritayı yükle
+    // (k272) görev ışınlanması: aynı haritada yerinde, başka haritada yeni haritayı yükle (sunucu konumu zaten yazdı)
+    ...(window.koIsinla = (zone, x, z) => {
+      if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+      if (String(zone) === String(character.zone)) { player.position.set(x, state.heightAt(x, z), z); state.target = null; marker.visible = false; state.combat?.clearTarget?.(); state.net?.kick?.(); try { state.efekt?.(Number(character.nation) === 2 ? 10047 : 10046, player.position, { follow: () => player.position }); } catch {} return; }
+      state.net?.halt?.(); const u = new URL(location.href); for (const k of ['x', 'z', 'bolge']) u.searchParams.delete(k); u.searchParams.set('karakter', character.id);
+      setTimeout(() => location.replace(u.toString()), 500);
+    }, {}),
     onCagir: (state.cagrildi = (p) => {
       const x = Number(p.x), z = Number(p.z); if (!Number.isFinite(x) || !Number.isFinite(z)) return;
       hud.info?.(p.ad && !p.gm ? `${p.ad} has summoned you.` : `GM ${p.gm || ''} has summoned you.`, 'tamam');
