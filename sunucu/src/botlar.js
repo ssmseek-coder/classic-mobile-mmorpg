@@ -46,8 +46,12 @@ const PZ_UNIQUE = [
   [340510110, 49000000], [340610111, 49000000], [340510112, 49000000], [340610116, 46000000],   // Belt of Strength / Dexterity / Intelligence, Helt of Harpy
   [310310005, 44000000], [310310006, 44000000], [310310004, 44000000], [310310007, 44000000], [310310009, 47000000],   // Warrior / Rogue / Mage / Cleric / Elemental Earring
   [119101101, 71000000], [129101102, 71000000], [149101103, 75000000], [169101104, 75000000], [199101105, 68000000],   // Dark Vane, Hanguk Sword, Hell Breaker, Enion Bow, Smite Hammer
-  [189101106, 71000000], [189201107, 71000000], [189301108, 71000000], [179101110, 56000000]];   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
-const PZ_BASLIK = ['+7 Chitin Shell', '+8 Raptor', 'Trina satilik', '+7 Complete set', 'Tears of Karivdis', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Unique aksesuar', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
+  [189101106, 71000000], [189201107, 71000000], [189301108, 71000000], [179101110, 56000000], [189401109, 68000000],   // Ron's Staff
+  // (k310) unique 56-64 seviye silahlar (item_type 4)
+  [156210160, 92000000], [126310160, 88000000], [126410160, 98000000], [121310160, 96000000], [121210160, 84000000], [111210160, 90000000], [111110160, 82000000],   // Raptor, Durandal, Mirage, Graham, Slayer, Shard, Mirage Dagger
+  [131110160, 88000000], [131010160, 76000000], [136210160, 88000000], [136110160, 78000000], [141110160, 94000000], [141010160, 80000000], [146210160, 95000000], [146110160, 84000000],   // Deep Scar, Tomahawk, Blade Axe, Bone Cleaver, Impact, Bone Crasher, Iron Impact, Totamic Club
+  [151210160, 94000000], [151110160, 86000000], [151010160, 78000000], [156110160, 80000000], [181110160, 96000000], [181010160, 86000000], [191110160, 94000000], [191010160, 80000000], [168410060, 70000000]];   // Totamic Spear, Harpoon, Philum, Glave, Elixir / Salamander Staff, Priest Impact / Bone crasher, Iron Bow   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
+const PZ_BASLIK = ['Unique Raptor', 'Unique silahlar', 'Unique Impact', 'Unique Elixir Staff', '+7 Chitin Shell', '+8 Raptor', 'Trina satilik', '+7 Complete set', 'Tears of Karivdis', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Unique aksesuar', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
 const ORS = { x: 305, z: 353 };
 const BOWL = { x: 1014, z: 946 };
 // (k257) bot yetenekleri (KO Skill_Magic_Main): [seviye, döküm efekti, vuruş efekti, bekleme (0,1 sn), alan]
@@ -141,7 +145,7 @@ export function botlariUret() {
         for (let q = 0; q < n; q++) { const e = sec(pr, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
           const fiyat = Math.max(1000, Math.round(e[1] * (0.85 + pr() * 0.45) / 10000) * 10000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + pr() * 0.8))) : 1;
           b.pz.l.push([e[0], fiyat, adet]); }
-        if (pr() < 0.45) for (let q = 0, u = 1 + (pr() < 0.35 ? 1 : 0); q < u; q++) {   // unique
+        if (pr() < 0.55) for (let q = 0, u = 1 + (pr() < 0.4 ? 1 : 0); q < u; q++) {   // (k310) unique silahlarla havuz büyüdü: tezgâhların ~%55'i   // unique
           const e = sec(pr, PZ_UNIQUE); if (kul.has(e[0])) continue; kul.add(e[0]);
           b.pz.l.push([e[0], Math.max(40000000, Math.round(e[1] * (0.95 + pr() * 0.35) / 100000) * 100000), 1]);   // (k290) unique en az 40M
         }
