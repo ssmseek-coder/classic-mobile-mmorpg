@@ -123,12 +123,17 @@ export async function pelerinUygula(sb, api, race, pel) {
   const boy = Math.max(0.1, yUst - yAlt), uA = new Float32Array(n); for (let i = 0; i < n; i++) uA[i] = (yUst - baz[i * 3 + 1]) / boy;
   // (15.12) omuz genişliği: model aşağı doğru açılan bir etek (üstte dar, altta ~2 kat geniş); KO'daki gibi omuz genişliğinde DÜZ dikdörtgen levha yapılır —
   //   her yükseklik diliminin yarı genişliği ölçülür, üst dilim (omuz) genişliğine eşitlenir. Tüm ırk / sınıf (Human + Karus) aynı modelden geçtiği için hepsi uyumlu.
-  { const B = 14, yar = new Float32Array(B);
-    for (let i = 0; i < n; i++) { const b = Math.min(B - 1, Math.floor(uA[i] * B)), ax = Math.abs(baz[i * 3]); if (ax > yar[b]) yar[b] = ax; }
-    for (let b = 1; b < B; b++) if (yar[b] < 1e-4) yar[b] = yar[b - 1];
-    const ust = Math.max(1e-4, (yar[0] + yar[1] + yar[2]) / 3 * 0.88);   // omuz yarı genişliği (üst dilimler)
-    for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), h = yar[b0] + (yar[b1] - yar[b0]) * (f - b0);
-      baz[i * 3] *= Math.min(1.6, ust / Math.max(h, 1e-4)); } }
+  // (k297) bazı pelerin modelleri (cloak_1xx) yatayda simetrik değil (sol -0,61 / sağ +0,48): pelerin bir omuza kayık, yan bakışta yamuk duruyordu.
+  //   her dilimin ortası sıfıra çekilir (simetrik), sonra yarı genişlik omuz genişliğine eşitlenir.
+  { const B = 14, mn = new Float32Array(B).fill(1e9), mx = new Float32Array(B).fill(-1e9);
+    for (let i = 0; i < n; i++) { const b = Math.min(B - 1, Math.floor(uA[i] * B)), x = baz[i * 3]; if (x < mn[b]) mn[b] = x; if (x > mx[b]) mx[b] = x; }
+    for (let b = 0; b < B; b++) if (mx[b] < mn[b]) { mn[b] = b ? mn[b - 1] : -0.2; mx[b] = b ? mx[b - 1] : 0.2; }
+    for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
+    const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
+    const ust = Math.max(1e-4, (yari(0) + yari(1) + yari(2)) / 3 * 0.92);   // omuz yarı genişliği (üst dilimler)
+    for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
+      const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
+      baz[i * 3] = (baz[i * 3] - o) * Math.min(1.6, ust / h); } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;

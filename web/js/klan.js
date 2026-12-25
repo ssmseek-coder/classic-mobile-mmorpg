@@ -464,11 +464,14 @@ export function initKlan({ sb, character, hud, state, addLine, nameTag }) {
     L.text('Text_ClansName', k ? k.ad : ''); L.text('Text_clan_Duty', k ? (RUTBE[B.ben?.rutbe] || '') : '');
     L.text('Text_clan_MemberCount', k ? `${U.length}/50` : '0'); L.text('Text_clan_Page', String(Math.floor(sayfa / ROWU) + 1));
     const d = k ? Math.max(1, Math.min(5, Number(seviyeOf(k).derece) || 5)) : 0;
-    for (let i = 0; i < 5; i++) L.show('image_grade0' + i, !!k && i === d - 1);
-    const sutun = [['List_clan_Grade', (u) => RUTBE[u.rutbe] || ''], ['List_clan_ChrID', (u) => u.ad], ['List_clan_Level', (u) => String(u.sv)], ['List_clan_Job', (u) => sinifAdi(u.sinif, u.ulus ?? u.nation ?? k?.ulus ?? character.nation)]];
+    // (k297) UI_US paketindeki derece resimleri boş: KO'daki gibi klan derecesi arması (assets/ui/klan) gösterilir
+    for (let i = 0; i < 5; i++) { L.show('image_grade0' + i, !!k && i === d - 1); for (const im of L.all('image_grade0' + i)) { im.style.backgroundImage = k ? `url(${armaUrl(k)})` : ''; im.style.backgroundSize = 'contain'; im.style.backgroundRepeat = 'no-repeat'; im.style.backgroundPosition = 'center'; im.title = k ? dereceAdi(k) : ''; } }
+    const KISA_RUTBE = { 1: 'Leader', 2: 'Assistant', 4: 'Member' };   // (k297) sütun dar: USKO'daki gibi kısa rütbe / temel sınıf adı
+    const KISA_SINIF = (c) => ({ 1: 'Warrior', 2: 'Rogue', 3: 'Mage', 4: 'Priest', 13: 'Kurian' })[{ 5: 1, 6: 1, 7: 2, 8: 2, 9: 3, 10: 3, 11: 4, 12: 4, 14: 13, 15: 13 }[Number(c)] || Number(c)] || '';
+    const sutun = [['List_clan_Grade', (u) => KISA_RUTBE[u.rutbe] || RUTBE[u.rutbe] || ''], ['List_clan_ChrID', (u) => u.ad], ['List_clan_Level', (u) => String(u.sv)], ['List_clan_Job', (u) => KISA_SINIF(u.sinif)]];
     for (const [id, f] of sutun) {
       const rows = L.get(id)?.querySelectorAll('.klan-us-satir') || [];
-      rows.forEach((r, i) => { const u = U[sayfa + i]; r.textContent = u ? f(u) : ''; r.classList.toggle('secili', !!u && u.id === secili); r.classList.toggle('cevrimici', !!u?.cevrimici); r.classList.toggle('ben', !!u && u.id === me); });
+      rows.forEach((r, i) => { const u = U[sayfa + i]; r.textContent = u ? f(u) : ''; r.title = u ? `${u.ad} · ${RUTBE[u.rutbe] || ''} · ${sinifAdi(u.sinif, u.ulus ?? u.nation ?? k?.ulus ?? character.nation)}` : ''; r.classList.toggle('secili', !!u && u.id === secili); r.classList.toggle('cevrimici', !!u?.cevrimici); r.classList.toggle('ben', !!u && u.id === me); });
     }
     const r = Number(B?.ben?.rutbe || 0);
     const pasif = { btn_clan_admit: ![1, 2].includes(r), Btn_clan_Remove: ![1, 2].includes(r), Btn_clan_Appoint: r !== 1, btn_clan_whisper: !k, btn_Clan_party: !k };
