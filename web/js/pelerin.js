@@ -131,7 +131,7 @@ export async function pelerinUygula(sb, api, race, pel) {
     for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
     const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
     // (k299) KO görünümü (kullanıcı referansı): omuzları kaplayan geniş levha, aşağı doğru hafif genişler (yamuk). Tüm modeller aynı eklem uzayında → sabit ölçü
-    const ust = 0.37, alt = 0.48;
+    const ust = 0.30, alt = 0.38;
     for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
       const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
       baz[i * 3] = (baz[i * 3] - o) * Math.min(2.6, (ust + (alt - ust) * uA[i]) / h); } }
@@ -227,7 +227,8 @@ function pencere(id, baslik, govde) {
 
 /** pelerin seçimi: klan: klan_bilgi().klan, seviye: _klan_seviye, lider: bool */
 export async function pelerinDukkan({ sb, character, hud, klan, lider, yenile, gorunum }) {
-  const { data: liste } = await sb.from('pelerin_tbl').select('*').order('no');
+  const { data: liste0 } = await sb.from('pelerin_tbl').select('*').order('no');
+  const liste = (liste0 || []).map((p) => ({ ...p, fiyat: 0, cp: 0 }));   // (k301) şimdilik tüm pelerinler ücretsiz (Noah / Clan CONT istenmez)
   const sv = klan.seviye || {};
   // KO (deadsoft KNIGHTS_CAPE2369): kısa pelerin Knight III (≤80M) / II (≤110M) / I (üstü) — Noah; uzun pelerin Accredited / Royal — Clan Point
   const kisaIzin = (p) => sv.tur !== 'mavi' || (sv.derece <= 3 && (p.fiyat <= 80000000 || sv.derece <= 2) && (p.fiyat <= 110000000 || sv.derece <= 1));
@@ -253,7 +254,6 @@ export async function pelerinDukkan({ sb, character, hud, klan, lider, yenile, g
       else if (tip === 3 && renk >= 97) neden = 'This cape cannot be purchased.';
       else if (tip === 3 && (renk === 95 || renk === 96)) { if ((renk === 95 ? 1 : 2) !== ulus) neden = 'This cape is for the other nation.'; }
       else if (tip === 3) { if (bayrak < Number(p.bayrak)) neden = `Your clan must be at least ${derece}.`; else if (cp > Number(klan.fon || 0)) neden = 'Not enough Clan Points in the clan fund.'; }
-      else if (!klan.caitharos) neden = 'Complete the Caitharos quest first. ([Knight Clerk])';
       else if (tip === 2) { if (bayrak < Number(p.bayrak || 3)) neden = `Your clan must be at least ${derece}.`; else if (cp > Number(klan.fon || 0)) neden = 'Not enough Clan Points in the clan fund.'; }
       else if (!kisaIzin(p)) neden = `Your clan must be at least ${kisaGerek(p)}.`;
       return { uzun: tip === 2, cp, neden, derece: tip === 3 && renk >= 95 ? '' : derece };
