@@ -30,7 +30,7 @@ export function initBDW({ sb, character, hud, state, zone }) {
     if (!d.kayitli && kayitAcik) h += d.seviye_ok ? `<button class="cr-odul" data-b="katil">Katıl</button>` : `<div class="cr-not">En az 30. seviye gerekli</div>`;
     else if (d.kayitli && d.durum === 'kayit') h += `<div class="cr-bitti">Kayıtlısın — savaş başlayınca "Savaşa gir"</div>`;
     else if (d.kayitli && d.durum === 'savas' && !icerde) h += `<button class="cr-odul" data-b="gir">Savaşa gir</button>`;
-    else if (icerde) h += `<div class="cr-not">Düşman ölümü = +1 puan · Ödül: kazanan 1.000 NP + EXP Scroll + Blue Chest</div><button class="cr-odul" data-b="cik" style="background:linear-gradient(#777,#444)">Ayrıl</button>`;
+    else if (icerde) h += `<div class="cr-not">Düşman ölümü = +1 puan · İlk 30 puana ulaşan kazanır · Ödül: kazanan 1.000 NP + EXP Scroll + Blue Chest</div><button class="cr-odul" data-b="cik" style="background:linear-gradient(#777,#444)">Ayrıl</button>`;
     if (d.durum === 'savas' && !d.kayitli && !kayitAcik) h += `<div class="cr-not">Kayıt kapandı</div>`;
     { const ko = Number(d.k) || 0, eo = Number(d.e) || 0, kb = Math.max(0, 8 - ko), eb = Math.max(0, 8 - eo);   // (k289) katılımcılar: oyuncu + bot
       h += `<div class="cr-not bdw-kat">Karus: ${ko} oyuncu + ${kb} bot · El Morad: ${eo} oyuncu + ${eb} bot</div>`; }
