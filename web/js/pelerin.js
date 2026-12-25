@@ -131,10 +131,18 @@ export async function pelerinUygula(sb, api, race, pel) {
     for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
     const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
     // (k299) KO görünümü (kullanıcı referansı): omuzları kaplayan geniş levha, aşağı doğru hafif genişler (yamuk). Tüm modeller aynı eklem uzayında → sabit ölçü
-    const ust = 0.30, alt = 0.38;
+    const ust = 0.28, alt = 0.36;
     for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
       const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
       baz[i * 3] = (baz[i * 3] - o) * Math.min(2.6, (ust + (alt - ust) * uA[i]) / h); } }
+  // (k303) düz levha: model gövdeyi saran bir etek (enine kesiti U biçimli, üst kenarı omuzların üstüne kıvrılıyor) — genişletilince kalkan gibi
+  //   kavisli görünüyordu. KO örneklerindeki gibi: enine kavis %12'ye iner, üst kenar düz, sırttan aşağı sabit hafif eğimle iner.
+  { const B = 14, top = new Float32Array(B), say = new Float32Array(B);
+    for (let i = 0; i < n; i++) { const b = Math.min(B - 1, Math.floor(uA[i] * B)); top[b] += baz[i * 3 + 2]; say[b]++; }
+    const ort = new Float32Array(B); for (let b = 0; b < B; b++) ort[b] = say[b] ? top[b] / say[b] : (b ? ort[b - 1] : 0);
+    const zUst = say[1] || say[2] ? (ort[1] * say[1] + ort[2] * say[2]) / Math.max(1, say[1] + say[2]) : ort[0];
+    for (let i = 0; i < n; i++) { const u = uA[i], b = Math.min(B - 1, Math.floor(u * B)), dz = baz[i * 3 + 2] - ort[b];
+      baz[i * 3 + 2] = zUst - 0.13 * boy * u + (b === 0 ? 0 : 0.12 * dz); } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
