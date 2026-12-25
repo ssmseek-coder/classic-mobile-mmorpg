@@ -131,7 +131,7 @@ export async function pelerinUygula(sb, api, race, pel) {
     for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
     const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
     // (k299) KO görünümü (kullanıcı referansı): omuzları kaplayan geniş levha, aşağı doğru hafif genişler (yamuk). Tüm modeller aynı eklem uzayında → sabit ölçü
-    const ust = 0.28, alt = 0.36;
+    const ust = 0.34, alt = 0.45;   // (k304) KO örnekleri: üst kenar omuzların dış hizasına kadar, alt kenar ~1,3 kat (yamuk)
     for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
       const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
       baz[i * 3] = (baz[i * 3] - o) * Math.min(2.6, (ust + (alt - ust) * uA[i]) / h); } }
@@ -142,7 +142,10 @@ export async function pelerinUygula(sb, api, race, pel) {
     const ort = new Float32Array(B); for (let b = 0; b < B; b++) ort[b] = say[b] ? top[b] / say[b] : (b ? ort[b - 1] : 0);
     const zUst = say[1] || say[2] ? (ort[1] * say[1] + ort[2] * say[2]) / Math.max(1, say[1] + say[2]) : ort[0];
     for (let i = 0; i < n; i++) { const u = uA[i], b = Math.min(B - 1, Math.floor(u * B)), dz = baz[i * 3 + 2] - ort[b];
-      baz[i * 3 + 2] = zUst - 0.13 * boy * u + (b === 0 ? 0 : 0.12 * dz); } }
+      baz[i * 3 + 2] = zUst - 0.2 * boy * u + (b === 0 ? 0 : 0.12 * dz); }
+    // (k304) omuz örtüsü: KO'da üst köşeler omuzların üstüne oturur — üst bantta kenara doğru köşeler aşağı iner ve hafif öne kıvrılır (kutu gibi sivri köşe yok)
+    for (let i = 0; i < n; i++) { const u = uA[i]; if (u >= 0.14) continue; const k = 1 - u / 0.14, r = Math.min(1, Math.abs(baz[i * 3]) / 0.34), e = r * r * k;
+      baz[i * 3 + 1] -= 0.07 * boy * e; baz[i * 3 + 2] += 0.06 * e; } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
