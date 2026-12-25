@@ -17,7 +17,7 @@ const DAGILIM = [
   { zone: 'elmo2004', n: 0, ulus: 2, sev: [35, 70], parti: false, spot: true },
   { zone: 'karus2004', n: 0, ulus: 1, sev: [35, 70], parti: false, spot: true },
   { zone: 'freezone_b', n: 30, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
-  { zone: 'moradon', n: 25, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k193) 50 pazarcı, Moradon örsünün çevresinde
+  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k309) 50 tezgâh (376, 393) çevresinde 25 m içinde   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
   { zone: 'moradon', n: 12, ulus: 0, sev: [30, 70], parti: false, alici: true, ek: 'al' },
   { zone: 'freezone_b', n: 20, ulus: 0, sev: [60, 70], parti: false, pk: true, bowl: true, ek: 'bowl' },
@@ -66,7 +66,8 @@ const YET = {
   rahip: [[2, 3101, 1101, 54], [18, 3101, 1101, 52], [33, 3101, 1101, 37], [39, 2601, 32058, 20], [42, 2601, 32057, 20], [51, 2601, 32056, 30]],   // Light strike, Light magic attack, Critical Light, Raving edge, Ruin, Hellish
 };
    // (k256) Ronark Land Bowl (Chaos Stone; hazirla'da towers'tan güncellenir)
-const PAZAR_MERKEZ = { x: 343, z: 365 };   // (k209) Moradon meydanı   // Moradon örsü (Blacksmith Hepa)
+const PAZAR_MERKEZ = { x: 376, z: 393 };   // (k309) kullanıcı: 376,393 çevresinde 25 m
+const PAZAR_HALKA = [[6, 6], [11.5, 12], [17, 16], [22.5, 16]];   // [yarıçap, tezgâh] = 50   // (k209) Moradon meydanı   // Moradon örsü (Blacksmith Hepa)
 // (k281) Ronark Land kasaba → Bowl yolu (ulus: 1 Karus, 2 El Morad); son nokta: 100 m çevresinde dolaşma merkezi
 const ROTA = {
   1: [[1372, 1094], [1256, 1022], [1215, 910], [1185, 934], [1175, 978], [1056, 967]],
@@ -131,7 +132,8 @@ export function botlariUret() {
       if (d.bdw) b.bdw = true;
       if (d.rota) { b.rota = true; b.rotaI = 0; }
       if (d.pazar) {   // (k209) Moradon meydanı (343, 365) çevresinde 10 × 5 tezgâh, 7 m × 8 m aralık; satıcı meydanın ortasına bakar
-        const sut = i % 5, sat = Math.floor(i / 5) % 5, dx = PAZAR_MERKEZ.x - ORS.x + (sut - 2) * 14 + (r() - 0.5) * 2, dz = PAZAR_MERKEZ.z - ORS.z + (sat - 2) * 8 + (r() - 0.5) * 2;
+        let hy = 22.5, ha = 0; { let k = i % 50; for (const [yr, say] of PAZAR_HALKA) { if (k < say) { hy = yr; ha = (k + (yr % 2 ? 0.5 : 0)) / say * Math.PI * 2; break; } k -= say; } }   // (k309) halkalar
+        const dx = PAZAR_MERKEZ.x - ORS.x + Math.sin(ha) * hy + (r() - 0.5) * 0.8, dz = PAZAR_MERKEZ.z - ORS.z + Math.cos(ha) * hy + (r() - 0.5) * 0.8;
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
         b.pz = { k: -(1001 + i), dx, dz, yaw: Math.hypot(mx, mz) > 1 ? Math.atan2(mx, mz) : r() * Math.PI * 2, b: sec(r, PZ_BASLIK), l: [] };
         const n = 3 + Math.floor(r() * 5), kul = new Set();
@@ -284,7 +286,7 @@ export class BotMotoru {
     // (k210) yalnız 10 pazarcı reklam yapar (her beşinci tezgâh), her biri 5 dakikada bir; aralarına 30 sn'lik sıra konur
     for (const b of this.botlar) {
       if (!b.pz || !b.pz.l.length) continue;
-      const sira = -1001 - b.pz.k; if (sira % 5) continue;
+      const sira = -1001 - b.pz.k; if (sira % 5 || sira >= 50) continue;   // (k309)
       if (simdi < (b.reklamT ||= simdi + 10000 + (sira / 5) * 30000)) continue;
       b.reklamT = simdi + 300000;
       const l = b.pz.l.slice(0, 4).map(([n, f]) => `${this.esyaAd.get(n) || n} ${noah(f)}`), text = `[Pazar] ${l.join(', ')}${b.pz.l.length > 4 ? ' ...' : ''}`.slice(0, 200);
