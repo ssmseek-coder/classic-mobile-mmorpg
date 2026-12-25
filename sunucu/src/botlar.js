@@ -26,19 +26,17 @@ const DAGILIM = [
 ];
 // pazar botlarının sattığı eşyalar: [eşya, en düşük fiyat, en yüksek fiyat, en çok adet (1 = tek)]
 // (k192) pazarcılar orta sınıf eşya + upgrade scroll satar: [eşya, NPC fiyatı, en çok adet (1 = tek)]. Fiyat NPC fiyatının %80-130'u.
+// (k308) Moradon pazarı yenilendi: +6 / +7 / +8 60 seviye silah ve zırhlar, Trina's Piece, Tears of Karivdis, Magic Hammer, Blessed Elemental. [eşya, taban fiyat (Noah), en çok adet]
+const PZ_SILAH = [[156210, 9.5], [126310, 10], [136210, 9], [111210, 9.5], [111110, 7], [181010, 8.5], [141010, 7.5], [191010, 7], [151110, 8.5], [146110, 8], [131110, 8.5], [168410, 5.5]];   // taban: +5 fiyatı (milyon)
+const PZ_ZIRH = [[206, 1], [246, 0.95], [266, 0.92], [286, 0.88]];   // sınıf takımı, parça: 1 omuz 2 pantolon 3 kask 4 eldiven 5 bot
+const PZ_PARCA = [0, 6, 4.5, 3.4, 2.4, 2.4];
+const PZ_KAT = { 6: 1.6, 7: 2.7, 8: 4.6 };
 const PZ_ESYA = [
-  // (k288) Moradon pazarı yenilendi, fiyatlar yükseltildi: [eşya, taban fiyat (Noah), en çok adet (1 = tek)]. Satış fiyatı tabanın %85-130'u.
-  // upgrade scroll'lar
-  [379016000, 600000, 40], [379021000, 3500000, 10], [379152000, 900000, 20], [379205000, 300000, 30], [379214000, 450000, 15],
-  // 60 seviye +5 / +6 silahlar
-  [156210005, 9000000, 1], [156210006, 14000000, 1], [126310005, 9500000, 1], [136210005, 8500000, 1], [111210005, 9000000, 1], [111110005, 6500000, 1], [111110006, 10000000, 1],
-  [181010005, 8000000, 1], [181010006, 12500000, 1], [141010005, 7000000, 1], [141010006, 11000000, 1], [191010005, 6500000, 1], [191010006, 10500000, 1], [151110005, 8000000, 1],
-  [146110005, 7500000, 1], [131110005, 8000000, 1], [168410006, 5000000, 1],
-  // 60 seviye +5 / +6 zırhlar: Chitin Shell (savaşçı / rogue / rahip), Complete (büyücü)
-  [206001005, 6000000, 1], [206002005, 4500000, 1], [206003005, 3500000, 1], [206004005, 2500000, 1], [206005005, 2500000, 1], [206001006, 9500000, 1], [206002006, 7000000, 1],
-  [246001005, 5500000, 1], [246002005, 4000000, 1], [246003005, 3200000, 1], [246004005, 2300000, 1], [246005005, 2300000, 1], [246001006, 9000000, 1],
-  [266001005, 5500000, 1], [266002005, 4000000, 1], [266003005, 3200000, 1], [266004005, 2300000, 1], [266005005, 2300000, 1], [266001006, 9000000, 1],
-  [286001005, 5000000, 1], [286002005, 3800000, 1], [286003005, 3000000, 1], [286004005, 2200000, 1], [286005005, 2200000, 1], [286001006, 8500000, 1]];
+  [379016000, 650000, 40], [379021000, 3800000, 12], [379152000, 950000, 20], [379205000, 320000, 30], [379214000, 480000, 15],   // upgrade scroll'lar
+  [700002000, 9000000, 3], [379258000, 2500000, 10], [379099000, 1500000, 10], [379025000, 1200000, 20],   // Trina's Piece, Tears of Karivdis, Magic Hammer, Blessed Elemental
+  ...PZ_SILAH.flatMap(([k, f]) => [6, 7, 7, 8].filter((a, x, l) => l.indexOf(a) === x).map((a) => [k * 1000 + a, Math.round(f * PZ_KAT[a] * 1e6), 1])),
+  ...PZ_ZIRH.flatMap(([t, f]) => [1, 2, 3, 4, 5].flatMap((p) => [6, 7].map((a) => [t * 1e6 + p * 1000 + a, Math.round(PZ_PARCA[p] * f * PZ_KAT[a] * 1e6), 1]))),
+  ...PZ_ZIRH.map(([t, f]) => [t * 1e6 + 1008, Math.round(PZ_PARCA[1] * f * PZ_KAT[8] * 1e6), 1])];
 // (k288) unique eşyalar: tezgâhların ~%45'inde 1-2 tane; pahalı
 const PZ_UNIQUE = [
   [330110255, 60000000], [330150257, 56000000], [330150256, 56000000], [330310014, 45000000],   // Ring of Courage / Life / Magic, Kekuri Ring
@@ -49,7 +47,7 @@ const PZ_UNIQUE = [
   [310310005, 44000000], [310310006, 44000000], [310310004, 44000000], [310310007, 44000000], [310310009, 47000000],   // Warrior / Rogue / Mage / Cleric / Elemental Earring
   [119101101, 71000000], [129101102, 71000000], [149101103, 75000000], [169101104, 75000000], [199101105, 68000000],   // Dark Vane, Hanguk Sword, Hell Breaker, Enion Bow, Smite Hammer
   [189101106, 71000000], [189201107, 71000000], [189301108, 71000000], [179101110, 56000000]];   // Wreath / Glacier / Lightning Erenion, Defender of the Lord
-const PZ_BASLIK = ['+5 Chitin Shell', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Unique aksesuar', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
+const PZ_BASLIK = ['+7 Chitin Shell', '+8 Raptor', 'Trina satilik', '+7 Complete set', 'Tears of Karivdis', 'Blessed scroll var', 'Unique satilik', 'Ring of Courage', 'Unique aksesuar', '+6 silahlar', 'Complete set', 'Erenion satilik', 'Kaliteli esya', 'Scroll toptan', 'Unique + scroll', 'Lycaon Pendant'];
 const ORS = { x: 305, z: 353 };
 const BOWL = { x: 1014, z: 946 };
 // (k257) bot yetenekleri (KO Skill_Magic_Main): [seviye, döküm efekti, vuruş efekti, bekleme (0,1 sn), alan]
@@ -137,7 +135,7 @@ export function botlariUret() {
         const mx = PAZAR_MERKEZ.x - ORS.x - dx, mz = PAZAR_MERKEZ.z - ORS.z - dz;
         b.pz = { k: -(1001 + i), dx, dz, yaw: Math.hypot(mx, mz) > 1 ? Math.atan2(mx, mz) : r() * Math.PI * 2, b: sec(r, PZ_BASLIK), l: [] };
         const n = 3 + Math.floor(r() * 5), kul = new Set();
-        const pr = rng(88001 + i * 131);   // (k288) tezgâh malı ayrı sayı üreteciyle: diğer botların adı / görünüşü değişmez
+        const pr = rng(99017 + i * 137);   // (k308) yeni tohum: tezgâhlar yeni mallarla   // (k288) tezgâh malı ayrı sayı üreteciyle: diğer botların adı / görünüşü değişmez
         for (let q = 0; q < n; q++) { const e = sec(pr, PZ_ESYA); if (kul.has(e[0])) continue; kul.add(e[0]);
           const fiyat = Math.max(1000, Math.round(e[1] * (0.85 + pr() * 0.45) / 10000) * 10000), adet = e[2] > 1 ? Math.max(1, Math.round(e[2] * (0.2 + pr() * 0.8))) : 1;
           b.pz.l.push([e[0], fiyat, adet]); }
