@@ -26,7 +26,7 @@ export const boyanir = (no) => { const r = renkOf(no); return (r >= 29 && r <= 3
 // Tablo sırası: 10 siyah, 11 mavi, 12 kırmızı, 13 mor, 14 yeşil, 15 sarı, 16 koyu mor, 17 turuncu, 18 açık yeşil (40–48 aynı) → doğru dosyaya eşlenir.
 export const dokuNo = (r) => (r >= 10 && r <= 18 ? 10 + ((r - 10 + 1) % 9) : r >= 40 && r <= 48 ? 40 + ((r - 40 + 1) % 9) : r);
 /** pelerin hareket ayarları (radyan / boy oranı) */
-export const PELS = { zUst: -0.06, egim: 0.16, dus: 0.1, one: 0.12 };   // (k306) sırta yapışma / eğim / omuz örtüsü (test sayfasından ayarlanır)
+export const PELS = { zUst: -0.06, egim: 0.38, dus: 0.1, one: 0.12, ust: 0.26, alt: 0.5 };   // (k307) KO videosu: sert levha sırttan ~20° açılır, alt kenar üstün ~2 katı   // (k306) sırta yapışma / eğim / omuz örtüsü (test sayfasından ayarlanır)
 export const PEL = { donusKos: 0.55, donusYur: 0.4, donusDur: 0.02, supur: 0.05, genKos: 0.05, genDur: 0.012, hizKos: 2.6, hizDur: 1.2 };   // (15.12) KO videosuna göre: pelerin sert bir levha gibi — koşarken tek parça geriye / yana uçar, dalgalanma az   // (15.12) dalgalanma belirgin: koşarken geriye savrulur, dururken hafif rüzgâr
 export const rgbHex = (v) => '#' + (Number(v) >>> 0 & 0xffffff).toString(16).padStart(6, '0');
 // (7.11) sembol: 32 px KO sembolü keskin (yumuşatmasız), büyük (logo) sembol yumuşak küçültülür
@@ -126,14 +126,15 @@ export async function pelerinUygula(sb, api, race, pel) {
   //   her yükseklik diliminin yarı genişliği ölçülür, üst dilim (omuz) genişliğine eşitlenir. Tüm ırk / sınıf (Human + Karus) aynı modelden geçtiği için hepsi uyumlu.
   // (k297) bazı pelerin modelleri (cloak_1xx) yatayda simetrik değil (sol -0,61 / sağ +0,48): pelerin bir omuza kayık, yan bakışta yamuk duruyordu.
   //   her dilimin ortası sıfıra çekilir (simetrik), sonra yarı genişlik omuz genişliğine eşitlenir.
+  let xKay = 0;
   { const B = 14, mn = new Float32Array(B).fill(1e9), mx = new Float32Array(B).fill(-1e9);
     for (let i = 0; i < n; i++) { const b = Math.min(B - 1, Math.floor(uA[i] * B)), x = baz[i * 3]; if (x < mn[b]) mn[b] = x; if (x > mx[b]) mx[b] = x; }
     for (let b = 0; b < B; b++) if (mx[b] < mn[b]) { mn[b] = b ? mn[b - 1] : -0.2; mx[b] = b ? mx[b - 1] : 0.2; }
     for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
-    const xKay = Array.isArray(md.m) && md.m[0] ? -md.m[12] / md.m[0] : 0;   // (k306) uzun model (cloak_1xx) matrisinde yana öteleme var: ortalanınca sırtın soluna kayıyordu
+    xKay = Array.isArray(md.m) && md.m[0] ? -md.m[12] / md.m[0] : 0;   // (k306) uzun model (cloak_1xx) matrisinde yana öteleme var: ortalanınca sırtın soluna kayıyordu
     const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
     // (k299) KO görünümü (kullanıcı referansı): omuzları kaplayan geniş levha, aşağı doğru hafif genişler (yamuk). Tüm modeller aynı eklem uzayında → sabit ölçü
-    const ust = 0.26, alt = 0.42;   // (k305) ölçüm: KO örneklerinde üst kenar omuzluk açıklığının ~%72'si (boyna yakın dar), alt kenar ~%100'ü (belirgin yamuk, oran ~1,6)   // (k304) KO örnekleri: üst kenar omuzların dış hizasına kadar, alt kenar ~1,3 kat (yamuk)
+    const ust = PELS.ust, alt = PELS.alt;   // (k305) ölçüm: KO örneklerinde üst kenar omuzluk açıklığının ~%72'si (boyna yakın dar), alt kenar ~%100'ü (belirgin yamuk, oran ~1,6)   // (k304) KO örnekleri: üst kenar omuzların dış hizasına kadar, alt kenar ~1,3 kat (yamuk)
     for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
       const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
       baz[i * 3] = (baz[i * 3] - o) * Math.min(2.6, (ust + (alt - ust) * uA[i]) / h) + xKay; } }
@@ -147,7 +148,7 @@ export async function pelerinUygula(sb, api, race, pel) {
     for (let i = 0; i < n; i++) { const u = uA[i], b = Math.min(B - 1, Math.floor(u * B)), dz = baz[i * 3 + 2] - ort[b];
       baz[i * 3 + 2] = Z_UST + ort[0] - Z_EGIM * boy * u + (b === 0 ? 0 : 0.12 * dz); }
     // (k304) omuz örtüsü: KO'da üst köşeler omuzların üstüne oturur — üst bantta kenara doğru köşeler aşağı iner ve hafif öne kıvrılır (kutu gibi sivri köşe yok)
-    for (let i = 0; i < n; i++) { const u = uA[i]; if (u >= 0.14) continue; const k = 1 - u / 0.14, r = Math.min(1, Math.abs(baz[i * 3]) / 0.26), e = r * r * k;
+    for (let i = 0; i < n; i++) { const u = uA[i]; if (u >= 0.14) continue; const k = 1 - u / 0.14, r = Math.min(1, Math.abs(baz[i * 3] - xKay) / PELS.ust), e = r * r * k;
       baz[i * 3 + 1] -= Z_DUS * boy * e; baz[i * 3 + 2] += Z_ONE * e; } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
