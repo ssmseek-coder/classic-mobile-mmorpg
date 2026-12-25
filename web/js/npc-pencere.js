@@ -112,7 +112,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
     // Moradon ulus panoları (Bulletin Board): KO sıralama tablosu (ulus puanı, klanlar, krallar)
     if ([20004, 20005].includes(Number(e.n.id)) && sb) { import('./pano.js').then(({ panoAc }) => panoAc({ sb, character, ulus: Number(e.n.id) === 20004 ? 1 : 2 })); menuNpc = e; return; }
     // (7.11) [Cape Merchant] Habice (26031): KO menüsü birebir — "What do you want to trade?" · Cape · Register Knights Symbol · Walk away
-    if (Number(e.n.id) === 26031) {
+    if ([26031, 16031].includes(Number(e.n.id))) {   // (k296) El Morad'ın pelerincisi [Cape Merchant] Sarvis (16031) de aynı menü
       const klanli = () => !!state?.klanApi?.bilgi?.klan;
       const git2 = (olay) => { if (!klanli()) return hud.notice?.('Not a clan member.', 'hata'); document.dispatchEvent(new CustomEvent(olay)); };
       import('./klan-ko.js').then((K) => K.pelerinciKO({ ulus: character?.nation, model: e.n.m, onCape: () => git2('ko-klan-pelerin'), onSymbol: () => git2('ko-klan-sembol') })).then((ok) => { if (ok) return;
