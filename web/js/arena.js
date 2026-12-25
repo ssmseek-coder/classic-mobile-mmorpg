@@ -57,7 +57,7 @@ export function initArena({ sb, character, state, hud, player, remotes }) {
     const b = ARDREAM ? -1 : arenaBolme(zone, player.position.x, player.position.z); if (!b) return [];
     const a = [];
     for (const [id, x] of remotes) {
-      if (!x.obj.visible || !dusman(x) || (x.hp != null && x.hp <= 0)) continue;
+      if (!x.obj.visible || !dusman(x) || (x.hp != null && x.hp <= 0) || x.olu || x.oluBayrak || x.obj.userData?.chr?.oluMu?.()) continue;   // (k294) yerde ölü yatan oyuncu / bot Z ile seçilmez
       const d = Math.hypot(x.obj.position.x - player.position.x, x.obj.position.z - player.position.z);
       if (ARDREAM ? d > 40 : arenaBolme(zone, x.obj.position.x, x.obj.position.z) !== b) continue;
       a.push({ id: String(id), d });

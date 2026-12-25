@@ -191,7 +191,7 @@ export class BotMotoru {
     this.url = url; this.harita = harita; this.ist = ist;
     this.botlar = BOTLAR_ACIK ? botlariUret() : [];
     this.bolge = new Map();    // zone → { mob: Map(id → {id,x,z,olu,boss}), sp: [{x,z}], bas: {1:{x,z},2:{x,z}}, mobT, spT }
-    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] }; this.partiVur = []; this.olumAnim = [];
+    this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] }; this.partiVur = []; this.partiNp = []; this.olumAnim = [];
     this.kayitli = false; this.dbMesgul = false; this.zones = null;
     this.ist.bot = this.botlar.length; this.ist.bot_db_hata = 0; this.ist.bot_mob_olum = 0; this.ist.bot_pk = 0;
     if (!this.botlar.length) return;
@@ -708,7 +708,7 @@ export class BotMotoru {
         else {
           const ac = b.pkAci ??= b.r() * Math.PI * 2, mr = (b.yay ? UZAK : MELEE) * 0.7;
           if (this.yuru(b, tx + Math.sin(ac) * mr, tz + Math.cos(ac) * mr, dt, 0.4, KOSU) && this.yuz(b, tx, tz) && this.vur(b, simdi, animlar, { o: h.id, x: tx, z: tz })) {
-            if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else { this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 }); h.k.sonVuran = { ad: b.ad, ulus: b.ulus, t: simdi }; }
+            if (h.tur === 'oyuncu') this.bekleyen.oyuncu.push({ bot: b.id, char: h.id, k: b.sonKat || 1 }); else { this.bekleyen.bot.push({ bot: b.id, hedef: h.id, k: b.sonKat || 1 }); h.k.sonVuran = { ad: b.ad, ulus: b.ulus, t: simdi, takip: o.id }; }   // (k294) takip: botun partisindeki oyuncu → öldürünce NP ona
           }
           return;
         }
@@ -754,6 +754,11 @@ export class BotMotoru {
   }
   async dbTick() {
     this.partiVurIsle().catch(() => {});
+    if (SIR && this.partiNp?.length) {   // (k294) partideki botun öldürdüğü düşman: NP botun partisindeki oyuncuya (ve yakındaki parti üyelerine)
+      const l = this.partiNp.splice(0, 50);
+      postJson(`${this.url}/rest/v1/rpc/bot_parti_np`, { apikey: SIR, 'Content-Profile': 'ko98' }, { p: l }, 8000)
+        .then((r) => { if (r.durum >= 200 && r.durum < 300) this.ist.parti_np = (this.ist.parti_np || 0) + l.length; else this.ist.parti_np_hata = r.durum; }).catch(() => {});
+    }
     if (!SIR || this.dbMesgul || !this.botlar.length) return;
     const p = this.bekleyen; this.bekleyen = { mob: [], oyuncu: [], bot: [], dirilt: [] };
     this.dbMesgul = true;
@@ -769,6 +774,7 @@ export class BotMotoru {
           const o = this.harita(b.anahtar).oyuncular.get(String(v.hedef)) || this.harita(b.anahtar).oyuncular.get(Number(v.hedef));
           if (o?.ws?.readyState === 1) try { o.ws.send(JSON.stringify({ t: 'pvp', p: v })); } catch {}
           if (v.dead && o) this.olumYayin(b.anahtar, b.ad, b.ulus, o.ad || 'Oyuncu', o.nation, o.x, o.z);   // (k286)
+          if (v.dead && b.takip?.id != null) this.partiNp.push({ c: String(b.takip.id), h: Number(o?.nation) || (b.ulus === 1 ? 2 : 1) });   // (k294) partideki bot öldürdü → NP oyuncuya
         }
         this.ist.bot_vurus_ileti = (this.ist.bot_vurus_ileti || 0) + j.vl.length;
       }
@@ -779,7 +785,7 @@ export class BotMotoru {
           const olu = a[3] != null || (a[1] != null && Number(a[1]) <= 0);
           if (!olu && b.sonHp != null && Number(a[1]) < b.sonHp) { b.vurulduT = Date.now(); b.dusmanT = 0; }   // (k273) vuruldu: hemen karşılık ver
           b.sonHp = Number(a[1]);   // (k268) can 0 ama ölüm zamanı yoksa da ölü say
-          if (olu && !b.olu) { const kv = b.sonVuran && Date.now() - b.sonVuran.t < 10000 ? b.sonVuran : null; if (kv) this.olumYayin(b.anahtar, kv.ad, kv.ulus, b.ad, b.ulus, b.x, b.z); b.sonVuran = null; b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
+          if (olu && !b.olu) { const kv = b.sonVuran && Date.now() - b.sonVuran.t < 10000 ? b.sonVuran : null; if (kv) this.olumYayin(b.anahtar, kv.ad, kv.ulus, b.ad, b.ulus, b.x, b.z); if (kv?.takip != null) this.partiNp.push({ c: String(kv.takip), h: b.ulus }); b.sonVuran = null; b.olu = true; b.hedef = null; b.wp = null; b.vx = 0; b.vz = 0; this.olumAnim.push({ b, n: 'dead', h: 1 }); }   // (k257) yere düşer
           if (olu) b.oluBitis = a[3] != null ? Number(a[3]) : (b.oluBitis || Date.now() + 15000);
           else if (b.olu && Number(a[1]) > 0) { if (b.rota) { b.rotaI = 0; b.wp = null; } b.olu = false; b.oluBitis = 0; b.bekle = Date.now() + 1500; b.hedef = null; b.wp = null; this.olumAnim.push({ b, n: 'stopx', h: 0 }); }   // (k257) kalkar
         }

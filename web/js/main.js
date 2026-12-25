@@ -2274,6 +2274,7 @@ async function startMultiplayer({ sb, character }) {
       if (!r.target) { r.obj.position.set(p.x, p.y, p.z); r.obj.rotation.y = p.yaw; r.obj.visible = true; }
       // ölü oyuncu dirilip başka yere ışınlandıysa (ya da yürüyorsa) 'stop' mesajı kaçmış olsa bile ölü pozu hemen kalkar
       if (r.olu && (Math.hypot(p.x - r.olu.x, p.z - r.olu.z) > 3 || /walk|run/.test(p.c || ''))) { r.obj.userData.chr?.stopOnce?.(true); r.olu = null; }
+      r.oluBayrak = !!p.o;   // (k294) ağdan gelen ölü bayrağı (Z seçimi ölüleri atlar)
       r.target = p;
     }),
     onPvp: (p) => state.arena?.onPvp(p),
