@@ -131,10 +131,10 @@ export async function pelerinUygula(sb, api, race, pel) {
     for (let b = B - 2; b >= 0; b--) if (mx[b] - mn[b] < 1e-4) { mn[b] = mn[b + 1]; mx[b] = mx[b + 1]; }
     const orta = (b) => (mn[b] + mx[b]) / 2, yari = (b) => Math.max(1e-4, (mx[b] - mn[b]) / 2);
     // (k299) KO görünümü (kullanıcı referansı): omuzları kaplayan geniş levha, aşağı doğru hafif genişler (yamuk). Tüm modeller aynı eklem uzayında → sabit ölçü
-    const ust = 0.37, alt = 0.45;
+    const ust = 0.37, alt = 0.48;
     for (let i = 0; i < n; i++) { const f = Math.min(B - 1, Math.max(0, uA[i] * B - 0.5)), b0 = Math.floor(f), b1 = Math.min(B - 1, b0 + 1), k = f - b0;
       const o = orta(b0) + (orta(b1) - orta(b0)) * k, h = yari(b0) + (yari(b1) - yari(b0)) * k;
-      baz[i * 3] = (baz[i * 3] - o) * Math.min(2.2, (ust + (alt - ust) * uA[i]) / h); } }
+      baz[i * 3] = (baz[i * 3] - o) * Math.min(2.6, (ust + (alt - ust) * uA[i]) / h); } }
   let faz = Math.random() * 6, genlik = 0.03, dalgaT = 0;
   const off = api.addExtra?.((dt) => {
     dt = dt || 1 / 60; t += dt;
