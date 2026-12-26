@@ -2,6 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
+<script>/* (k313) BAKIM MODU: giriş kapalı, herkes bakim.html'e yönlenir. Yönetici geçişi: adrese ?bakim=gec ekle (sekmeye özel). Kapatmak için BAKIM = false. */
+(function () { var BAKIM = true; if (!BAKIM) return; try { if (new URLSearchParams(location.search).get('bakim') === 'gec') sessionStorage.setItem('ko-bakim-gec', '1'); if (sessionStorage.getItem('ko-bakim-gec') === '1') return; } catch (e) {} try { window.stop(); } catch (e) {} location.replace('/bakim.html'); })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ASGARD · Oyun Başlatıcı</title>
 <meta name="theme-color" content="#070b12">
@@ -31,7 +33,7 @@
 </style>
 <style>html, body { margin: 0; height: 100%; background: #070b12; overflow: hidden; }</style>
 <script>
-window.KO_SURUM = 'my46rvzz';
+window.KO_SURUM = 'my47u2dc';
 window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('__') < 0 ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.KO_SURUM : u; };
 </script>
 <script src="vendor/supabase.js"></script>
