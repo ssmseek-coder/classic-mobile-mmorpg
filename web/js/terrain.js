@@ -41,7 +41,9 @@ export function yuzeyYukle(renderer) {
 const YUZEY_BOS = (() => { const t = new THREE.DataArrayTexture(new Uint8Array([90, 110, 70, 255]), 1, 1, 1); t.needsUpdate = true; return t; })();
 const USE_LIGHTMAP = new URLSearchParams(location.search).has('isikharitasi');
 export async function loadZone(base) {
-  const meta = await (await fetch(`${base}/meta.json`)).json();
+  const mr = await fetch(`${base}/meta.json`);
+  if (!mr.ok) throw new Error('Harita dosyası bulunamadı: ' + base.split('/').pop());   // (k315) 404 sayfası JSON diye okunup Safari'de anlaşılmaz hata veriyordu
+  const meta = await mr.json();
   const ext = meta.images || 'jpg';
   // .tlt ışık haritası (pişmiş gölgeler) web'de nesnelerle örtüşmüyor, zeminde zikzak "gölge" izleri bırakıyordu → kullanılmaz
   const lm = USE_LIGHTMAP ? meta.lightmap : null;

@@ -122,7 +122,8 @@ const MS_YUVA = /^ms([1-3])_(\d+)_/.exec(ZONE);
 const ARENA = ZONE.startsWith('klanq_') ? KLAN_ARENA[ZONE.split('_')[1]] || null : MS_YUVA ? ['in_dungeon0' + MS_YUVA[1], 'Monster Stone'] : null;
 // 1299 dünyasında Moradon eski (512x512) Moradon haritasıdır (KO 1299 K_NPCPOS / START_POSITION koordinatları bu haritaya göre); bölge kimliği "moradon" kalır
 // 1299 dünyası: Moradon → eski Moradon; Ronark Land (freezone_b) → 1298 istemcisinin Colony Zone haritası (depoda freezone_new: 1298 FreeZone_b.gtd ile aynı arazi)
-const HARITA = ARENA ? ARENA[0] : DUNYA_98 && ZONE === 'moradon' ? '14th_oldmoradon' : DUNYA_98 && ZONE === 'freezone_b' ? 'freezone_new' : DUNYA_98 && ZONE === 'elmo2004' && params.get('eskielmo') === '1' ? 'old_elmo' : ZONE;
+// (k315) harita dosyaları artık doğrudan KO 1299 istemcisinden: moradon = 1299 Moradon (eski 14th_oldmoradon ile aynı yerleşim), freezone_b = 1299 Ronark
+const HARITA = ARENA ? ARENA[0] : ZONE;
 if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE, ZONE);
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
 const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);   // (k172) Eslant: iki ulus ortak, PvP yok
@@ -1617,7 +1618,7 @@ $('mini-dot').addEventListener('click', (e) => {
         if (['freezone_a', 'freezone_b', 'freezone_c'].includes(ZONE)) import('./skor.js').then(({ initSkor }) => { state.skor = initSkor({ sb: BOOT.sb, character: BOOT.character, state }); }).catch((e) => console.warn('skor', e));   // Ardream Ulus Puanı Sıralaması (Alt basılı)
         import('./arena.js').then(({ initArena }) => { state.arena = initArena({ sb: BOOT.sb, character: BOOT.character, state, hud, player, remotes }); }).catch((e) => console.warn('arena', e));
         // 1299 dünyası: Moradon eski Moradon haritası — örs ve kapı yerleri haritanın kendi nesnelerinden
-        const ESKI_NOKTA = HARITA === '14th_oldmoradon' ? haritaNoktalari(state.objects) : null;
+        const ESKI_NOKTA = HARITA === 'moradon' ? haritaNoktalari(state.objects) : null;   // (k315) 1299 Moradon
         if (ESKI_NOKTA) console.info('eski Moradon noktaları', JSON.stringify(ESKI_NOKTA));
         if (['moradon', 'freezone_a', 'freezone_b', 'freezone_c', 'elmo2004', 'karus2004'].includes(ZONE)) import('./kapi.js').then(({ initKapi, kapiKonumAyarla }) => { if (ESKI_NOKTA?.kapilar.length) kapiKonumAyarla('moradon', ESKI_NOKTA.kapilar); state.kapi = initKapi({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world });
           // (31.10) Moradon base'deki iki ışınlanma kapısının üstünde adı: El Morad kırmızı, Karus mavi
