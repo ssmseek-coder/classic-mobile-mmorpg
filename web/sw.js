@@ -7,10 +7,14 @@ const DEPO = 'https://vjduauwcxpnlxztvjdin.supabase.co/storage/v1/object/public/
 let MAN = null, manV = '', manT = 0, manP = null;
 
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  // (k317) k315'te önbelleğe alınmış /zones/ dosyalarını sil (bozuk nesne modelleri içeriyordu)
+  try { const c = await caches.open(CACHE); for (const r of await c.keys()) if (new URL(r.url).pathname.startsWith('/zones/')) await c.delete(r); } catch {}
+  await self.clients.claim();
+})()));
 
 const siteDosyasi = (u) => u.origin === self.location.origin && /^\/(assets|js|vendor)\/|^\/client\.css$/.test(u.pathname);
-const depoDosyasi = (u) => (u.href.startsWith(DEPO) || (u.origin === self.location.origin && (u.pathname.startsWith('/storage/v1/object/public/zones/') || u.pathname.startsWith('/zones/')))) && !/\.json$/i.test(u.pathname);   // (k312) yedek yol da önbelleğe
+const depoDosyasi = (u) => (u.href.startsWith(DEPO) || (u.origin === self.location.origin && (u.pathname.startsWith('/storage/v1/object/public/zones/')))) && !/\.json$/i.test(u.pathname);   // (k312) yedek yol da önbelleğe
 
 async function manifest(v) {
   const eski = !MAN || (v && v !== manV) || Date.now() - manT > 300000;

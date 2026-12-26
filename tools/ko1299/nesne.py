@@ -24,8 +24,21 @@ def pmesh_oku(yol):
     nl = struct.unpack_from('<i', b, p)[0]; p += 4 + nl
     ncol, tic, mxv, mxi, mnv, mni = struct.unpack_from('<6i', b, p); p += 24
     v = np.frombuffer(b, dtype='<f4', count=mxv * 8, offset=p).reshape(-1, 8); p += mxv * 32   # pos3 normal3 uv2
-    idx = np.frombuffer(b, dtype='<u2', count=mxi, offset=p).copy()
-    return v[:, 0:3].copy(), v[:, 3:6].copy(), v[:, 6:8].copy(), idx
+    idx = np.frombuffer(b, dtype='<u2', count=mxi, offset=p).copy(); p += mxi * 2
+    # (k317) dosyadaki indeksler EN DÜŞÜK ayrıntıda (CN3PMeshInstance en düşükten başlar, SplitOne ile açar). Tüm bölünmeleri
+    #   uygula → tam ayrıntı; yoksa çökmüş köşelere bağlı üçgenler uzun sivri çizgiler olarak görünüyordu.
+    if ncol > 0 and mni <= mxi:
+        col = np.frombuffer(b, dtype='<i4', count=ncol * 6, offset=p).reshape(ncol, 6); p += ncol * 24
+        ch = np.frombuffer(b, dtype='<i4', count=max(tic, 0), offset=p)
+        ni, nv = mni, mnv
+        for lose_i, nchg, lose_v, ic, _to, _b in col:
+            ni += lose_i; nv += lose_v
+            if ic < 0: ic = 0
+            if nchg > 0: idx[ch[ic:ic + nchg]] = nv - 1
+        n = min(ni, mxi)
+    else:
+        n = mni if ncol > 0 else mxi
+    return v[:, 0:3].copy(), v[:, 3:6].copy(), v[:, 6:8].copy(), idx[:n - n % 3].copy()
 
 
 def quat_mat(x, y, z, w):
