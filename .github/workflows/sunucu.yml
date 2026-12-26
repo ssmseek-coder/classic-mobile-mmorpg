@@ -8,7 +8,7 @@ on:
       islem:
         description: "İşlem"
         type: choice
-        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test, ronark-mob, ronark-duzen-test, ronark-duzen-uygula]
+        options: [deploy, durum, yeniden-baslat, gunluk, saglik, olcum, yuk, supabase-durum, kopya-rapor, kopya-hata, kopya-rapor2, yedek-durum, realtime-durum, realtime-log, auth-test, yeni-rapor, yeni-test, ping-test, ronark-mob, ronark-duzen-test, ronark-duzen-uygula, ko1299-test, ko1299-uygula]
         default: durum
       oyuncu:
         description: "yuk testi: sahte oyuncu sayısı"
@@ -65,6 +65,9 @@ jobs:
             ronark-mob) $S 'bash -s' < scripts/sunucu/ronark-mob.sh ;;
             ronark-duzen-test) $S "cat > /tmp/ronark-duzen.sql" < supabase/migrations/20261218180000_ronark_land_layout_and_closed_zones.sql && $S 'RD_SQL=/tmp/ronark-duzen.sql bash -s -- test' < scripts/sunucu/ronark-duzen.sh ;;
             ronark-duzen-uygula) $S "cat > /tmp/ronark-duzen.sql" < supabase/migrations/20261218180000_ronark_land_layout_and_closed_zones.sql && $S 'RD_SQL=/tmp/ronark-duzen.sql bash -s -- uygula' < scripts/sunucu/ronark-duzen.sh ;;
+            # (k318) KO 1299 sıfırlama: test = aynı işlem sonunda ROLLBACK (hiçbir şey değişmez); uygula = COMMIT + sunucu yeniden başlar
+            ko1299-test) { echo 'begin;'; cat scripts/sunucu/sql/ko1299-sifirla.sql; echo 'rollback;'; } | $S 'docker exec -i supabase-db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -tA -f /dev/stdin' ;;
+            ko1299-uygula) $S 'docker exec -i supabase-db psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -tA -1 -f /dev/stdin' < scripts/sunucu/sql/ko1299-sifirla.sql && $S "sudo /usr/bin/systemctl restart asgard && sleep 2 && sudo /usr/bin/systemctl is-active asgard" ;;
             realtime-log) $S "cat /opt/asgard/realtime-log.txt" ;;
             saglik) $S "curl -s localhost:8080/saglik" ;;
             ping-test) $S "cd /opt/asgard/uygulama && node test/ping.js" ;;
