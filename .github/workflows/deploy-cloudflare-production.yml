@@ -19,6 +19,14 @@ jobs:
     steps:
       - name: Check out main
         uses: actions/checkout@v4
+      # (k315) KO 1299 harita/NPC/eşya dosyaları ayrı daldan (zones-1299) web/zones'a; oyun bunları kendi alan adından okur
+      - name: Check out 1299 zone files
+        uses: actions/checkout@v4
+        with:
+          ref: zones-1299
+          path: web/zones
+      - name: Drop git metadata from zone files
+        run: rm -rf web/zones/.git && find web/zones -type f | wc -l && du -sh web/zones
       - name: Build current asset hashes and cache version
         run: node web/build-manifest.mjs
       - name: Deploy production

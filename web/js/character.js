@@ -108,7 +108,7 @@ export const hasNpc = (key) => !!NPC?.models?.[key];
 export const npcModelAnahtarlari = () => Object.keys(NPC?.models || {});
 export async function createNpc(key) {
   if (!hasNpc(key)) return null;
-  const m = NPC.models[key]; const rig = await loadRig(m, m._base || NPC_BASE, key, m._ver || NPC.stamp);
+  const m = NPC.models[key]; const rig = await loadRig(m, m._base || NPC_BASE, m.bin || key, m._ver || NPC.stamp);   // (k315) m.bin: 1299 takma model (başka NPC'nin .bin'i)
   const api = instantiate(rig, key, {});
   const pid = Number(String(key).replace(/^npc_/, ''));
   if (pid) api.sesPid = pid;
