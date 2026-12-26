@@ -1,0 +1,2 @@
+EuroKo / ASGARD 1299 harita ve model dosyaları (KO 1299 istemci verisinden dönüştürüldü: donusum/arac).
+Cloudflare Pages yayınında web/zones altına kopyalanır (deploy-cloudflare-production.yml).

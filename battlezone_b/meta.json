@@ -1,0 +1,1 @@
+{"name":"battlezone_b","size":257,"tileSize":4,"worldSize":1024,"tileCount":175,"images":"jpg","colormapPx":1024,"tileTex":{"fmt":"dxt1","layers":175,"split":false,"runtimeMips":true,"levels":[[0,1433600,128,128]]},"kaynak":"ko1299-donusum","water":{"ponds":[{"off":0,"vc":225,"width":15,"tex":"ka_water.png"}],"caust":{"frames":32}}}
