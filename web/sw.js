@@ -10,7 +10,7 @@ self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 const siteDosyasi = (u) => u.origin === self.location.origin && /^\/(assets|js|vendor)\/|^\/client\.css$/.test(u.pathname);
-const depoDosyasi = (u) => u.href.startsWith(DEPO) && !/\.json$/i.test(u.pathname);
+const depoDosyasi = (u) => (u.href.startsWith(DEPO) || (u.origin === self.location.origin && u.pathname.startsWith('/storage/v1/object/public/zones/'))) && !/\.json$/i.test(u.pathname);   // (k312) yedek yol da önbelleğe
 
 async function manifest(v) {
   const eski = !MAN || (v && v !== manV) || Date.now() - manT > 300000;

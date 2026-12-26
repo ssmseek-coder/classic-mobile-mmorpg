@@ -3,7 +3,7 @@
 //   → re_characterselect (3B kaideler) ⇄ re_charactercreate → oyun
 // Karakter seçildiğinde çözülür; main.js o karakterle dünyayı yükler.
 import * as THREE from '../vendor/three.module.min.js';
-import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, DUNYA_98 } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, dunyaSecenek, DUNYA_98 } from './config.js'; import { ZONES_URL, depoVekileGec } from './config.js';
 import { loadCharacterMeta, createCharacter, appearanceOptions } from './character.js';
 import { loadUI, buildLayout, translateLayout, UI_BASE, findSprite, paintSprite, hasLayout, ekUI } from './kui.js';
 import { loadZone, buildTerrain, makeHeightFn } from './terrain.js';
@@ -31,7 +31,7 @@ const KO_SECIM = {
 const KAM = { pivot: new THREE.Vector3(0, 0.76, -2.72), r: 7.4, h: 0.2, aci: [0, -0.7227, 0.6929], fov: 0.96 * 180 / Math.PI };
 let KO_YER = KO_SECIM[1].yer;
 const kamUlus = (n) => { const k = KO_SECIM[n] || KO_SECIM[1]; KO_YER = k.yer; KAM.pivot.set(...k.pivot); KAM.r = k.r; KAM.aci = k.aci; };
-const REMOTE_ZONES = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? './zones' : 'https://vjduauwcxpnlxztvjdin.supabase.co/storage/v1/object/public/zones');   // yerel kurulum (localhost): harita dosyaları site/zones klasöründen
+const REMOTE_ZONES = ZONES_URL;   // yerel kurulum (localhost): harita dosyaları site/zones klasöründen
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const NATION = { 1: 'Karus', 2: 'El Morad' };

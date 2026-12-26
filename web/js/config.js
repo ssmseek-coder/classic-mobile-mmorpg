@@ -8,7 +8,18 @@ const yerelAyar = (k) => { try { return localStorage.getItem(k); } catch { retur
 const YENI = (() => { try { const q = new URLSearchParams(location.search).get('yeni'); if (q === '0') sessionStorage.setItem('ko-yeni-api', '0'); else if (q === '1') sessionStorage.removeItem('ko-yeni-api'); return sessionStorage.getItem('ko-yeni-api') !== '0'; } catch { return true; } })();
 export const YENI_API = YENI;
 // Harita/ses/tablo dosyaları (Storage 'zones' kovası) şimdilik eski Supabase'te kalır; yeni API denemesinde de oradan okunur
-export const DEPO_URL = 'https://vjduauwcxpnlxztvjdin.supabase.co';
+// (k312) *.supabase.co bazı ülkelerde internet sağlayıcısınca engelleniyor (Hindistan, BAE …): doğrudan erişilemezse dosyalar kendi alan
+//   adımızdaki yedek yoldan (Cloudflare, functions/storage/…) alınır. Karar tarayıcıda saklanır; ilk açılışta arka planda sınanır.
+const DEPO_ASIL = 'https://vjduauwcxpnlxztvjdin.supabase.co';
+const DEPO_VEKIL = !YEREL && yerelAyar('ko-depo-vekil') === '1';
+export const DEPO_URL = DEPO_VEKIL ? location.origin : DEPO_ASIL;
+export const ZONES_URL = YEREL ? './zones' : DEPO_URL + '/storage/v1/object/public/zones';
+export function depoVekileGec() { try { if (DEPO_VEKIL || YEREL || sessionStorage.getItem('ko-depo-gecti')) return false; localStorage.setItem('ko-depo-vekil', '1'); sessionStorage.setItem('ko-depo-gecti', '1'); } catch { return false; } location.reload(); return true; }
+if (!YEREL && !DEPO_VEKIL && typeof window !== 'undefined') setTimeout(() => {   // arka plan sınaması: ağ hatası (DNS engeli) → yedek yola geç
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
+  fetch(DEPO_ASIL + '/storage/v1/object/public/zones/esya/zirh.tsv', { method: 'HEAD', mode: 'cors', cache: 'no-store', signal: c.signal })
+    .then(() => clearTimeout(t)).catch(() => { clearTimeout(t); fetch(location.origin + '/storage/v1/object/public/zones/esya/zirh.tsv', { method: 'HEAD', cache: 'no-store' }).then((r) => { if (r.ok) depoVekileGec(); }).catch(() => {}); });
+}, 1500);
 export const SUPABASE_URL = YEREL ? (yerelAyar('ko-yerel-url') || 'http://127.0.0.1:54321') : YENI ? 'https://api.euroko.pro' : 'https://vjduauwcxpnlxztvjdin.supabase.co';
 export const SUPABASE_KEY = YEREL ? (yerelAyar('ko-yerel-key') || YEREL_ANON) : YENI ? 'sb_publishable_PGEQl8iUWDBiqNTqitvz01_GW24t5tW' : 'sb_publishable_KJe03ql9wFwzRnewEGlIoA_HRvUZDJl';
 export const YEREL_KURULUM = YEREL;

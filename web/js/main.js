@@ -1,6 +1,6 @@
 // KO Web Client — v0: bölge yükleme, arazi, yürüme, kamera, mini harita
 import { tamEkranTik } from './tamekran-dugme.js';
-import { DUNYA_98 } from './config.js';   // (14.12) ?sunucu=98: 1299 test dünyası
+import { DUNYA_98 } from './config.js'; import { ZONES_URL, depoVekileGec } from './config.js';   // (14.12) ?sunucu=98: 1299 test dünyası
 import { emoYaz } from './emoticon.js';
 import { kurOyunSaati, gmSaat, oyunSaatiDegisti, koSaat } from './oyun-saati.js';
 import './arkaplan.js';   // gizli sekmede oyun sürer (worker zamanlayıcı) — ilk yüklenmeli
@@ -162,7 +162,7 @@ function eslantKapi() {
 }
 // Moradon sitenin içinde gelir; diğer haritalar Supabase Storage'daki "zones" kovasından yüklenir
 const LOCAL_ZONES = new Set();   // Moradon da Storage'da (yeni KO 2369 Moradon haritası, 2026-10)
-const REMOTE_ZONES = (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? './zones' : 'https://vjduauwcxpnlxztvjdin.supabase.co/storage/v1/object/public/zones');   // yerel kurulum (localhost): harita dosyaları site/zones klasöründen
+const REMOTE_ZONES = ZONES_URL;   // yerel kurulum (localhost): harita dosyaları site/zones klasöründen
 const ASSETS = params.get('assets') || (LOCAL_ZONES.has(HARITA) ? './assets/zones' : REMOTE_ZONES);
 const CHR_ASSETS = params.get('chr') || './assets/chr';
 
@@ -1882,6 +1882,7 @@ $('mini-dot').addEventListener('click', (e) => {
     window.__ko = { THREE, scene, camera, player, state, renderer, world, remotes, sb: BOOT?.sb, character: BOOT?.character, hud };   // hata ayıklama/test
   } catch (e) {
     console.error(e);
+    if (/supabase\.co/.test(e?.message || '') && depoVekileGec()) return;   // (k312) dosya sunucusuna erişilemedi (ülke / sağlayıcı engeli): yedek yoldan yeniden aç
     status('Error: ' + e.message);
   }
 })();
