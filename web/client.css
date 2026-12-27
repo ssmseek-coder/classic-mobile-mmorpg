@@ -6764,3 +6764,76 @@ html.ko-h1299 .ko-sb1299 [data-id="Text_HP"], html.ko-h1299 .ko-sb1299 [data-id=
 html.ko-h1299 .ko-sb1299 [data-id="Text_Position"] #konum { font-size: 12px; text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000; }
 /* (k325) KO 1299 Command penceresi (us_ka/el_cmdlist_us): liste kutuları 1299 yerleşimine göre (grup 141×209, komut 139×245; sağda 17 px kaydırma çubuğu) */
 .ko-cmdlist1299 .cmd-kutu { left: 1px !important; top: 2px !important; width: calc(100% - 20px) !important; height: calc(100% - 4px) !important; }
+/* ===== (k327) KO 1299 dokunmatik beceri kümesi (tablet.js kume12Kur): sağ altta büyük kılıç (R), çevresinde 1–8 yay dizilimi, üstte sayfa kutusu,
+   solda iksir küreleri (9, 10), altta kask (en yakın oyuncu) ve boğa başı (en yakın canavar). Dikey 1299 kısayol çubuğu dokunmatikte gizli. ===== */
+html.ko-dokunmatik.ko-h1299 .ko-hotkey, html.ko-k12 .ko-hotkey { visibility: hidden !important; pointer-events: none !important; }
+html.ko-k12 #ko-k12-kume {
+  position: fixed !important; left: auto !important; top: auto !important; inset: auto auto auto auto;
+  right: max(4px, env(safe-area-inset-right, 0px)) !important; bottom: var(--k12-alt, 70px) !important;
+  width: 300px !important; height: 330px !important; margin: 0 !important; padding: 0 !important; gap: 0 !important;
+  transform: scale(var(--k12-k, .85)) !important; transform-origin: 100% 100% !important; translate: none !important;
+  display: block !important; z-index: 3950 !important; background: none !important; border: 0 !important; box-shadow: none !important;
+  pointer-events: none !important; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+html.ko-k12 #ko-k12-kume .ko-mobile-layout, html.ko-k12 #ko-k12-kume .ko-mobile-side, html.ko-k12 #ko-k12-kume .ko-mobile-skillgrid { display: contents !important; }
+/* --cr / --cb: merkezin kümenin sağ / alt kenarına uzaklığı, --d: çap */
+html.ko-k12 #ko-k12-kume .slot[data-i], html.ko-k12 #ko-k12-kume .k12-o { --d: 55px; --cr: 100px; --cb: 100px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="1"] { --cr: 155px; --cb: 75px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="2"] { --cr: 145px; --cb: 136px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="3"] { --cr: 98px;  --cb: 177px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="4"] { --cr: 36px;  --cb: 179px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="5"] { --cr: 214px; --cb: 122px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="6"] { --cr: 191px; --cb: 179px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="7"] { --cr: 147px; --cb: 224px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="8"] { --cr: 88px;  --cb: 244px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="9"] { --cr: 262px; --cb: 182px; }
+html.ko-k12 #ko-k12-kume .slot[data-i="10"] { --cr: 279px; --cb: 120px; }
+html.ko-k12 #ko-k12-kume .k12-r { --d: 93px; --cr: 66px; --cb: 94px; }
+html.ko-k12 #ko-k12-kume .k12-oyuncu { --d: 53px; --cr: 277px; --cb: 58px; }
+html.ko-k12 #ko-k12-kume .k12-mob { --d: 53px; --cr: 216px; --cb: 62px; }
+html.ko-k12 #ko-k12-kume .slot[data-i] {
+  position: absolute !important; box-sizing: border-box !important; display: block !important;
+  inset: auto calc(var(--cr) - var(--d) / 2) calc(var(--cb) - var(--d) / 2) auto !important;
+  width: var(--d) !important; height: var(--d) !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+  border: 2px solid rgba(214, 214, 214, .62) !important; border-radius: 50% !important; overflow: visible !important;
+  background: radial-gradient(circle at 50% 40%, rgba(120, 120, 120, .28), rgba(40, 40, 40, .38) 70%) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), inset 0 0 6px rgba(0, 0, 0, .45) !important;
+  pointer-events: auto !important; touch-action: manipulation; cursor: pointer; transition: transform .06s ease-out;
+}
+html.ko-k12 #ko-k12-kume .slot[data-i]:active { transform: scale(.93); border-color: #fff !important; }
+html.ko-k12 #ko-k12-kume .slot[data-i].sag-tik { box-shadow: 0 0 0 2px #3aa0ff, 0 0 10px 3px rgba(58, 160, 255, .85) !important; }
+html.ko-k12 #ko-k12-kume .slot[data-i] .ikon { position: absolute !important; inset: 3px !important; width: auto !important; height: auto !important; display: block !important; border-radius: 50% !important; overflow: hidden !important; background-repeat: no-repeat; z-index: 1; }
+html.ko-k12 #ko-k12-kume .slot[data-i] .bekleme { position: absolute !important; inset: 0 !important; border-radius: 50% !important; pointer-events: none !important; z-index: 2; }
+/* boş yuvada tuş numarası ortada, büyük gri (ikon varsa altında kalır) */
+html.ko-k12 #ko-k12-kume .slot[data-i] .tus { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center; justify-content: center; z-index: 0;
+  font: 700 26px/1 'Arial Narrow', Arial, sans-serif !important; color: rgba(225, 225, 225, .82) !important; text-shadow: 0 1px 2px #000; background: none !important; border: 0 !important; }
+html.ko-k12 #ko-k12-kume .slot[data-i="9"] .tus, html.ko-k12 #ko-k12-kume .slot[data-i="10"] .tus { font-size: 20px !important; }
+html.ko-k12 #ko-k12-kume .slot[data-i] .ks-adet { position: absolute !important; left: 50% !important; right: auto !important; top: auto !important; bottom: -2px !important; transform: translateX(-50%); z-index: 4 !important;
+  white-space: nowrap; pointer-events: none; font: 800 15px/15px Arial, sans-serif !important; color: #fff !important;
+  text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 1px 1px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000; }
+/* sayfa kutusu: ‹ 1 › */
+html.ko-k12 #ko-k12-kume .ko-mobile-pages {
+  position: absolute !important; right: 12px !important; bottom: 289px !important; left: auto !important; top: auto !important; inset: auto 12px 289px auto !important;
+  width: 110px !important; height: 30px !important; box-sizing: border-box; margin: 0; padding: 0 4px; display: flex !important; align-items: center; justify-content: space-between;
+  border: 2px solid rgba(170, 178, 184, .9); border-radius: 3px; background: linear-gradient(180deg, rgba(74, 80, 84, .92), rgba(34, 38, 40, .92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 2px 5px rgba(0, 0, 0, .6); pointer-events: auto; touch-action: manipulation;
+}
+html.ko-k12 #ko-k12-kume .ko-mobile-pages button { appearance: none; -webkit-appearance: none; background: none; border: 0; margin: 0; padding: 0; width: 30px; height: 26px; display: grid; place-items: center; color: #f2f2f2; font: 700 22px/1 Arial, sans-serif; cursor: pointer; }
+html.ko-k12 #ko-k12-kume .ko-mobile-pages button:active { transform: scale(1.15); }
+html.ko-k12 #ko-k12-kume .ko-mobile-pages b { font: 700 19px/1 Arial, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+html.ko-k12 #ko-k12-kume .ko-mobile-pages .ko-mobile-drag-grip, html.ko-k12 #ko-k12-kume .ko-mobile-pages [data-lock] { display: none !important; }
+/* kılıç / kask / boğa başı */
+html.ko-k12 #ko-k12-kume .k12-o {
+  position: absolute; box-sizing: border-box; display: grid; place-items: center; margin: 0; padding: 0;
+  right: calc(var(--cr) - var(--d) / 2); bottom: calc(var(--cb) - var(--d) / 2); width: var(--d); height: var(--d); border-radius: 50%;
+  appearance: none; -webkit-appearance: none; pointer-events: auto; touch-action: none; cursor: pointer; z-index: 3; transition: transform .06s ease-out, filter .06s ease-out;
+  border: 3px solid #bfc3c6; background: radial-gradient(circle at 50% 35%, #4a4d50, #202224 70%);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 2px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .7);
+}
+html.ko-k12 #ko-k12-kume .k12-o svg { width: 66%; height: 66%; display: block; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .8)); }
+html.ko-k12 #ko-k12-kume .k12-o.basili { transform: scale(.91); filter: brightness(1.35); }
+html.ko-k12 #ko-k12-kume .k12-r {
+  border: 4px solid #c9cdd0; background: radial-gradient(circle at 50% 40%, #d2463c 0%, #b0281f 58%, #7d140e 100%);
+  box-shadow: 0 0 0 2px #2a2a2a, 0 0 0 6px #8e9396, 0 0 0 7px #222, inset 0 0 0 3px rgba(0, 0, 0, .35), 0 4px 10px rgba(0, 0, 0, .7);
+}
+html.ko-k12 #ko-k12-kume .k12-r svg { width: 74%; height: 74%; }

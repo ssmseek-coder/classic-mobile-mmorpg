@@ -27,7 +27,7 @@ function konumOku(anahtar) {
 function konumYaz(anahtar, p) {
   try { localStorage.setItem(anahtar + '-' + ekranYonu(), JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y) })); } catch {}
 }
-const MOBIL_ENGEL = '.ko-chat, .ko-info, .ko-task, .ko-hp, .ko-mini, #ko-atak, #ko-mobile-skills';
+const MOBIL_ENGEL = '.ko-chat, .ko-info, .ko-task, .ko-hp, .ko-mini, #ko-atak, #ko-mobile-skills, #ko-k12-kume, .ko-cmd1299, .ko-sb1299';
 function mobilEngeller(haric) {
   const out = [];
   for (const n of document.querySelectorAll(MOBIL_ENGEL)) {
@@ -135,10 +135,12 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   if (state && dokunmatik()) {
     // (k324) KO 1299 HUD: telefonda yalnız joystick (kumandaKur) + kamera jestleri; beceri tekerleği (mobilBeceriKur) ve Myko HUD kurulmaz —
     //   beceriler 1299 kısayol çubuğundan, saldırı çift dokunuş / komut şeridindeki Attack düğmesi ile
-    jestKur(state); hoverKur(); kumandaKur(state); mobilUstSeritTemizle(); mobilBeceriTemizle();
+    // (k327) telefon / tablet: dikey 1299 kısayol çubuğu yerine sağ altta yuvarlak beceri kümesi (8 yuva + sayfa, 2 iksir yuvası,
+    //   büyük kılıç = R saldırı, boğa başı = en yakın canavarı seç, kask = en yakın oyuncuyu seç)
+    jestKur(state); hoverKur(); kumandaKur(state); mobilUstSeritTemizle(); mobilBeceriKur(state); kume12Kur(state);
     import('./myko.js').then((m) => { mykoModul = m; m.mykoKaldir(); }).catch(() => {});
   } else {
-    jest?.(); jest = null; hover?.(); hover = null;
+    jest?.(); jest = null; hover?.(); hover = null; kume12Kaldir();
     mykoModul?.mykoKaldir();
     kumanda?.(); kumanda = null; mobilBeceriTemizle();
     if (state) state.joy = null;
@@ -530,7 +532,7 @@ function mobilBeceriKur(state) {
    };
    viewportDuzelt();
   let page = 1;
-  const yaz = () => { pages.querySelector('b').textContent = 'F' + page; };
+  const yaz = () => { pages.querySelector('b').textContent = (document.documentElement.classList.contains('ko-k12') ? '' : 'F') + page; };
   pages.addEventListener('click', (e) => {
     const d = Number(e.target.closest('[data-page]')?.dataset.page || 0); if (!d) return;
     page = ((page - 1 + d + 8) % 8) + 1;
@@ -586,3 +588,51 @@ function hoverKur() {
     addEventListener('pointerup', bit, true); addEventListener('pointercancel', bit, true);
   } catch {}
 })();
+
+// ===== (k327) KO 1299 dokunmatik beceri kümesi =====
+// mobilBeceriKur'un kurduğu gerçek yuva düğümleri (#ko-mobile-skills) bu kümeye alınır: 1–8 kılıcın çevresinde yay, 9–10 solda iksir küreleri.
+// Görünüm client.css html.ko-k12 #ko-k12-kume. Kılıç = R (saldırı), boğa başı = en yakın canavar, kask = en yakın oyuncu.
+const SVG_K12_KILIC = '<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="#f4efe8" stroke="#4a0f0a" stroke-width="1.8" stroke-linejoin="round">'
+  + '<g transform="rotate(45 32 32)"><path d="M32 2l5 6v31h-10V8z"/><path d="M19 39h26v5H19z"/><path d="M29 44h6v10h-6z"/><circle cx="32" cy="57.5" r="3.5"/></g>'
+  + '<g transform="rotate(-45 32 32)"><path d="M32 2l5 6v31h-10V8z"/><path d="M19 39h26v5H19z"/><path d="M29 44h6v10h-6z"/><circle cx="32" cy="57.5" r="3.5"/></g></g></svg>';
+const SVG_K12_KASK = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f4f4f4" d="M16 3C9.5 3 6 8.2 6 14.5V27h5.2v-9.5h2.6V29h4.4V17.5h2.6V27H26V14.5C26 8.2 22.5 3 16 3z"/></svg>';
+const SVG_K12_BOGA = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#f4f4f4" d="M3 5c0 5 2.5 8 6.5 8.6L9 16c0 6 3 11 7 12 4-1 7-6 7-12l-.5-2.4C26.5 13 29 10 29 5c-2 3-4.5 4.5-8 4.4C19.6 8.5 17.9 8 16 8s-3.6.5-5 1.4C7.5 9.5 5 8 3 5z"/>'
+  + '<path fill="#2a2a2a" d="M11.5 16.5l3 1.5-3 1.2zM20.5 16.5l-3 1.5 3 1.2zM14 24h4l-2 1.6z"/></svg>';
+let kume12 = 0;
+function kume12Kaldir() {
+  clearInterval(kume12); kume12 = 0;
+  const k = document.getElementById('ko-k12-kume'); if (k) { k.id = 'ko-mobile-skills'; k.querySelectorAll('.k12-o').forEach((b) => b.remove()); }
+  document.documentElement.classList.remove('ko-k12');
+}
+function kume12Kur(state) {
+  if (kume12) return;
+  const root = document.documentElement;
+  const dugme = (ad, sinif, svg, etiket, f) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'k12-o ' + sinif; b.dataset.k12 = ad; b.innerHTML = svg; b.title = etiket; b.setAttribute('aria-label', etiket);
+    b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); b.classList.add('basili'); setTimeout(() => b.classList.remove('basili'), 140); try { f(); } catch (er) { console.warn('küme', er); } navigator.vibrate?.(8); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); }); b.addEventListener('contextmenu', (e) => e.preventDefault());
+    return b;
+  };
+  const yerlestir = (k) => {
+    const w = innerWidth, h = innerHeight, dikey = h > w;
+    const ust = (sec) => { let t = h; for (const el of document.querySelectorAll(sec)) { if (!el.getClientRects().length || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height > 4 && r.width > 4) t = Math.min(t, r.top); } return t; };
+    const cmd = ust('.ko-cmd1299 .ko-cmd1299-yari');
+    // dikey: sohbet / bilgi kutusu tüm genişliği kaplıyor → küme onların üstünde; yatay: komut şeridinin hemen üstü
+    const taban = dikey ? Math.min(cmd, ust('.ko-chat, .ko-info')) : cmd;
+    root.style.setProperty('--k12-alt', Math.max(4, Math.round(h - taban + 4)) + 'px');
+    const kk = Math.max(0.6, Math.min(1.05, Math.min(w, h) / (dikey ? 470 : 400)));
+    root.style.setProperty('--k12-k', kk.toFixed(3));
+    void k;
+  };
+  const tik = () => {
+    const k = document.getElementById('ko-mobile-skills') || document.getElementById('ko-k12-kume'); if (!k) return;
+    if (k.id !== 'ko-k12-kume') { k.id = 'ko-k12-kume'; root.classList.add('ko-k12'); k.querySelector('.ko-mobile-pages b')?.replaceChildren(String((k.querySelector('.ko-mobile-pages b')?.textContent || '1').replace(/\D/g, '') || 1)); setTimeout(() => state?.kisayol?.ciz?.(), 300); }
+    if (!k.querySelector('[data-k12="R"]')) k.append(
+      dugme('oyuncu', 'k12-oyuncu', SVG_K12_KASK, 'Select nearest player', () => state?.enYakinOyuncuSec?.()),
+      dugme('mob', 'k12-mob', SVG_K12_BOGA, 'Select nearest monster', () => state?.combat?.selectNearestTarget?.()),
+      dugme('R', 'k12-r', SVG_K12_KILIC, 'Attack (R)', () => state?.combat?.attack?.()));
+    document.querySelectorAll('.ko-hotkey').forEach((el) => el.classList.add('ko-mobile-hotkey-hidden'));
+    yerlestir(k);
+  };
+  tik(); kume12 = setInterval(tik, 500);
+}

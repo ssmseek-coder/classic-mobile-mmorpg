@@ -596,7 +596,27 @@ addEventListener('keyup', (e) => state.keys.delete(e.code));
 addEventListener('blur', () => state.keys.clear());
 
 let drag = null;
-state.fareYurut = () => !!(drag && drag.yurut && drag.btn === 0);   // (4.11) fareyi basılı tutarak yürüme: menzildeki hedefe yetenek durmadan / dönmeden atılır
+state.fareYurut = () => !!(drag && drag.yurut && drag.btn === 0);
+// (k327) dokunmatik kümedeki kask düğmesi: 40 m içindeki en yakın oyuncu seçilir; aynı düğmeye tekrar basınca sıradaki oyuncu
+state.enYakinOyuncuSec = () => {
+  const L = [];
+  for (const [id, r] of remotes) {
+    if (!r?.obj || r.hayalet || r.obj.visible === false) continue;
+    const o = r.obj.position, d = Math.hypot(player.position.x - o.x, player.position.z - o.z);
+    if (d <= 40) L.push({ id, r, d });
+  }
+  if (!L.length) { hud.info?.('There is no player nearby.'); return false; }
+  L.sort((a, b) => a.d - b.d);
+  const simdi = String(state.arena?.secili ?? state.seciliOyuncu?.id ?? '');
+  const i = L.findIndex((x) => String(x.id) === simdi), s = L[i >= 0 ? (i + 1) % L.length : 0];
+  state.towers?.anitBirak?.(); state.npcs?.select?.(null);
+  if (state.arena?.saldirabilir?.(s.id)) { state.combat?.clearTarget?.(); state.arena.oyuncuSec?.(s.id); return true; }
+  const m = s.r.meta || {}, bot = !!m.bot;
+  state.arena?.birak?.(); state.seciliOyuncu = { id: String(s.id), meta: m, ...(bot ? { bot: true } : {}) }; state.combat?.clearTarget?.();
+  hud.target?.(bot ? { name: m.name || 'Asgard Bot', level: m.level, hp: 1, max_hp: 1, enemy: false, bot: true, id: String(s.id), nation: m.nation }
+    : { name: m.name || 'Oyuncu', level: m.level, hp: s.r.hp ?? 1, max_hp: s.r.max_hp ?? 1, enemy: Number(m.nation) > 0 && Number(m.nation) !== Number(BOOT?.character?.nation), oyuncu: true, id: String(s.id), nation: m.nation });
+  return true;
+};   // (4.11) fareyi basılı tutarak yürüme: menzildeki hedefe yetenek durmadan / dönmeden atılır
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });   // tekerlek tıklaması tarayıcının otomatik kaydırmasını açmasın
 function koPointerDown(e) {
