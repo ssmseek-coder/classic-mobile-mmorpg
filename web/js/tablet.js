@@ -96,7 +96,8 @@ export function tamEkranDegis() {
       return Promise.resolve();
     }
     const request = e.requestFullscreen || e.webkitRequestFullscreen;
-    if (request) return Promise.resolve(request.call(e, { navigationUI: 'hide' })).catch(() => e.classList.add('ko-css-tam-ekran'));
+    // (k333) Android: tam ekrana geçince yön yataya kilitlenir (iOS desteklemez; orada dikey uyarı örtüsü oyun.html #ko-yatay-zorla)
+    if (request) return Promise.resolve(request.call(e, { navigationUI: 'hide' })).then(() => { try { if (document.documentElement.classList.contains('ko-mobil-cihaz')) screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {} }).catch(() => e.classList.add('ko-css-tam-ekran'));
     e.classList.add('ko-css-tam-ekran');
     anaEkranIpucu();
     return Promise.resolve();

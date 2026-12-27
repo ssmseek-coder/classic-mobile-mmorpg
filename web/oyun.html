@@ -56,6 +56,21 @@
   }
 })();
 </script>
+<script>
+/* (k333) telefon / tablette (iPhone, iPad, Android) oyun yalnız yatay: dikey tutulunca oyun örtülür, "cihazı yan çevir" yazar */
+(function () { try {
+  var ua = navigator.userAgent || '', dok = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || /iPhone|iPad|iPod|Android|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (dok) document.documentElement.classList.add('ko-mobil-cihaz');
+} catch (e) {} })();
+</script>
+<style>
+#ko-yatay-zorla { display: none; position: fixed; inset: 0; z-index: 2147483646; background: radial-gradient(circle at 50% 40%, #1a140c, #05070c 70%); color: #f0dfae;
+  flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font: 600 18px/1.35 Georgia, serif; touch-action: none; -webkit-user-select: none; user-select: none; }
+#ko-yatay-zorla small { font: 400 13px/1.3 Arial, sans-serif; color: #b9a882; }
+#ko-yatay-zorla svg { width: 92px; height: 92px; animation: ko-yz-don 2.4s ease-in-out infinite; }
+@keyframes ko-yz-don { 0%, 25% { transform: rotate(0deg); } 55%, 100% { transform: rotate(-90deg); } }
+@media (orientation: portrait) { html.ko-mobil-cihaz #ko-yatay-zorla { display: flex; } }
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b12">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,8 +81,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z' fill='%23e8b84a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://vjduauwcxpnlxztvjdin.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://vjduauwcxpnlxztvjdin.supabase.co">
-<link rel="stylesheet" href="client.css?v=ko981215k332">
-<link rel="stylesheet" href="myko.css?v=ko981215k332">
+<link rel="stylesheet" href="client.css?v=ko981215k333">
+<link rel="stylesheet" href="myko.css?v=ko981215k333">
 <script>
 // KO: oyun yükleme ekranındayken F5 → girişe dön (yükleme bitince main.js işareti siler; kodun yaptığı bölge geçişleri "reload" değildir)
 (function () { try {
@@ -80,7 +95,7 @@
 <script>
 // Derleme sürümü (build.mjs yazar). assets/ istekleri her açılışta sunucuya doğrulatılır (değişmediyse 304),
 // görsellere ?v=<sürüm> eklenir: yeni yayında eski önbellek asla kullanılmaz.
-window.KO_SURUM = 'my60x1lr';
+window.KO_SURUM = 'my61kuct';
 window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('__') < 0 ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'v=' + window.KO_SURUM : u; };
 (function () {
   var of = window.fetch;
@@ -113,13 +128,14 @@ window.KO_V = function (u) { return window.KO_SURUM && window.KO_SURUM.indexOf('
 </script>
 </head>
 <body>
+<div id="ko-yatay-zorla" role="alert"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="52" rx="5" fill="none" stroke="#e8b84a" stroke-width="3"/><circle cx="32" cy="51" r="2.5" fill="#e8b84a"/><path d="M10 40a24 24 0 0 1 6-22" fill="none" stroke="#e8b84a" stroke-width="2.5" stroke-linecap="round"/><path d="M12 15l4 3-5 2" fill="none" stroke="#e8b84a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Lütfen cihazınızı yatay çevirin</div><small>Please rotate your device to landscape.<br>EUROKO yalnız yatay ekranda oynanır.</small></div>
 <canvas id="sahne"></canvas>
 
 <div id="yukleniyor"><div class="kutu"><div class="baslik">ASGARD</div><div class="cubuk"><i></i></div><div id="yukleniyor-yazi">Starting…</div></div></div>
 <script>document.getElementById('yukleniyor').classList.add('ko-yukle');   // "Knight Online yükleniyor" kutusu yok: siyah ekran → KO giriş penceresi</script>
 
-<script type="module" src="js/boot.js?v=ko981215k332"></script>
-<script type="module" src="js/main.js?v=ko981215k332"></script>
+<script type="module" src="js/boot.js?v=ko981215k333"></script>
+<script type="module" src="js/main.js?v=ko981215k333"></script>
 <script>
 /* ana ekran (standalone) iPhone: ekran ölçüleri sohbet bilgi satırına yazılır (HUD / alt şerit sorunu için) */
 (function () {
