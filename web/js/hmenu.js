@@ -67,16 +67,16 @@ export function initHMenu({ state, hud }) {
     if (!kutu) {
       kutu = document.createElement('div'); kutu.className = 'cmd-kutu ' + cls; ls.prepend(kutu);
       const sc = ls.querySelector(':scope > .kui-sc'), btn = [...(sc?.querySelectorAll(':scope > .kui-btn') || [])].sort((a, b) => parseFloat(a.style.top) - parseFloat(b.style.top));
-      const tr = sc?.querySelector(':scope > .kui-tr'), tut = [...(tr?.children || [])].find((e) => e.style.height === '25px');
+      const tr = sc?.querySelector(':scope > .kui-tr'), tut = [...(tr?.children || [])].find((e) => e.style.height === '25px') || tr?.children?.[1], TH = parseFloat(tut?.style.height) || 25;   // kaydırma tutamağı: 2369'da 25, 1299'da 16 px
       const SAT = 18, gor = () => Math.floor(kutu.clientHeight / SAT);
       kutu._kay = (d) => { kutu.scrollTop = Math.max(0, Math.min(kutu.scrollHeight - kutu.clientHeight, kutu.scrollTop + d * SAT)); };
-      kutu.addEventListener('scroll', () => { if (!tut || !tr) return; const m = kutu.scrollHeight - kutu.clientHeight, a = tr.clientHeight - 25; tut.style.top = (m > 0 ? Math.round(kutu.scrollTop / m * a) : 0) + 'px'; });
+      kutu.addEventListener('scroll', () => { if (!tut || !tr) return; const m = kutu.scrollHeight - kutu.clientHeight, a = tr.clientHeight - TH; tut.style.top = (m > 0 ? Math.round(kutu.scrollTop / m * a) : 0) + 'px'; });
       kutu.addEventListener('wheel', (e) => { e.preventDefault(); kutu._kay(Math.sign(e.deltaY) * 3); }, { passive: false });
       btn[0]?.classList.add('kui-tik'); btn[1]?.classList.add('kui-tik');
       if (btn[0]) btn[0].onclick = (e) => { e.stopPropagation(); kutu._kay(-1); };
       if (btn[1]) btn[1].onclick = (e) => { e.stopPropagation(); kutu._kay(1); };
       if (tut && tr) tut.addEventListener('pointerdown', (e) => {
-        e.stopPropagation(); e.preventDefault(); const y0 = e.clientY, s0 = kutu.scrollTop, m = kutu.scrollHeight - kutu.clientHeight, a = tr.clientHeight - 25;
+        e.stopPropagation(); e.preventDefault(); const y0 = e.clientY, s0 = kutu.scrollTop, m = kutu.scrollHeight - kutu.clientHeight, a = tr.clientHeight - TH;
         const mv = (ev) => { if (a > 0) kutu.scrollTop = s0 + (ev.clientY - y0) / a * m; };
         const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
         addEventListener('pointermove', mv); addEventListener('pointerup', up);
@@ -113,8 +113,11 @@ export function initHMenu({ state, hud }) {
   }
 
   const hazir = ekUI('cmdui').then((ok) => {
-    if (!ok || !hasLayout('re_cmdlist')) return false;
-    W = buildLayout('re_cmdlist', { className: 'ko-cmdlist ko-pencere' }); W.el.hidden = true;
+    // (k325) KO 1299 HUD'unda 1299 istemcisinin kendi Command penceresi (UI_US ka/el_cmdlist_us: aynı list_curtailment / list_content / btn_cancel)
+    const u = document.documentElement.dataset.ulus1299, ad1299 = u ? `us_${u}_cmdlist_us` : null;
+    const ad = ad1299 && hasLayout(ad1299) ? ad1299 : 're_cmdlist';
+    if (!hasLayout(ad)) return false;
+    W = buildLayout(ad, { className: 'ko-cmdlist ko-pencere' + (ad === ad1299 ? ' ko-cmdlist1299' : '') }); W.el.hidden = true;
     (document.getElementById('kohud') || document.body).append(W.el);
     W.el.addEventListener('pointerdown', (e) => e.stopPropagation());
     W.click('btn_cancel', () => ac(false));

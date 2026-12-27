@@ -6751,4 +6751,16 @@ html.ko-h1299 .ko-hotkey.ko-hotkey-us { width: 80px !important; height: 350px !i
 html.ko-h1299 .ko-hotkey.ko-hotkey-us:not(.serbest) { right: 4px !important; left: auto !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%); }
 /* (k324) dokunmatik: 1299 kısayol yuvaları parmakla basılabilir boyutta (~40 px), durum çubuğu ekran zoom'undan bağımsız */
 html.ko-dokunmatik.ko-h1299 .ko-hotkey.ko-hotkey-us { scale: calc(1.25 / var(--ko-hud-zoom, 1)) !important; transform-origin: 100% 50% !important; }
-html.ko-dokunmatik.ko-h1299 .ko-sb1299 { scale: min(calc(.95 / var(--ko-hud-zoom, 1)), calc(100vw / 360px / var(--ko-hud-zoom, 1))); }
+/* (k325) durum çubuğu: tam opak (yarı saydam görünüyordu), dar ekranda JS ölçeği (--sb-k), HP / MP / EXP yazıları çubuğun üstünde ortalı ve okunur */
+html.ko-h1299 .ko-sb1299, html.ko-h1299 .ko-sb1299 * { opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important; }
+html.ko-h1299 .ko-sb1299 { z-index: 4500 !important; isolation: isolate; }
+html.ko-h1299 .ko-sb1299.olcekli { scale: var(--sb-k, 1) !important; }
+html.ko-h1299 .ko-sb1299 [data-id="Text_HP"] { top: 5px !important; height: 13px !important; left: 156px !important; width: 118px !important; }
+html.ko-h1299 .ko-sb1299 [data-id="Text_MSP"] { top: 23px !important; height: 12px !important; left: 155px !important; width: 118px !important; }
+html.ko-h1299 .ko-sb1299 [data-id="Text_ExpP"] { top: 5px !important; height: 13px !important; left: 5px !important; width: 117px !important; }
+html.ko-h1299 .ko-sb1299 [data-id="Text_HP"], html.ko-h1299 .ko-sb1299 [data-id="Text_MSP"], html.ko-h1299 .ko-sb1299 [data-id="Text_ExpP"] {
+  z-index: 3; font: bold 12px Arial, sans-serif !important; line-height: 1 !important; letter-spacing: 0; overflow: visible !important;
+  text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000, 1px 1px 1px #000 !important; }
+html.ko-h1299 .ko-sb1299 [data-id="Text_Position"] #konum { font-size: 12px; text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000; }
+/* (k325) KO 1299 Command penceresi (us_ka/el_cmdlist_us): liste kutuları 1299 yerleşimine göre (grup 141×209, komut 139×245; sağda 17 px kaydırma çubuğu) */
+.ko-cmdlist1299 .cmd-kutu { left: 1px !important; top: 2px !important; width: calc(100% - 20px) !important; height: calc(100% - 4px) !important; }

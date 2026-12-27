@@ -14,7 +14,7 @@ export function hud1299Kur({ hud, layer, ulus }) {
   const sbAd = `us_${u}_statebar_us`, cmdAd = `us_${u}_cmd_us`;
   if (!hasLayout(sbAd) || !hasLayout(cmdAd) || !layer) return false;
   kurulu = true;
-  document.documentElement.classList.add('ko-h1299');
+  document.documentElement.classList.add('ko-h1299'); document.documentElement.dataset.ulus1299 = u;   // hmenu.js: 1299 Command penceresi (us_<u>_cmdlist_us)
 
   // ---- durum çubuğu + mini harita (sol üst)
   const sb = buildLayout(sbAd, { className: 'ko-sb1299' }); layer.append(sb.el);
@@ -62,20 +62,26 @@ export function hud1299Kur({ hud, layer, ulus }) {
     kap.classList.toggle('dar', dar);
     document.documentElement.style.setProperty('--cmd-k', String(k));
     document.documentElement.style.setProperty('--cmd-h', Math.round((dar ? 114 : 57) * k) + 'px');
+    // (k325) durum çubuğu (340 px) dar ekranda genişliğin ~%64'ü: HP / MP / EXP yazıları okunur boyutta kalır, ekrandan taşmaz
+    sb.el.classList.toggle('olcekli', dar);
+    document.documentElement.style.setProperty('--sb-k', String(Math.min(1.25, w * 0.64 / 340) / z));
   };
   olcekle(); addEventListener('resize', olcekle, { passive: true }); window.visualViewport?.addEventListener('resize', olcekle, { passive: true });
   const cmd = { click: (id, f) => { cmdL.click(id, f); cmdR.click(id, f); }, all: (id) => [...cmdL.all(id), ...cmdR.all(id)], show: (id, v) => { cmdL.show(id, v); cmdR.show(id, v); } };
   const panel = (m) => hud.panel?.(m) || document.querySelector(`#menu [data-m="${m}"]`)?.click();
+  const komut = (k) => { const st = hud._state; if (st?.koKomut?.calistir) return st.koKomut.calistir('/' + k); hud.info?.('Commands are loading.'); };
   const tus = (code, key) => { const o = { code, key, bubbles: true, cancelable: true }; dispatchEvent(new KeyboardEvent('keydown', o)); dispatchEvent(new KeyboardEvent('keyup', o)); };
   const ISLEM = {
     btn_inventory: ['Inventory (I)', () => panel('envanter')],
     btn_character: ['Character (U)', () => panel('karakter')],
     btn_skill: ['Skill (K)', () => panel('beceri')],
-    btn_option: ['Command list', () => panel('sismenu')],
+    // (k325) KO 1299 CUICmd: Command → komut listesi penceresi (CUICmdList; H menüsü)
+    btn_option: ['Command (H)', () => { if (hud._state?.hmenu?.ac) hud._state.hmenu.ac(); else tus('KeyH', 'h'); }],
     btn_exit: ['Exit', () => panel('sistem')],
     btn_camera: ['Camera', () => { const st = hud._state; if (st) { st.camDist = st.camDist > 12 ? 7 : st.camDist > 6 ? 3.5 : 16; } }],   // KO: kamera görüş mesafesi (yakın / orta / uzak)
-    btn_invite: ['Party invite', () => panel('parti')],
-    btn_disband: ['Leave party', () => panel('parti')],
+    // (k325) KO 1299 CUICmd: Invite → seçili oyuncuya parti daveti (/Party); Disband → partiden ayrıl (/Quit_party)
+    btn_invite: ['Invite', () => komut('party')],
+    btn_disband: ['Disband', () => komut('quit_party')],
     btn_attack: ['Attack (R)', () => tus('KeyR', 'r')],
     btn_sit: ['Sit (C)', () => hud._otur?.()],
     btn_stand: ['Stand (C)', () => hud._otur?.()],
@@ -87,7 +93,8 @@ export function hud1299Kur({ hud, layer, ulus }) {
   for (const [id, [t, f]] of Object.entries(ISLEM)) { cmd.click(id, f); cmd.all(id).forEach((e) => (e.title = t)); }
   cmd.show('btn_stand', false); cmd.show('btn_disband', false);
   // yürü / koş düğmesi: KO'da aynı yerde iki düğme; şu anki kipin tersi görünür
-  const kip = () => { const kos = !!hud._state?.run; cmd.show('btn_walk', kos); cmd.show('btn_run', !kos); };
+  // Invite / Disband aynı yerde (KO CUICmd): partideyken Disband, değilken Invite
+  const kip = () => { const kos = !!hud._state?.run; cmd.show('btn_walk', kos); cmd.show('btn_run', !kos); const p = !!hud._state?.parti?.partide; cmd.show('btn_disband', p); cmd.show('btn_invite', !p); };
   kip(); addEventListener('keydown', (e) => { if (e.code === 'KeyT') setTimeout(kip, 0); }); setInterval(kip, 1500);
   // otur / kalk düğmesi durumu (dinlen.js hud._oturuyor bildirir)
   addEventListener('ko-otur', (e) => { const o = !!e.detail; cmd.show('btn_sit', !o); cmd.show('btn_stand', o); });
