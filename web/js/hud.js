@@ -1495,6 +1495,21 @@ function fillSkill() {
   YP?.render();
 }
 
+// (k331) ortada kısa yazılar
+const ORTA_TUR = new Set(['o', 'iska', 'ben', 'atak-dur', 'kullan', 'harca', 'iyi', 'minor-heal', 'hata']);
+function ortaYazi(text, kind) {
+  const t = Array.isArray(text) ? text.map((p) => (Array.isArray(p) ? p[0] : p)).join('') : String(text ?? '');
+  if (!t.trim()) return;
+  let kap = document.getElementById('orta-yazi');
+  if (!kap) { kap = document.createElement('div'); kap.id = 'orta-yazi'; document.body.append(kap); }
+  // aynı yazı hâlâ ekrandaysa yenisi eklenmez, süresi uzar (art arda aynı uyarı)
+  const ayni = [...kap.children].find((d) => d.textContent === t && !d.classList.contains('git'));
+  const d = ayni || document.createElement('div');
+  if (!ayni) { d.className = 'oy ' + kind; d.textContent = t; kap.append(d); while (kap.children.length > 3) kap.firstChild.remove(); }
+  clearTimeout(d._t1); clearTimeout(d._t2); d.classList.remove('git');
+  const sure = kind === 'hata' ? 3200 : 2200;
+  d._t1 = setTimeout(() => d.classList.add('git'), sure); d._t2 = setTimeout(() => d.remove(), sure + 450);
+}
 export const hud = {
   /** (3.11) tüccar / depo açılınca envanteri hızla kapat (kayma animasyonu kısa) */
   kapatPanel(ad) {
@@ -1644,6 +1659,9 @@ export const hud = {
     else if (Array.isArray(text)) text = text.map((p) => (typeof p === 'string' ? enMesaj(p) : Array.isArray(p) && typeof p[0] === 'string' ? [enMesaj(p[0]), ...p.slice(1)] : p));
     // aynı uyarı (hata) kısa sürede iki kez gelirse (ör. aynı anda kullanılamayan yetenek: yerel denetim + sunucu yanıtı) bir kez yazılır
     if (kind === 'hata') { const t = performance.now(); if (hud._sonHata === text && t - (hud._sonHataT || 0) < 1500) return; hud._sonHata = text; hud._sonHataT = t; }
+    // (k331) kendi vuruş / ıska / aldığın hasar / yetenek-iksir kullanımı / iyileşme / uyarı mesajları: işlem bilgileri kutusuna yazılmaz,
+    //   ekranın ortasında (karakterin altında) kısa süre görünüp kaybolur (myko tarzı)
+    if (ORTA_TUR.has(kind)) { ortaYazi(text, kind); return; }
     const box = $('bilgi-mesajlar');
     if (!box) { (hud._iq ||= []).push([text, kind]); return; }
     if (hud._iq) { const q = hud._iq; hud._iq = null; for (const [t, k] of q) hud.info(t, k); }

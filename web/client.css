@@ -6837,3 +6837,14 @@ html.ko-k12 #ko-k12-kume .k12-r {
   box-shadow: 0 0 0 2px #2a2a2a, 0 0 0 6px #8e9396, 0 0 0 7px #222, inset 0 0 0 3px rgba(0, 0, 0, .35), 0 4px 10px rgba(0, 0, 0, .7);
 }
 html.ko-k12 #ko-k12-kume .k12-r svg { width: 74%; height: 74%; }
+/* (k331) ekran ortasında kısa yazılar (hud.js ortaYazi): kendi vuruş, ıska, aldığın hasar, yetenek / iksir kullanımı, iyileşme, uyarılar */
+#orta-yazi { position: fixed; left: 50%; top: 66%; transform: translateX(-50%); z-index: 3800; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; width: min(92vw, 560px); }
+#orta-yazi .oy { font: 600 14px/1.25 Arial, sans-serif; color: #fff; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000, 0 1px 3px rgba(0, 0, 0, .8); transition: opacity .4s ease-out, transform .4s ease-out; }
+#orta-yazi .oy.git { opacity: 0; transform: translateY(-6px); }
+#orta-yazi .oy.atak-dur { color: #34e8ff; }
+#orta-yazi .oy.kullan { color: #ffe36a; }
+#orta-yazi .oy.iyi, #orta-yazi .oy.minor-heal { color: #7fb8ff; }
+#orta-yazi .oy.ben, #orta-yazi .oy.harca, #orta-yazi .oy.hata { color: #ff6a5a; }
+#orta-yazi .oy.iska { color: #d0d0d0; }
+@media (max-width: 760px), (max-height: 500px) { #orta-yazi .oy { font-size: 12px; } }

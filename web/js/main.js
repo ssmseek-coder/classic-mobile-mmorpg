@@ -1741,7 +1741,8 @@ $('mini-dot').addEventListener('click', (e) => {
         // envanter (KO çanta yuvaları) + KO statü sistemi
         YUKLE.push(import('./envanter.js').then(({ initInventory }) => initInventory({ sb: BOOT.sb, character: BOOT.character, hud, onceden: INV_ON, gmMi: () => !!state.ghost, onDonusum: (num) => state.donusumApi?.ac(num), onPet: { esyaMi: (it) => state.pet?.esyaMi(it), kullan: (s, it) => state.pet?.kullan(s, it), kisayol: () => state.kisayol }, onStats: (d) => state.combat?.applyStats?.(d),
           onUse: (d, it) => {   // iksir / parşömen kullanıldı
-            if (d.miktar || d.heal) state.gorunmez?.boz?.('iksir kullandın');   // KO: iksir görünmezliği kaldırır (hız parşömeni gibi güçlendirmeler kaldırmaz)
+            if (d.miktar || d.heal) state.gorunmez?.boz?.('iksir kullandın');
+            if (d.miktar || d.heal || d.buff != null) hud.info?.(`Using ${it?.strName || 'item'}`, 'kullan');   // (k331) ortada kısa yazı: "Using Premium Potion HP"   // KO: iksir görünmezliği kaldırır (hız parşömeni gibi güçlendirmeler kaldırmaz)
             state.combat?.applyStats?.({ hp: d.hp, mp: d.mp, max_hp: d.max_hp, max_mp: d.max_mp });
             if (!d.fx || !sesFxVar(d.fx)) sesCal(110, player.position);   // KO itemeat.ogg (efektin kendi sesi yoksa)
             if (d.fx) { state.efekt?.(d.fx, player.position, { follow: () => player.position, boyut: 0.8, enFazla: 2.5 }); state.net?.fx?.({ k: 'b', id: d.fx, b: 0.8, e: 2.5 }); }   // iksir efekti herkeste
