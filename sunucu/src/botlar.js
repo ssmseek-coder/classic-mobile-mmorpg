@@ -17,9 +17,9 @@ const DAGILIM = [
   { zone: 'elmo2004', n: 0, ulus: 2, sev: [35, 70], parti: false, spot: true },
   { zone: 'karus2004', n: 0, ulus: 1, sev: [35, 70], parti: false, spot: true },
   { zone: 'freezone_b', n: 30, ulus: 0, sev: [60, 70], parti: false, pk: true },   // (k205) seviye sınırı 70
-  { zone: 'moradon', n: 50, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k309) 50 tezgâh (376, 393) çevresinde 25 m içinde   // (k193) 50 pazarcı, Moradon örsünün çevresinde
+  { zone: 'moradon', n: 0, ulus: 0, sev: [40, 70], parti: false, pazar: true, ek: 'pz' },   // (k330) pazar botları kaldırıldı (eskiden 50)   // (k309) 50 tezgâh (376, 393) çevresinde 25 m içinde   // (k193) 50 pazarcı, Moradon örsünün çevresinde
   // (k193) yük testi ek grupları kaldırıldı: savaşan bot sayısı yarıya indi
-  { zone: 'moradon', n: 12, ulus: 0, sev: [30, 70], parti: false, alici: true, ek: 'al' },
+  { zone: 'moradon', n: 0, ulus: 0, sev: [30, 70], parti: false, alici: true, ek: 'al' },   // (k330) pazar alıcı botları kaldırıldı (eskiden 12)
   { zone: 'freezone_b', n: 20, ulus: 0, sev: [60, 70], parti: false, pk: true, bowl: true, ek: 'bowl' },
   { zone: 'in_dungeon04', n: 16, ulus: 0, sev: [60, 70], parti: false, pk: true, bdw: true, ek: 'bdw' },
   { zone: 'freezone_b', n: 40, ulus: 0, sev: [60, 70], parti: false, pk: true, rota: true, ek: 'rota' },   // (k281) 20 Karus + 20 El Morad: kasabadan Bowl'a yürür, son noktanın 100 m çevresinde dolaşır; ölünce kasabadan yeniden   // (k263) BDW: savaş saatinde eksik oyuncuların yerine (takım başına 8)   // (k256) Bowl ve çevresi: 10 Karus + 10 El Morad, birbirleriyle PK   // (k239) pazarda dolaşan, oyuncu pazarlarından alışveriş yapan botlar

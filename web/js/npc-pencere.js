@@ -266,6 +266,7 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
     if (demirci) g = 'You want a stronger weapon? It must be forged. The price is high and there is no guarantee.';
     if (rahip) g = 'May the light be with you, traveler. I can pray for your wounds.';
     if (oz?.selam) g = oz.selam;
+    if (Number(e.n.id) === 900060) g = 'Welcome to Moradon, traveler!\nI give every new adventurer a starter set suited to their class: +7 armor, a +7 weapon and unique accessories. Each character can receive it only once.';   // (k330) [Başlangıç İtemleri]
     if (!g && !isGm()) { say?.(`You cannot talk to ${name}.`, 'soluk'); return; }
     g ||= `${name}`;
     // KO: konuşulabilen her NPC'de NPC menüsü (re_npcmenu) açılır; türüne göre satırlar
@@ -297,6 +298,17 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
       { ad: 'Character Seal / Cancel', kapali: true }, { ad: 'Seal / Cancel', kapali: true });
     // [NP Merchant] Merchini (18028, Karus) / Leona (18029, El Morad): 100 ve 500 ulus puanı paketi — her paket bir kez,
     // ulus puanı sıfırlanınca (0) yeniden alınabilir (sunucu np_merchant_bilgi / np_merchant_al)
+    // (k330) [Başlangıç İtemleri] (900060, Moradon 311, 347): sınıfa göre +7 Chitin (büyücü +7 Mage Linen) set, +7 silah (rahibe kalkan), +0 unique takılar — karakter başına bir kez (sunucu baslangic_esya_al)
+    if (npc.id === 900060 && sb && character) {
+      secenekler.push({ ad: 'Give me my starter items.', kalsin: true, fn: async () => {
+        const { npcMenuMetin } = await import('./npc-menu.js');
+        const { data, error } = await sb.rpc('baslangic_esya_al', { p_char: character.id }).then((r) => r, (er) => ({ error: er }));
+        if (error || !data?.ok) { const m = data?.reason || error?.message || 'The items could not be given.'; npcMenuMetin(m); hud.notice?.(m, 'hata'); return; }
+        try { await state.inv?.reload?.(); } catch {}
+        hud.info?.(`You received your starter items (${data.adet} items).`, 'gorev');
+        npcMenuMetin('Here you are. Your starter items are in your inventory. Good luck on your journey!');
+      } });
+    }
     if ((npc.id === 18028 || npc.id === 18029) && sb && character) {
       const fmtN = (n) => Number(n || 0).toLocaleString('tr-TR');
       const npAna = async () => {
