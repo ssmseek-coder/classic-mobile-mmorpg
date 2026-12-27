@@ -25,7 +25,7 @@ TAKMA = {
     32065: 21610, 32066: 21610, 32067: 21610, 32068: 21610,
     5834: 5301, 5835: 5401, 5846: 30030, 5849: 1101, 5854: 25002, 5855: 25002,
     14005: 30030, 14439: 2040, 14440: 25002, 24440: 25002, 20004: 25002, 20005: 25002, 25240: 22100,
-    30310: 30030, 30311: 30030, 30211: 30030,
+    30310: 5301, 30311: 5301, 30211: 5401,
 }
 
 
@@ -59,6 +59,9 @@ def model(row, data):
             if i in KLIP and a.frm_end > a.frm_start:
                 clips[KLIP[i]] = dict(s=a.frm_start, e=a.frm_end, fps=a.frm_per_sec or 30, loop=KLIP[i] in ('breath', 'walk', 'run'),
                                       strike=a.frm_strike_0, blend=a.time_blend)
+    if 'breath' not in clips:   # (k320) istemci her modelde 'breath' bekler (kule gibi animasyonsuz modeller)
+        ilk = next(iter(clips.values()), None)
+        clips['breath'] = dict(ilk, loop=True) if ilk else dict(s=0, e=1, fps=30, loop=True, strike=0, blend=0.2)
     parts = []; nj = len(joints)
     for pf in parcalar:
         py = dosya_bul(data, pf)

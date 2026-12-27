@@ -1627,7 +1627,7 @@ $('mini-dot').addEventListener('click', (e) => {
             const t = textSprite(ad, { color: renk, cls: 'kapi-ad' }); const y = (state.heightAt?.(x, z) ?? 5) + 7.2; t.position.set(x, y, z); t.userData.menzil = 70; world.add(t);
           } }).catch((e) => console.warn('kapı', e));
         // kale klan bayrakları: ulusun ilk 5 klanı bayrak direklerinde
-        if (ZONE === 'elmo2004' || ZONE === 'karus2004' || ZONE === 'moradon') import('./bayrak.js').then(({ startBayraklar }) => { state.bayrak = startBayraklar({ sb: BOOT.sb, zone: ZONE, world }); }).catch((e) => console.warn('bayraklar', e));
+        if (false) import('./bayrak.js')   /* (k320) klan bayrakları sonraki sürümün direklerine (flagpole_*_2006) göreydi; 1299 haritalarında direk yok → havada siyah düzlemler */.then(({ startBayraklar }) => { state.bayrak = startBayraklar({ sb: BOOT.sb, zone: ZONE, world }); }).catch((e) => console.warn('bayraklar', e));
         if (ZONE === 'moradon' && BOOT?.sb) import('./heykel.js').then(({ heykeller }) => { state.heykel = heykeller({ sb: BOOT.sb, world, state, serverId: BOOT.character?.server_id }); }).catch((e) => console.warn('heykel', e));   // KO sıralama heykelleri
         if (ZONE === 'moradon') import('./ors.js').then(({ initOrs, ORS }) => { if (ESKI_NOKTA?.ors) Object.assign(ORS, ESKI_NOKTA.ors); state.ors = initOrs({ sb: BOOT.sb, character: BOOT.character, hud, state, player, camera, canvas, world }); }).catch((e) => console.warn('örs', e));
         import('./duello.js').then(({ initDuello }) => { state.duello = initDuello({ sb: BOOT.sb, character: BOOT.character, hud, state }); }).catch((e) => console.warn('duello', e));   // (3.11) KO Duel
