@@ -54,13 +54,13 @@ function dxtAyar(tex) {
 
 export async function loadCharacterMeta(base) {
   BASE = base;
-  const r = await fetch(`${base}/meta.json`);
+  const r = await fetch(`${base}/meta.json${tazele()}`, { cache: 'no-cache' });   // (k326) ırk modelleri yenilenince eski meta / .bin önbellekten gelmesin
   if (!r.ok) return null;
   META = await r.json();
   return META;
 }
 
-function loadRace(race) { return loadRig(META.races[race], BASE, race); }
+function loadRace(race) { return loadRig(META.races[race], BASE, race, META.version); }
 
 // KO karakter seçim animasyonları (ChrSelect, tools/convert/chrsecim.js): ırk başına sec0 (bekleme), sec1 (seçilince), sec2 (oyuna girerken ekrana yürüyüş)
 let SECIM = null;

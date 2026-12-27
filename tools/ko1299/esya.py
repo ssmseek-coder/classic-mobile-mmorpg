@@ -67,7 +67,7 @@ def deri(yol, data):
         k = (vi, ui)
         if k not in pairs:
             pairs[k] = len(pos); sv = sk.skin_vertices[vi]
-            pos.append(tuple(sv.origin)); nrm.append(tuple(sk.vertices[vi][1])); uv.append(tuple(sk.uvs[ui]) if ui >= 0 else (0.0, 0.0))
+            pos.append(tuple(sv.origin)); nrm.append(tuple(sk.vertices[vi][1])); uv.append((sk.uvs[ui][0], 1.0 - sk.uvs[ui][1]) if ui >= 0 else (0.0, 0.0))   # (k326) OpenKO-blender read_uv V'yi Blender için çeviriyor (1 - v); KO / D3D dokusu üstten başlar → geri çevrilir
             ji = [max(x, 0) for x in sv.joint_indices[:4]]; ww = list(sv.weights[:4])
             while len(ji) < 4: ji.append(0); ww.append(0.0)
             s = sum(ww) or 1.0; si.append(ji); sw.append([x / s for x in ww])

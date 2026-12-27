@@ -78,7 +78,7 @@ def model(row, data):
             if k not in pairs:
                 pairs[k] = len(pos)
                 p, n = sk.vertices[vi]; pos.append(tuple(sk.skin_vertices[vi].origin)); nrm.append(tuple(n))   # CN3Chr::Tick: bağ konumu vOrigin
-                uv.append(tuple(sk.uvs[ui]) if ui >= 0 else (0.0, 0.0))
+                uv.append((sk.uvs[ui][0], 1.0 - sk.uvs[ui][1]) if ui >= 0 else (0.0, 0.0))   # (k326) OpenKO-blender read_uv V'yi Blender için çeviriyor (1 - v); KO / D3D dokusu üstten başlar → geri çevrilir
                 sv = sk.skin_vertices[vi]; ji = [min(max(x, 0), nj - 1) for x in sv.joint_indices[:4]]; w = list(sv.weights[:4])
                 while len(ji) < 4: ji.append(0); w.append(0.0)
                 s = sum(w) or 1.0; si.append(ji); sw.append([x / s for x in w])

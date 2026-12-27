@@ -1,5 +1,5 @@
 {
-  "v": "my5t8vvl",
+  "v": "my5upy4m",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -127,7 +127,7 @@
     ],
     "assets/chr/el_ba.bin": [
       1890424,
-      "cb2cbf293ff9"
+      "376cdabe6430"
     ],
     "assets/chr/el_kurian.bin": [
       1945556,
@@ -135,7 +135,7 @@
     ],
     "assets/chr/el_rf.bin": [
       1552950,
-      "4ad71c9788bc"
+      "820ba4b359dc"
     ],
     "assets/chr/el_rf_hair00.png": [
       28812,
@@ -151,11 +151,11 @@
     ],
     "assets/chr/el_rm.bin": [
       1554152,
-      "277b0aae1e30"
+      "29c2cd2cc1e1"
     ],
     "assets/chr/ka_at.bin": [
       1871156,
-      "056b311edc96"
+      "c0c7d31bf1db"
     ],
     "assets/chr/ka_kurian.bin": [
       1952604,
@@ -163,19 +163,19 @@
     ],
     "assets/chr/ka_pu.bin": [
       1683244,
-      "3b6d9fd6124f"
+      "85bdafe0e466"
     ],
     "assets/chr/ka_tu.bin": [
       1580336,
-      "83fb213d4e9b"
+      "a0bd816c1fab"
     ],
     "assets/chr/ka_wt.bin": [
       1521348,
-      "df2d238d16d8"
+      "2eb857d686e0"
     ],
     "assets/chr/meta.json": [
       185979,
-      "ecb78a31680f"
+      "c1c879d50ffe"
     ],
     "assets/cursor/cekic.png": [
       1164,
@@ -15362,8 +15362,8 @@
       "8e332ccb4eb5"
     ],
     "js/character.js": [
-      32964,
-      "4d73fec53f94"
+      33090,
+      "ba4eecedfecf"
     ],
     "js/collision.js": [
       7657,
