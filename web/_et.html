@@ -1,0 +1,19 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<script type="module">
+try {
+const THREE = await import('/vendor/three.module.min.js');
+const C = await import('/js/character.js');
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rnd.setSize(900,700); document.body.append(rnd.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x667788);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x444433, 2)); const dl=new THREE.DirectionalLight(0xffffff,1.5); dl.position.set(1,2,2); sc.add(dl);
+await C.loadCharacterMeta('/assets/chr'); await C.loadGearMeta('/_z/esya');
+const set = [[12,'2_0800_12','1_1011_00_0'],[1,'2_0070_01','1_2011_00_0'],[12,null,'1_0001_00_0']];
+const apis=[];
+for (let i=0;i<set.length;i++){ const [r,z,w]=set[i]; const a = await C.createCharacter(r,{}); a.group.position.set((i-1)*1.6,0,0); sc.add(a.group); apis.push(a);
+ if (z) for (const [d,h] of [[1,'upper'],[2,'lower'],[4,'hands'],[5,'feet']]) { const m = await C.createGearPart(z+'_'+d); console.log(z+'_'+d, !!m); if (m) a.setPart('g'+d, m, [h]); }
+ const p = await C.createPlug(w); console.log(w, !!p, p?.info.joint); if (p) a.setPlug('rh', p.obj, p.info.joint, p.info.m); }
+const cam = new THREE.PerspectiveCamera(40, 900/700, 0.1, 100); cam.position.set(0, 1.3, 5); cam.lookAt(0, 1, 0);
+for (let i=0;i<20;i++){ for(const a of apis) a.update(0.03); rnd.render(sc,cam); await new Promise(r=>setTimeout(r,60)); }
+} catch(e){ console.log('HATA', e.stack); }
+document.title='ok';
+</script></body></html>

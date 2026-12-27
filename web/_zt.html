@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<script type="module">
+const q = new URLSearchParams(location.search);
+try {
+const THREE = await import('/vendor/three.module.min.js');
+const T = await import('/js/terrain.js');
+const W=Number(q.get('w')||900),H=Number(q.get('h')||700);
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rnd.setSize(W,H); document.body.append(rnd.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x88aacc);
+const z = await T.loadZone('/_z/' + (q.get('m')||'moradon'));
+const g = T.buildTerrain(z, rnd); sc.add(g);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x444433, 1.6)); const dl=new THREE.DirectionalLight(0xffffff,1.2); dl.position.set(1,2,1); sc.add(dl);
+if (!q.get('nesnesiz')) { const O = await import('/js/objects.js'); const ob = await O.loadObjects('/_z/' + (q.get('m')||'moradon'), rnd); if (ob) { sc.add(ob); window._ob = ob; console.log('nesne', JSON.stringify(ob.userData.stats)); } }
+const ws = z.meta.worldSize, cx = Number(q.get('x')||ws/2), cz = Number(q.get('z')||ws/2), alt = Number(q.get('alt')||ws*0.9);
+const cam = new THREE.PerspectiveCamera(Number(q.get('fov')||50), W/H, 1, 5000);
+if (q.get('ust')) { cam.position.set(cx, alt, cz + 0.01); cam.up.set(0,0,-1); } else { cam.position.set(cx, alt*0.35, cz + alt*0.6); }
+if (q.get('g')) { const [ex,ey,ez,tx,ty,tz]=q.get('g').split(',').map(Number); cam.position.set(ex,ey,ez); cam.up.set(0,1,0); cam.lookAt(tx,ty,tz); } else cam.lookAt(cx, 0, cz);
+if (window._ob) window._ob.userData.cull?.(cam.position.clone(), 2000, 2000);
+for (let i=0;i<20;i++){ if (window._ob) window._ob.userData.cull?.(cam.position.clone(), 2000, 2000); rnd.render(sc,cam); await new Promise(r=>setTimeout(r,60)); }
+} catch(e){ console.log('HATA', e.stack); }
+document.title='ok';
+</script></body></html>

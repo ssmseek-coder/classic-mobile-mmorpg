@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0;background:#000">
+<script type="module">
+const q = new URLSearchParams(location.search);
+try {
+const THREE = await import('/vendor/three.module.min.js');
+const C = await import('/js/character.js');
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); rnd.setSize(900,700); document.body.append(rnd.domElement);
+const sc = new THREE.Scene(); sc.background = new THREE.Color(0x667788);
+sc.add(new THREE.HemisphereLight(0xffffff, 0x444433, 2)); const dl=new THREE.DirectionalLight(0xffffff,1.5); dl.position.set(1,2,2); sc.add(dl);
+await C.loadNpcMeta('/_z/npc');
+const keys = q.get('k').split(',');
+const apis = [];
+for (let i=0;i<keys.length;i++){ const a = await C.createNpc('npc_'+keys[i]); console.log(keys[i], !!a); if(!a) continue; a.group.position.set((i%4-1.5)*2.6, 0, -Math.floor(i/4)*3); a.update(0.3); sc.add(a.group); apis.push(a); }
+const cam = new THREE.PerspectiveCamera(45, 900/700, 0.1, 200); cam.position.set(0, 2.5, 8); cam.lookAt(0, 1.2, -1.5);
+for (let i=0;i<30;i++){ for(const a of apis) a.update(0.03); rnd.render(sc,cam); await new Promise(r=>setTimeout(r,60)); }
+} catch(e){ console.log('HATA', e.stack); }
+document.title='ok';
+</script></body></html>
