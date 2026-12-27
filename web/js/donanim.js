@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import { fxParlak, fxYuzey, fxEkle } from './fx.js';
 import { loadGearMeta, gearMeta, createPlug, createGearPart, loadKanatMeta, kanatFor, silahFor, createKanat, retargetPart } from './character.js';
 
-let KAYNAK = null, EFEKT = {}, UZAK = '', ORG_FX = {};
+let KAYNAK = null, EFEKT = {}, UZAK = '', ORG_FX = {}, YUKSEK = new Set();   // YUKSEK: KO high class (Item_Org derece 3) silah / kalkan org numaraları
 export async function loadDonanim(remoteBase) {
   UZAK = remoteBase || '';
   if (FXM && UZAK) fxEkle(`${UZAK}/fxperi`).catch(() => {});
@@ -13,6 +13,7 @@ export async function loadDonanim(remoteBase) {
     fetch('./assets/esya/kaynak-ext.json').then((r) => r.json()).then((e) => (KEXT = e)).catch(() => ({})),
     fetch('./assets/esya/efekt.json').then((r) => r.json()).then((e) => (EFEKT = e)).catch(() => ({})),
     fetch('./assets/esya/org-efekt.json').then((r) => r.json()).then((e) => (ORG_FX = e)).catch(() => ({})),
+    fetch('./assets/esya/yuksek-sinif.json').then((r) => r.json()).then((l) => (YUKSEK = new Set(l))).catch(() => ({})),
     loadGearMeta(`${remoteBase}/esya`).catch(() => null),
     loadKanatMeta(`${remoteBase}/esya`).catch(() => null),
   ]);
@@ -95,10 +96,19 @@ export function gearCodes(equip) {
     if (!fx && !e.sonuk && ORG_FX[e.org] && (Number(e.reb) > 0 || Number(e.tip) === 4 || e.tip == null)) fx = ORG_FX[e.org];
     // (3.11) rebirth (reb) silahlar: Item_Ext'te kendi efekti yok → aynı silahın elementli (+40…) satırının KO efekti (ör. Raptor → zehir 12031)
     if (!fx && Number(e.reb) > 0 && ext != null && EFEKT[ext]) for (let k = 40; k < 100; k++) { const v = EFEKT[ext][k]; if (v) { fx = v; break; } }   // sonuk: eşsiz silah +6 altı (Scorpion Bow +3 altı) parlamaz
+    // (k328) zehir (poison) basılmış silah — USKO: Raptor'daki mor uniq_poison parıltısı (1299'un pembe duman dokusu 0913poison_sword değil).
+    //   high class (Item_Org derece 3: Raptor, Shard, Iron Impact…) silahta +7'de parıltı başlar, +8 ve üstünde silahın tamamı reverse eşya gibi parlar;
+    //   diğer silahlar 1299'daki gibi +8'den itibaren yalnız parıltı
+    let tam = 0;
+    { const off = Number(e.num) - Number(e.org), T = ext != null ? EFEKT[ext] : null;
+      if (T && off > 0 && !e.sonuk) {
+        const lv = off % 10 || 10, zehir = T[off] === 12031 || (lv === 7 && T[off + 1] === 12031), yuksek = YUKSEK.has(Number(e.org));
+        if (zehir) { if (lv >= 8 || (lv === 7 && yuksek)) { fx = 12070; if (yuksek && lv >= 8) tam = lv; } else if (fx === 12031) fx = 0; }
+      } }
     // GM özel eşyası: efekt null = otomatik (element), 0 = yok, 1-4 element parıltısı, diğer = KO eşya efekti (fx kimliği)
     const ef = e.efekt == null ? null : Number(e.efekt);
     if (ef != null) return [e.slot, res, ef >= 1 && ef <= 4 ? ef : 0, ef > 4 ? ef : 0, Number(e.org) || 0, Number(e.reb) || 0, Number(e.toz) || 0];
-    return [e.slot, res, e.el || 0, fx, Number(e.org) || 0, Number(e.reb) || 0, Number(e.toz) || 0];
+    return [e.slot, res, e.el || 0, fx, Number(e.org) || 0, Number(e.reb) || 0, Number(e.toz) || 0, tam];
   }).filter((e) => e[1] || [47, 48, 50, 51, 91, 92].includes(Number(e[0])));   // peri / pathos / tılsım / amblem: modeli olmasa da görünür efekti var
 }
 let FXM = null, KEXT = null;
@@ -495,7 +505,8 @@ function tozUygula(obj, toz, guc = 1) {   // guc: çatlak belirginliği (silahla
     m.material = Array.isArray(m.material) ? m.material.map(tek) : tek(m.material);
   });
 }
-export function rebUygula(api, key, obj, reb) {
+// renk: verilirse (k328 zehirli high class +8) parıltı o renkte, buz tonu uygulanmaz
+export function rebUygula(api, key, obj, reb, renk = null) {
   api._reb ||= {};
   api._reb[key]?.(); delete api._reb[key];
   if (!reb || !obj) return;
@@ -503,8 +514,8 @@ export function rebUygula(api, key, obj, reb) {
   const kat = reb >= 21 ? 4 : reb >= 11 ? 3 : reb >= 5 ? 2 : 1;
   const eski = mats.map((mt) => mt.color?.clone());
   for (const mt of mats) {
-    mt.emissive = (kat >= 3 ? REB_BUZ : REB_BEYAZ).clone(); if (mt.map) mt.emissiveMap = mt.map; mt.emissiveIntensity = 0;
-    if (kat >= 3 && mt.color) mt.color.multiply(new THREE.Color(0.78, 0.9, 1.0));   // buz tonu
+    mt.emissive = renk ? renk.clone() : (kat >= 3 ? REB_BUZ : REB_BEYAZ).clone(); if (mt.map) mt.emissiveMap = mt.map; mt.emissiveIntensity = 0;
+    if (kat >= 3 && mt.color && !renk) mt.color.multiply(new THREE.Color(0.78, 0.9, 1.0));   // buz tonu
     mt.needsUpdate = true;
   }
   // ortak saat: giyilen tüm parçalar (ve tüm karakterler) aynı anda yanıp söner
@@ -517,7 +528,10 @@ export function rebUygula(api, key, obj, reb) {
   api._reb[key] = () => { off?.(); mats.forEach((mt, i) => { mt.emissiveIntensity = 0; if (eski[i]) mt.color.copy(eski[i]); }); };
 }
 // KO: CPlayerBase — silahın element hasarı ≥ 64 (ya da eşsiz ve > 0) ise ana + kuyruk efekti (FXID_SWORD_*_MAIN / _TAIL)
+const ZEHIR_TAM = new THREE.Color(0.72, 0.28, 1.0);
 const GLOW = { 1: [10021, 10022], 2: [10023, 10024], 3: [10025, 10026], 4: [10027, 10028] };
+// (k328) USKO zehir parıltısı: 1299'un pembe duman dokusu (0913poison_sword) yerine USKO'nun 2011 zehir silah efekti (mor elektrik)
+const USKO_FX = { 12031: [12070, 12071], 10027: [12070, 12071] };
 // KO silah efekt meshleri (tools/convert/silah-fx.js: .n3cplug içindeki CN3CPlug::m_PMeshInstFX)
 let FXMESH = null;
 const FX_HIZ = {};
@@ -759,7 +773,7 @@ export function weaponGlow(api, slot, el, fx, plugM, ad) {
   const old = api._glow[slot]; if (old) { for (const b of old.b) b.dispose(); delete api._glow[slot]; }
   silahIz(api, slot, ad, izRengi(el, fx));
   // öncelik: eşyanın kendi efekti (Item_Ext dwEffectID: ana + bir sonraki kimlik kuyruk), yoksa element kuralı
-  const ids = fx ? [fx, fx + 1] : GLOW[el];
+  const ids = fx ? (USKO_FX[fx] || [fx, fx + 1]) : (USKO_FX[GLOW[el]?.[0]] || GLOW[el]);
   if (!ids) return;
   // efekt yöneticisi (FXM) ya da silah eklentisi henüz hazır değilse (ör. Ardream'e girerken orada olan oyuncular hemen
   // kurulur) efekt sonra yeniden denenir; eskiden sessizce atlanıyor ve o oyuncunun silah efekti hiç görünmüyordu
@@ -869,15 +883,16 @@ export async function applyGear(api, race, codes, force = false) {
   const G = gearMeta(), J = joints(race);
   const want = new Map(codes.map((c) => [c[0], c[1]]));
   const els = new Map(codes.map((c) => [c[0], c[2] || 0])), fxs = new Map(codes.map((c) => [c[0], c[3] || 0])), rebs = new Map(codes.map((c) => [c[0], c[5] || 0]));
-  const tozs = new Map(codes.map((c) => [c[0], c[6] || 0]));   // dayanıklılık çatlakları (0 yok, 1 Dust_Soft, 2 Dust_Hard)
+  const tozs = new Map(codes.map((c) => [c[0], c[6] || 0]));
+  const tams = new Map(codes.map((c) => [c[0], c[7] || 0]));   // (k328) zehirli high class +8…: silahın tamamı parlar   // dayanıklılık çatlakları (0 yok, 1 Dust_Soft, 2 Dust_Hard)
   api._gear ||= new Map();
   if (force) { api._gear.clear(); api._pathosKey = undefined; if (api._peri) api._peri.key = null; }   // efekt yöneticisi değişti (seçim ekranı → oyun): peri / pathos efektleri yeniden kurulur
   const jobs = [];
   for (const slot of [6, 8]) {
     const id = want.get(slot) || 0;
-    const el = els.get(slot) || 0, fxi = fxs.get(slot) || 0, rb = rebs.get(slot) || 0, tz = tozs.get(slot) || 0;
-    if (api._gear.get('el' + slot) === id + ':' + el + ':' + fxi + ':' + rb + ':' + tz) continue;
-    api._gear.set('el' + slot, id + ':' + el + ':' + fxi + ':' + rb + ':' + tz);
+    const el = els.get(slot) || 0, fxi = fxs.get(slot) || 0, rb = rebs.get(slot) || 0, tz = tozs.get(slot) || 0, tm = tams.get(slot) || 0;
+    if (api._gear.get('el' + slot) === id + ':' + el + ':' + fxi + ':' + rb + ':' + tz + ':' + tm) continue;
+    api._gear.set('el' + slot, id + ':' + el + ':' + fxi + ':' + rb + ':' + tz + ':' + tm);
     rebUygula(api, 'yuva' + slot, null, 0);
     const key = 'yuva' + slot;
     const name = id ? `${Math.floor(id / 1e7)}_${String(Math.floor(id / 1e3) % 1e4).padStart(4, '0')}_${p2(Math.floor(id / 10) % 100)}_${id % 10}` : null;
@@ -886,13 +901,14 @@ export async function applyGear(api, race, codes, force = false) {
     const ani = name && !G.plugs[name] ? silahFor(name) : null;
     if (ani) {
       jobs.push(createKanat(ani[0]).then((w) => {
-        if (!w || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz) return;
+        if (!w || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz + ':' + tm) return;
         const g = new THREE.Group(); g.add(w.group);
         const pj = ani[1];
         const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);
         const am = slot !== 6 && SOL_TERS.has(name) && Array.isArray(ani[2]) ? aynaM(ani[2]) : ani[2];
         api.setPlug(key, g, j, am);
         rebUygula(api, key, w.group, rb);   // KO: rebirth eşsiz silahlar (Dark Knight, Garges…) da reb kademesine göre yanıp söner
+        if (!rb && tm) rebUygula(api, key, w.group, 11, ZEHIR_TAM);
         tozUygula(w.group, tz, 1.2);
         (api._silahOff ||= {})[slot] = api.addExtra((dt) => { w.setClip('breath'); w.update(dt); });
         if (api.fxOk !== false) weaponGlow(api, slot, el, fxi, am, name);
@@ -901,9 +917,10 @@ export async function applyGear(api, race, codes, force = false) {
     }
     if (!name || !G.plugs[name]) { if (slot === 8) { sonKalkan = null; sonYay = null; } api.setPlug(key, null); weaponGlow(api, slot, 0, 0); if (api._glowIstek) api._glowIstek[slot] = (api._glowIstek[slot] || 0) + 1; continue; }
     jobs.push(createPlug(name).then(async (p) => {
-      if (!p || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz) return;
+      if (!p || api._gear.get('el' + slot) !== id + ':' + el + ':' + fxi + ':' + rb + ':' + tz + ':' + tm) return;
       tozUygula(p.obj, tz, 1.2);   // silah çatlakları %20 daha belirgin
       rebUygula(api, 'yuva' + slot, p.obj, rb);
+      if (!rb && tm) rebUygula(api, 'yuva' + slot, p.obj, 11, ZEHIR_TAM);   // (k328) zehirli high class +8: reverse eşya gibi tamamı (mor) yanıp söner
       const pj = p.info.joint;
       // sol ele ait eşya (yay → sol dirsek 5, kalkan → sol el 7) sağ yuvaya takılırsa sağ kolun aynı eklemine (GM çift yay: iki yay da görünür)
       const j = slot === 6 ? (pj === 12 || pj === 23 ? J.rh : pj === J.lh ? J.rh : pj === J.lh2 ? J.re : pj) : (pj === 12 || pj === 23 ? J.lh : pj);

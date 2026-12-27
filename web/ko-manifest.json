@@ -1,5 +1,5 @@
 {
-  "v": "my5v22rz",
+  "v": "my5wxwda",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -340,6 +340,10 @@
     "assets/esya/yay.tsv": [
       3130548,
       "8d1ea76655d1"
+    ],
+    "assets/esya/yuksek-sinif.json": [
+      264,
+      "89d1b45c16ac"
     ],
     "assets/fx/fix_t11.webp": [
       2006,
@@ -15386,8 +15390,8 @@
       "3823676eb607"
     ],
     "js/donanim.js": [
-      90195,
-      "a674f51b458c"
+      92083,
+      "e6368ed47bd1"
     ],
     "js/donusum.js": [
       19574,
