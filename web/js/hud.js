@@ -1497,17 +1497,34 @@ function fillSkill() {
 
 // (k331) ortada kısa yazılar
 const ORTA_TUR = new Set(['o', 'iska', 'ben', 'atak-dur', 'kullan', 'harca', 'iyi', 'minor-heal', 'hata']);
+// 1299 HUD: akış sohbet kutusunun hemen sağında, altı sohbetle aynı hizada (myko'daki 4 satırlık bilgi kutusu gibi)
+function ortaYer(kap) {
+  const yan = document.documentElement.classList.contains('ko-h1299');
+  kap.classList.toggle('yan', yan);
+  if (!yan) { kap.style.left = kap.style.bottom = kap.style.width = ''; return; }
+  // KUI kökünün kutusu görünen çerçeveden dar olabilir: kök + görünen alt öğelerin birleşimi
+  const ch = document.querySelector('.ko-chat'); let r = null;
+  if (ch?.getClientRects().length) {
+    const k = ch.getBoundingClientRect(); r = { left: k.left, top: k.top, right: k.right, bottom: k.bottom };
+    for (const c of ch.querySelectorAll('.kui-img, .kui-btn, .kui-sc')) { if (c.hidden || !c.getClientRects().length) continue; const q = c.getBoundingClientRect(); if (q.width < 8 || q.height < 4) continue; r.left = Math.min(r.left, q.left); r.top = Math.min(r.top, q.top); r.right = Math.max(r.right, q.right); r.bottom = Math.max(r.bottom, q.bottom); }
+  }
+  const sol = r ? Math.round(r.right + 6) : 8, alt = r ? Math.round(innerHeight - r.bottom) : 70;
+  // dar (dikey) ekranda sohbetin sağında yer kalmıyorsa akış sohbetin hemen üstüne, sohbet genişliğinde
+  if (r && innerWidth - sol < 200) { kap.style.left = Math.round(r.left) + 'px'; kap.style.bottom = Math.round(innerHeight - r.top + 3) + 'px'; kap.style.width = Math.round(r.right - r.left) + 'px'; return; }
+  kap.style.left = sol + 'px'; kap.style.bottom = alt + 'px'; kap.style.width = Math.max(140, innerWidth - sol - 6) + 'px';
+}
 function ortaYazi(text, kind) {
   const t = Array.isArray(text) ? text.map((p) => (Array.isArray(p) ? p[0] : p)).join('') : String(text ?? '');
   if (!t.trim()) return;
   let kap = document.getElementById('orta-yazi');
-  if (!kap) { kap = document.createElement('div'); kap.id = 'orta-yazi'; document.body.append(kap); }
+  if (!kap) { kap = document.createElement('div'); kap.id = 'orta-yazi'; document.body.append(kap); addEventListener('resize', () => ortaYer(kap), { passive: true }); }
+  ortaYer(kap);
   // aynı yazı hâlâ ekrandaysa yenisi eklenmez, süresi uzar (art arda aynı uyarı)
   const ayni = [...kap.children].find((d) => d.textContent === t && !d.classList.contains('git'));
   const d = ayni || document.createElement('div');
-  if (!ayni) { d.className = 'oy ' + kind; d.textContent = t; kap.append(d); while (kap.children.length > 3) kap.firstChild.remove(); }
+  if (!ayni) { d.className = 'oy ' + kind; d.textContent = t; kap.append(d); while (kap.children.length > (kap.classList.contains('yan') ? 4 : 3)) kap.firstChild.remove(); }
   clearTimeout(d._t1); clearTimeout(d._t2); d.classList.remove('git');
-  const sure = kind === 'hata' ? 3200 : 2200;
+  const sure = kap.classList.contains('yan') ? (kind === 'hata' ? 5000 : 4000) : kind === 'hata' ? 3200 : 2200;
   d._t1 = setTimeout(() => d.classList.add('git'), sure); d._t2 = setTimeout(() => d.remove(), sure + 450);
 }
 export const hud = {
@@ -1661,7 +1678,8 @@ export const hud = {
     if (kind === 'hata') { const t = performance.now(); if (hud._sonHata === text && t - (hud._sonHataT || 0) < 1500) return; hud._sonHata = text; hud._sonHataT = t; }
     // (k331) kendi vuruş / ıska / aldığın hasar / yetenek-iksir kullanımı / iyileşme / uyarı mesajları: işlem bilgileri kutusuna yazılmaz,
     //   ekranın ortasında (karakterin altında) kısa süre görünüp kaybolur (myko tarzı)
-    if (ORTA_TUR.has(kind)) { ortaYazi(text, kind); return; }
+    // (k332) 1299 HUD'unda işlem bilgileri kutusu (Information) yok: bütün mesajlar sohbetin yanındaki kısa bilgi akışına
+    if (ORTA_TUR.has(kind) || document.documentElement.classList.contains('ko-h1299')) { ortaYazi(text, kind); return; }
     const box = $('bilgi-mesajlar');
     if (!box) { (hud._iq ||= []).push([text, kind]); return; }
     if (hud._iq) { const q = hud._iq; hud._iq = null; for (const [t, k] of q) hud.info(t, k); }

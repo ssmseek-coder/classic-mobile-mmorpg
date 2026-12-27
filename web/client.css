@@ -6848,3 +6848,15 @@ html.ko-k12 #ko-k12-kume .k12-r svg { width: 74%; height: 74%; }
 #orta-yazi .oy.ben, #orta-yazi .oy.harca, #orta-yazi .oy.hata { color: #ff6a5a; }
 #orta-yazi .oy.iska { color: #d0d0d0; }
 @media (max-width: 760px), (max-height: 500px) { #orta-yazi .oy { font-size: 12px; } }
+/* (k332) 1299 HUD: Information kutusu kaldırıldı; sohbet %18 küçük (sola yaslı), mesajlar sohbetin sağındaki 4 satırlık kısa bilgi akışında */
+html.ko-h1299 .ko-info { display: none !important; }
+html.ko-h1299 .ko-chat:not(.ko-chat-re) { scale: calc(var(--ui) * var(--k-sohbet, 1) * 1.25 * .82) !important; transform-origin: 0 100% !important; }
+#orta-yazi.yan { top: auto; transform: none; align-items: flex-start; gap: 1px; padding: 3px 6px; box-sizing: border-box; max-width: 460px; border-radius: 4px; }
+#orta-yazi.yan:not(:empty) { background: rgba(0, 0, 0, .42); }
+#orta-yazi.yan .oy { text-align: left; font-size: 12px; }
+#orta-yazi.yan .oy.git { transform: none; }
+#orta-yazi .oy.exp, #orta-yazi .oy.seviye { color: #ffff28; }
+#orta-yazi .oy.esya, #orta-yazi .oy.drop, #orta-yazi .oy.noah, #orta-yazi .oy.pazar-satis { color: #8c8cff; }
+#orta-yazi .oy.gorev, #orta-yazi .oy.tamam { color: #8dff8d; }
+#orta-yazi .oy.np-kazanc { color: #3a74ff; } #orta-yazi .oy.np-kayip { color: #ff3a3a; }
+#orta-yazi .oy.soluk { color: #b8b8b8; }

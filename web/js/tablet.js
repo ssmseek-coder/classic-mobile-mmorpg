@@ -618,7 +618,9 @@ function kume12Kur(state) {
     const ust = (sec) => { let t = h; for (const el of document.querySelectorAll(sec)) { if (!el.getClientRects().length || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height > 4 && r.width > 4) t = Math.min(t, r.top); } return t; };
     const cmd = ust('.ko-cmd1299 .ko-cmd1299-yari');
     // dikey: sohbet / bilgi kutusu tüm genişliği kaplıyor → küme onların üstünde; yatay: komut şeridinin hemen üstü
-    const taban = dikey ? Math.min(cmd, ust('.ko-chat, .ko-info')) : cmd;
+    // (k332) dikeyde sohbetin üstünde 4 satırlık bilgi akışı (#orta-yazi.yan) durur: küme onun da üstünde
+    const sohbetUst = ust('.ko-chat'), akisDar = dikey && innerWidth - (document.querySelector('.ko-chat')?.getBoundingClientRect().right || 0) < 200;
+    const taban = dikey ? Math.min(cmd, sohbetUst - (akisDar ? 74 : 0)) : cmd;
     root.style.setProperty('--k12-alt', Math.max(4, Math.round(h - taban + 4)) + 'px');
     const kk = Math.max(0.6, Math.min(1.05, Math.min(w, h) / (dikey ? 470 : 400)));
     root.style.setProperty('--k12-k', kk.toFixed(3));
