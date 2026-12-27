@@ -197,7 +197,7 @@ function jestKur(state) {
     // Joystick parmağını kamera jestine dönüştürme; aksi halde hareket kesilir.
     if (J && e.pointerId !== J.id) {
       yakala(e);
-      P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
+      P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY }); state.kamHiz = 0;   // (k339) yeni dokunuş süzülmeyi hemen durdurur
       if (P.size >= 2) { uzunIptal(); mod = 'iki'; onceki = ozet(); }
       else {
         mod = null; uzunIptal();
@@ -213,7 +213,7 @@ function jestKur(state) {
       yakala(e); joyApi.bas(e.clientX, e.clientY); return;
     }
     yakala(e);
-    P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY });
+    P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY }); state.kamHiz = 0;   // (k339) yeni dokunuş süzülmeyi hemen durdurur
     if (P.size === 1) {
       mod = null; uzunIptal();
       const id = e.pointerId, x = e.clientX, y = e.clientY;
@@ -239,6 +239,8 @@ function jestKur(state) {
     }
     if (!mod && Math.hypot(p.x - p.x0, p.y - p.y0) > 10) { mod = 'kamera'; uzunIptal(); }
     if (mod === 'kamera') {
+      // (k339) parmak hızı (rad/sn, yumuşatılmış): bırakınca kısa süzülme için
+      { const t = performance.now(), d = Math.max(4, t - (p.tm || t - 16)) / 1000, v = (p.x - p.lx) * 0.0065 / d; p.vYaw = p.vYaw == null ? v : p.vYaw * 0.6 + v * 0.4; p.tm = t; }
       state.camYaw += (p.x - p.lx) * 0.0065;
       state.camPitch = Math.max(0.05, Math.min(1.4, state.camPitch + (p.y - p.ly) * 0.0045));
     }
@@ -255,6 +257,8 @@ function jestKur(state) {
     }
     const p = P.get(e.pointerId); if (!p) return;
     e.stopImmediatePropagation(); P.delete(e.pointerId);
+    // (k339) kamera kaydırması bırakıldı: parmak son 70 ms içinde hareket ediyorduysa kısa, kontrollü süzülme (main.js: ~0,25 sn'de söner)
+    if (mod === 'kamera' && P.size === 0 && e.type === 'pointerup' && performance.now() - (p.tm || 0) < 70 && Math.abs(p.vYaw || 0) > 0.8) state.kamHiz = Math.max(-4, Math.min(4, p.vYaw));
     if (P.size === 1) { onceki = null; const q = [...P.values()][0]; q.lx = q.x; q.ly = q.y; mod = null; return; }
     if (P.size) return;
     uzunIptal(); onceki = null;

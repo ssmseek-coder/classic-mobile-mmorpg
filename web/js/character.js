@@ -407,7 +407,7 @@ function instantiate(rig, race, look) {  const bones = rig.joints.map(() => { co
       const pose = evalPose(pozRig, frame, poseBuf, tmpM);
       izDurum.c = once ? C[once.name] : C[clip]; izDurum.frame = frame; izDurum.rig = pozRig;
       if (fromPose && blendT < blendLen) {
-        blendT += dt; const w = Math.min(1, blendT / blendLen);
+        blendT += dt; const w0 = Math.min(1, blendT / blendLen), w = w0 * w0 * (3 - 2 * w0);   // (k339) ease-in-out geçiş (doğrusal yerine)
         for (let i = 0; i < pose.length; i++) { const a = fromPose[i], m = pose[i]; for (let k = 0; k < 16; k++) m[k] = a[k] + (m[k] - a[k]) * w; }
       }
       lastPose = pose;

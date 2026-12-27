@@ -971,7 +971,10 @@ function perfKare(t, js) {
 }
 const _ENGEL_TANI = params.get('engel') === '1';
 function tickIc() {
-  const dt = Math.min(clock.getDelta(), 0.1);
+  // (k339) deltaTime yumuşatması: telefonda kare süreleri dalgalanınca hareket mikro takılmasın (büyük sıçramada ham değer)
+  const _dtHam = Math.min(clock.getDelta(), 0.1);
+  state._dtS = state._dtS == null || Math.abs(_dtHam - state._dtS) > 0.05 ? _dtHam : state._dtS * 0.8 + _dtHam * 0.2;
+  const dt = state._dtS;
   const k = state.keys;
   const speed = state.speed * (state.run ? 1 : 0.45) * (state.ghost && state.hizli ? 3 : 1);   // GM: V → +%200
   const bh = state.buffHiz && performance.now() < state.buffHiz.until ? state.buffHiz.k : 1;   // güçlendirme (Sprint vb.)
@@ -988,7 +991,7 @@ function tickIc() {
     if (Math.hypot(wx, wz) > 0.05) {
       const want = Math.atan2(wx, wz), diff = ((want - state.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
       // büyü dökümü sürerken (combat.js state.dokumBit) karakter büyünün yönüne bakar; joystick onu döndürmez
-      if (!state.otur && !state.frozen && !(performance.now() < (state.dokumBit || 0))) state.yaw += diff * Math.min(1, dt * 14);
+      if (!state.otur && !state.frozen && !(performance.now() < (state.dokumBit || 0))) state.yaw += diff * (1 - Math.exp(-dt / 0.06));   // (k339) kare hızından bağımsız; görsel 0,07 ile birlikte ~0,12 sn
       fwd = 1;
     }
   }
@@ -1048,12 +1051,15 @@ function tickIc() {
     else {
       const want = Math.atan2(d.x, d.z);
       let diff = ((want - state.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      state.yaw += diff * Math.min(1, dt * 10);
+      state.yaw += diff * (1 - Math.exp(-dt / 0.06));   // (k339)
       d.divideScalar(len);
       if (walk(d.x, d.z, Math.min(len, speedB * dt)) !== true) { state.target = null; marker.visible = false; }
     }
   }
-  player.rotation.y = state.yaw;
+  // (k339) görsel dönüş: model açısı state.yaw'a 0,07 sn'lik yumuşatmayla yaklaşır → saldırı / skill dönüşleri (anlık açı) 0,06–0,08 sn'de,
+  //   yürüme dönüşleri (state.yaw zaten yumuşak) ~0,12 sn'de tamamlanır. Oyun mantığı (yön, ağ) state.yaw'ı kullanmaya devam eder.
+  { const fark = ((state.yaw - player.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    player.rotation.y = Math.abs(fark) < 1e-3 || state.frozen ? state.yaw : player.rotation.y + fark * (1 - Math.exp(-dt / 0.07)); }
   // kilit bittikten sonra yürümeye başlanırsa ok atma animasyonu hızla kesilir
   if (p.x !== before.x || p.z !== before.z) state.sonHareket = performance.now();   // "hareket hâlinde" denetimi (Cat's / Lupine Eyes, Cure Curse)
   // KO ok kombosu (ör. 3'lü ok → W → 5'li ok): ok çıktıktan sonra yürünürse yay animasyonu kesilir ve sıradaki ok yeteneği beklemeden atılabilir
@@ -1066,7 +1072,9 @@ function tickIc() {
     state.avatar.setClip(clipName);
     // KO ayak sesi (Player_walk_0): adım başına bir kez
     if (state.moveHold > 0 && !state.ucuyor) { state.adimYol = (state.adimYol || 0) + Math.hypot(p.x - before.x, p.z - before.z); if (state.adimYol > (state.run ? 2.4 : 1.5)) { state.adimYol = 0; sesAdim(p); } } else state.adimYol = 0;
-    { const g = state.avatar.group; if (g) g.position.y = state.pazarUcus ? state.pazarUcus + Math.sin(performance.now() / 650) * 0.12 : 0;   // (4.11) kanatlı pazar: havada süzülme
+    // (k339) engebeli zeminde model yüksekliği görsel olarak yumuşar (konum / çarpışma aynı kalır; 1,5 m üstü farkta anında)
+    state._gY = state._gY == null || Math.abs(p.y - state._gY) > 1.5 ? p.y : state._gY + (p.y - state._gY) * (1 - Math.exp(-dt / 0.05));
+    { const g = state.avatar.group; if (g) g.position.y = (state.pazarUcus ? state.pazarUcus + Math.sin(performance.now() / 650) * 0.12 : 0) + (state._gY - p.y);   // (4.11) kanatlı pazar: havada süzülme
       const nc = state.pazarAcik && state.pazarOturuyor && !state.pazarUcus && !state.pazarKanat ? 'sit' : clipName;   // (6.11) yalnız gerçekten oturuyorsa (kanatlı / C ile kalkmış satıcı ayakta yayınlanır)   // (5.11) kanatlı pazar: wing_S / wing_B yayınlanır   // (2.11) pazar kurulu: diğerleri yere oturmuş görür (sit_breath)
       if (nc !== state.clipNow) { state.clipNow = nc; state.net?.kick?.(); } }   // diğer oyunculara hemen bildir
     state.avatar.update(dt, clipName === 'run' || clipName === 'walk' || clipName === 'walk_back' ? KOSU_ANIM : 1);
@@ -1080,12 +1088,22 @@ function tickIc() {
   //   kameranın ileri-geri zıplaması yok). Işınlanma / büyük farkta anında oturur.
   const _gy = p.y + 1.6;
   if (state._kamY == null || Math.abs(_gy - state._kamY) > 3) state._kamY = _gy; else state._kamY += (_gy - state._kamY) * Math.min(1, dt * 14);
-  let cx = p.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-  let cz = p.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-  let cy = state._kamY + Math.sin(state.camPitch) * state.camDist;
+  // (k339) kısa ve kontrollü süzülme: parmak bırakılınca dönüş hızı 0,09 sn'lik sönümle biter (toplam ~0,25 sn, en çok ~20°)
+  if (state.kamHiz) { state.camYaw += state.kamHiz * dt; state.kamHiz *= Math.exp(-dt / 0.09); if (Math.abs(state.kamHiz) < 0.15) state.kamHiz = 0; }
+  // (k339) kamera açısı ve takip noktası yumuşak: açı 0,05 sn, takip 0,08 sn (ışınlanma / büyük farkta anında)
+  { const da = ((state.camYaw - (state._gYaw ?? state.camYaw) + Math.PI * 3) % (Math.PI * 2)) - Math.PI, a = 1 - Math.exp(-dt / 0.05);
+    state._gYaw = state._gYaw == null ? state.camYaw : state._gYaw + da * a;
+    state._gPitch = state._gPitch == null ? state.camPitch : state._gPitch + (state.camPitch - state._gPitch) * a;
+    const f = 1 - Math.exp(-dt / 0.08);
+    if (state._kamX == null || Math.hypot(p.x - state._kamX, p.z - state._kamZ) > 4) { state._kamX = p.x; state._kamZ = p.z; }
+    else { state._kamX += (p.x - state._kamX) * f; state._kamZ += (p.z - state._kamZ) * f; } }
+  const _fx = state._kamX, _fz = state._kamZ, _yw = state._gYaw, _pt = state._gPitch;
+  let cx = _fx + Math.sin(_yw) * Math.cos(_pt) * state.camDist;
+  let cz = _fz + Math.cos(_yw) * Math.cos(_pt) * state.camDist;
+  let cy = state._kamY + Math.sin(_pt) * state.camDist;
   cy = Math.max(cy, state.heightAt(cx, cz) + 0.8);
   {
-    const hx = p.x, hy = state._kamY, hz = p.z;
+    const hx = _fx, hy = state._kamY, hz = _fz;
     let vx = cx - hx, vy = cy - hy, vz = cz - hz; const L = Math.hypot(vx, vy, vz) || 1; vx /= L; vy /= L; vz /= L;
     let istek = L;
     if (state.col) { const hit = state.col.segment(hx, hy, hz, vx, vy, vz, L); if (hit >= 0 && hit > 0.6) istek = hit - 0.3; }
@@ -1095,7 +1113,7 @@ function tickIc() {
   }
   camera.position.copy(toThree(cx, cy, cz));
   if (state.nameSp) state.nameSp.visible = FX.names;   // kamera yakınken de isim görünür
-  camera.lookAt(toThree(p.x, state._kamY, p.z));
+  camera.lookAt(toThree(_fx, state._kamY, _fz));
   // izleyici modu açıkken görüş kırpması izleyici kamerasına göre (GM haritada uzaklara bakarken nesneler kaybolmasın)
   const izK = state.izleyici?.aktif ? state.izleyici.konum : null, kx = izK ? izK.x : cx, ky = izK ? izK.y : cy, kz = izK ? izK.z : cz;
   const izUzak = izK ? 1400 : WORLD_DIST;   // izleyicide sis yok: uzaklar da çizilir
