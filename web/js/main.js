@@ -540,7 +540,8 @@ const state = {
   camYaw: Math.PI, camPitch: 0.4, camDist: (() => { try { const v = Number(localStorage.getItem('asgard-camera-distance')); return Number.isFinite(v) && v >= 5 ? Math.min(24, v) : (_telefon ? 19 : 16); } catch { return _telefon ? 19 : 16; } })(),   // varsayılan bakış; telefonda biraz daha geriden; zoom tercihi cihazda saklanır
   target: null, speed: 5.25, run: true,   // KO'dan %30 yavaş (istek)
   keys: new Set(),
-};
+};hud._state = state;   // (k324) 1299 komut şeridinin kamera düğmesi
+
 silahGizleKur(state);
 hud.gmMi = () => !!state.ghost;   // (8.11) Türkçe yedek çeviri GM'de uygulanmaz
 state.hedefTemizle = () => { state.target = null; marker.visible = false; };   // yürüme işaretini kaldır (ölüm/diriliş)

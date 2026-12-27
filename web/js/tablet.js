@@ -133,9 +133,10 @@ export function tabletUygula({ state, acik = tabletAcik(), gm = !!state?.ghost }
   // Dokunmatik oyun kontrolleri tablet modundan bağımsızdır: telefon/tablette joystick,
   // kamera jestleri, Z/R ve skill bar her zaman çalışır; tablet modu yalnız GM şeridini etkiler.
   if (state && dokunmatik()) {
-    jestKur(state); hoverKur(); kumandaKur(state); mobilBeceriKur(state); mobilUstSeritTemizle();
-    // Myko tarzı HUD (js/myko.js + myko.css): 1299 dünyasında varsayılan açık, ana dünyada ?hud=myko ile; ?hud=klasik eski düzene döner.
-    import('./myko.js').then((m) => { mykoModul = m; if (m.mykoAcik()) m.mykoUygula(state); else m.mykoKaldir(); }).catch((e) => console.warn('Myko HUD', e));
+    // (k324) KO 1299 HUD: telefonda yalnız joystick (kumandaKur) + kamera jestleri; beceri tekerleği (mobilBeceriKur) ve Myko HUD kurulmaz —
+    //   beceriler 1299 kısayol çubuğundan, saldırı çift dokunuş / komut şeridindeki Attack düğmesi ile
+    jestKur(state); hoverKur(); kumandaKur(state); mobilUstSeritTemizle(); mobilBeceriTemizle();
+    import('./myko.js').then((m) => { mykoModul = m; m.mykoKaldir(); }).catch(() => {});
   } else {
     jest?.(); jest = null; hover?.(); hover = null;
     mykoModul?.mykoKaldir();

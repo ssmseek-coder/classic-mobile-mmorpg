@@ -107,7 +107,9 @@ export function buildLayout(name, { className = '' } = {}) {
   const root = make(L, 0, 0, null);
   root.classList.add('kui-root'); if (className) root.className += ' ' + className;
   root.style.left = root.style.top = '';
-  const all = (id) => byId.get(id) || [];
+  // (k324) KO 1299 UI_US dosyalarında bazı kimlikler farklı büyük/küçük harfle (btn_strength / Btn_Strength, Btn_Ok / btn_ok): bulunamazsa harf duyarsız eşleşme
+  let kucuk = null;
+  const all = (id) => { const v = byId.get(id); if (v || id == null) return v || []; kucuk ||= (() => { const m = new Map(); for (const [k, l] of byId) { const kk = String(k).toLowerCase(); if (!m.has(kk)) m.set(kk, l); } return m; })(); return kucuk.get(String(id).toLowerCase()) || []; };
   const get = (id) => all(id)[0] || null;
   return {
     el: root, get, all,

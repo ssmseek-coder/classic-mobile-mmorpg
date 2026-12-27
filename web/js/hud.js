@@ -713,6 +713,8 @@ function applyKO() {
     window.visualViewport?.addEventListener('resize', mobilPencereleriYenile, { passive: true });
     // iOS: döndürmeden sonra env(safe-area-inset-*) değerleri resize'dan biraz geç oturur → görev çubuğu çentik payı için ikinci yerleşim
     addEventListener('orientationchange', () => { setTimeout(mobilPencereleriYenile, 350); setTimeout(mobilPencereleriYenile, 900); }, { passive: true });
+    // (k324) KO 1299 HUD: durum çubuğu + mini harita (sol üst), komut şeridi (alt) — istemcinin kendi pencereleri
+    if (sohbet1298Mi()) { try { const m = await import('./hud1299.js'); m.hud1299Kur({ hud, layer, ulus: nation }); } catch (e) { console.warn('1299 HUD', e); } }
     if (lastStats) hud.stats(lastStats);
     hud.target(lastTarget);
   })().catch((e) => { console.warn('KO arayüzü yüklenemedi, sade arayüz kullanılıyor:', e); KO = null; });
