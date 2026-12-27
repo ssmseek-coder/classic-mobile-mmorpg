@@ -6872,3 +6872,7 @@ html.ko-h1299 .ko-chat:not(.ko-chat-re) { scale: calc(var(--ui) * var(--k-sohbet
 #orta-yazi.yan .oy { text-align: center !important; }
 /* (k337) çanta açıkken beceri kümesi çantanın soluna kayar, kapanınca yerine döner (--k12-sag: tablet.js) */
 html.ko-k12 #ko-k12-kume { right: max(4px, env(safe-area-inset-right, 0px), var(--k12-sag, 0px)) !important; transition: right .22s ease-out; }
+
+/* (k338) isim etiketleri daha keskin (HTML yazı, doku değil → FPS etkisi yok): ad 600 kalınlık, 8 yönlü 1 px siyah kenar (bulanık gölge yok) */
+.etiket { text-shadow: -1px -1px 0 #000, 0 -1px 0 #000, 1px -1px 0 #000, -1px 0 0 #000, 1px 0 0 #000, -1px 1px 0 #000, 0 1px 0 #000, 1px 1px 0 #000; -webkit-font-smoothing: auto; text-rendering: optimizeLegibility; }
+.etiket.isim .ad { font-weight: 600; letter-spacing: .01em; }

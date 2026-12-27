@@ -12,7 +12,7 @@ import { Collision, moveStep } from './collision.js';
 import { loadObjects } from './objects.js';
 import { haritaNoktalari } from './harita-nokta.js';
 import { loadWater } from './water.js';
-import { loadSky, buildSky } from './sky.js';
+import { loadSky, buildSky, notrSis } from './sky.js';
 import { hud, relayout } from './hud.js';
 import { createPost } from './post.js';
 import { initSettings, loadSettings } from './ayarlar.js';
@@ -287,7 +287,7 @@ const FOG_NEAR = 30;
 const FOG_YOGUN = 1.357;   // 1,18 × 1,15 (genel çevre sisi %15 arttırıldı)
 const FOG_FAR = FOG_NEAR + (WORLD_DIST - FOG_NEAR) / FOG_YOGUN;
 const FX = { ...loadSettings().fx };
-const fogColor = new THREE.Color().setHex(0x70cdba, THREE.SRGBColorSpace);
+const fogColor = notrSis(new THREE.Color().setHex(0x70cdba, THREE.SRGBColorSpace));   // (k338) nötr pus
 // KO oyun saati (gün döngüsü): sunucu saati — Türkiye (UTC+3) gerçek saati; test/GM için window.KO_SAAT (sn) veya ?saat=SS:DD
 const _saatQ = /^(\d{1,2})(?::(\d{2}))?$/.exec(new URLSearchParams(location.search).get('saat') || '');
 function oyunSaati() {

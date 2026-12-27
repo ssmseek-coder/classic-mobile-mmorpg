@@ -8,6 +8,14 @@
 import * as THREE from '../vendor/three.module.min.js';
 
 const hexColor = (h) => new THREE.Color().setHex(h, THREE.SRGBColorSpace);
+// (k338) KO sis rengi (n3sky: turkuaz / yeşilimsi) → ufukla bütünleşen nötr açık gri pus. Parlaklık (gün / gece) korunur,
+//   renk %85 nötrlenir (hafif soğuk ton), gündüz biraz açılır. Sis ve ufuk bandı aynı rengi kullanır.
+export function notrSis(c) {
+  const L = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  c.lerp(new THREE.Color(L * 0.97, L, L * 1.05), 0.85);
+  const k = 1 + 0.1 * Math.min(1, L * 3); c.setRGB(Math.min(1, c.r * k), Math.min(1, c.g * k), Math.min(1, c.b * k));
+  return c;
+}
 
 /** Belirli saniyedeki (0..86400) olay değerlerini — en son geçen olayı — döndür */
 function stateAt(events, sec) {
@@ -60,7 +68,7 @@ export async function loadSky(base) {
 export function buildSky(sky, { scene, time = 21600, gunes = null, bulutlu = false, dongu = false }) {
   const st = stateAt(sky.def.events, time);
   const skyCol = hexColor(st.sky?.color ?? 0x184a70);
-  const fogCol = hexColor(st.fog?.color ?? 0x70cdba);
+  const fogCol = notrSis(hexColor(st.fog?.color ?? 0x70cdba));
   const c1 = st.cloud1 ? { c: hexColor(st.cloud1.color), a: st.cloud1.alpha / 255 } : { c: new THREE.Color(1, 1, 1), a: 1 };
   const c2 = st.cloud2 ? { c: hexColor(st.cloud2.color), a: st.cloud2.alpha / 255 } : { c: new THREE.Color(1, 1, 1), a: 1 };
   // bulutlu hava (karakter seçimi): gri-mavi kapalı gökyüzü, puslu ufuk, yoğun ve koyu alt yüzlü bulutlar
@@ -198,7 +206,7 @@ export function buildSky(sky, { scene, time = 21600, gunes = null, bulutlu = fal
       sec = ((sec % 86400) + 86400) % 86400;
       const sk = deger('sky', sec), fg = deger('fog', sec);
       if (sk) scene.background = sk.c.clone();
-      if (fg) { fogCol.copy(fg.c); horMat.uniforms.uFog.value.copy(toG(fg.c)); }
+      if (fg) { notrSis(fogCol.copy(fg.c)); horMat.uniforms.uFog.value.copy(toG(fogCol)); }
       const a1 = deger('cloud1', sec), a2 = deger('cloud2', sec);
       const [k1, k2] = group.userData.bulutCarp || [1, 1];
       if (a1 && c1L) { c1L.material.uniforms.uCol.value.copy(toG(a1.c.clone().multiplyScalar(k1))); c1L.material.uniforms.uA.value = a1.a; }
