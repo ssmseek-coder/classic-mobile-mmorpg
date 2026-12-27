@@ -1445,6 +1445,8 @@ $('mini-dot').addEventListener('click', (e) => {
           if (at2) { f = new Float32Array(tut2); console.info(`Görünmez duvar kaldırıldı: ${at2} üçgen`); }
         }
         state.col = new Collision(f, state.world);
+        // (k329) sur / köprü tepeleri: görünen üst yüzeyler oyuncunun yürüyüşüne zemin olarak eklenir (merdivenle çıkınca düşmesin)
+        try { const { ustZeminUret } = await import('./ust-zemin.js'); const t0 = performance.now(); state.col.ust = ustZeminUret(objs, world, state.heightAt, state.world); console.info('üst zemin', state.col.ust ? state.col.ust.f.length / 9 : 0, 'üçgen', Math.round(performance.now() - t0), 'ms'); } catch (e) { console.warn('üst zemin', e); }
       }
     } catch (e) { console.warn('nesneler yüklenemedi', e); }
     // karakter modelleri (dönüştürülmüşse)
@@ -1525,6 +1527,8 @@ $('mini-dot').addEventListener('click', (e) => {
       const ref = BOOT?.character?.y || sy + 2;
       const yc = state.col.heightNear(sx, ref, sz);
       if (yc > sy && yc < sy + 3) sy = yc;
+      // (k329) kaydedilen yükseklik bir sur / köprü tepesindeyse (görünen üst yüzey) oraya konur — girişte aşağı düşmesin
+      if (BOOT?.character?.y && state.col.ust) { const yu = state.col.ust.heightNear(sx, ref, sz); if (yu > sy + 1 && Math.abs(yu - ref) < 2) sy = yu; }
     }
     player.position.set(sx, sy, sz);
     // NPC'ler (yerleşim sitede, modeller Storage'da) — yüklenmeleri oyunu bekletmez

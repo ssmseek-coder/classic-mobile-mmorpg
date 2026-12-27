@@ -1,5 +1,5 @@
 {
-  "v": "my5wxwda",
+  "v": "my5xar1b",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -15370,8 +15370,8 @@
       "ba4eecedfecf"
     ],
     "js/collision.js": [
-      7657,
-      "89c97239bb45"
+      8188,
+      "815b03642005"
     ],
     "js/combat.js": [
       197409,
@@ -15694,8 +15694,8 @@
       "f7cfc3b95070"
     ],
     "js/main.js": [
-      234295,
-      "2035bc09d52a"
+      235084,
+      "b38bfd29671c"
     ],
     "js/mineguard.js": [
       6321,
@@ -15952,6 +15952,10 @@
     "js/uretim-kitap.js": [
       23487,
       "4d313000971a"
+    ],
+    "js/ust-zemin.js": [
+      3066,
+      "dc88d556fd5b"
     ],
     "js/veri-pencere.js": [
       53409,

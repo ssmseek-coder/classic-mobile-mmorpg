@@ -118,12 +118,16 @@ export function moveStep(col, terrainH, terrainN, p, dx, dz, dist, worldSize, gh
   if (col?.engeller?.size && !ghost && engelKeser(col.engeller, p.x, p.z, nx, nz)) { moveStep.neden = 'kapali kapi / engel cizgisi'; return null; }   // kapalı kapılar (Monster Stone Gate)
   const yT = terrainH(nx, nz);
   const nrm = { x: 0, y: 1, z: 0 };
-  const yC = col ? col.heightBelow(nx, p.y + 0.5, nz, nrm) : -Infinity;   // merdiven/rampa: adım içindeki en yüksek yüzey
+  let yC = col ? col.heightBelow(nx, p.y + 0.5, nz, nrm) : -Infinity;   // merdiven/rampa: adım içindeki en yüksek yüzey
+  // (k329) nesnelerin görünen üst yüzeyleri (sur / köprü tepesi; ust-zemin.js) — .opd çarpışmasında zemini olmayan yerler
+  if (col?.ust) { const n2 = { x: 0, y: 1, z: 0 }, y2 = col.ust.heightBelow(nx, p.y + 0.5, nz, n2); if (y2 > yC) { yC = y2; nrm.x = n2.x; nrm.y = n2.y; nrm.z = n2.z; } }
   if (yC > yT && yC < p.y + 0.5) {
     const hx = nrm.x, hz = nrm.z;
     if (!ghost && Math.hypot(hx, hz) > MAX_INCLINE_CLIMB && hx * dx + hz * dz <= 0) { moveStep.neden = 'dik rampa / nesne yuzeyi'; return null; }
     return { x: nx, y: yC, z: nz };
   }
+  // (k329) nesne üstündeyken (sur, köprü, platform) kenardan 3 m'den derine adım atılmaz — aşağı düşmez
+  if (col && p.y - yT > 3 && p.y > terrainH(p.x, p.z) + 1) { moveStep.neden = 'ucurum kenari'; return null; }
   const tn = terrainN(nx, nz);
   if (!ghost && Math.hypot(tn.x, tn.z) > MAX_INCLINE_CLIMB && tn.x * dx + tn.z * dz <= 0) { moveStep.neden = 'dik arazi egimi (' + Math.round(Math.atan(Math.hypot(tn.x, tn.z) / Math.max(1e-6, tn.y)) * 57.3) + ' derece)'; return null; }
   return { x: nx, y: yT, z: nz };
