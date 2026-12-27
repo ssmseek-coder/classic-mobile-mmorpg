@@ -3203,12 +3203,14 @@ from _km k where not exists (select 1 from monsters m where m.sid = k.sid);
 
 -- 3) droplar (gruplar: < 1000 → -grup, item_grup'ta varsa; eşya: items'ta varsa)
 delete from monster_drops where sid in (select sid from _km);
+-- (aynı eşya bir satırda iki kez geçebiliyor, ör. sid 3001 → şansları toplanır, en çok %100)
 insert into monster_drops (sid, item_num, chance)
-select k.sid, case when d.i < 1000 then -d.i else d.i end, round(d.p / 100.0, 3)
+select k.sid, case when d.i < 1000 then -d.i else d.i end, least(100, round(sum(d.p) / 100.0, 3))
 from _km k join _kmi x on x.idx = k.item
 cross join lateral (values (x.i1, x.p1), (x.i2, x.p2), (x.i3, x.p3), (x.i4, x.p4), (x.i5, x.p5)) d(i, p)
 where d.i > 0 and d.p > 0
-  and ((d.i < 1000 and exists (select 1 from item_grup g where g.grp = d.i)) or (d.i >= 1000 and exists (select 1 from items t where t.num = d.i)));
+  and ((d.i < 1000 and exists (select 1 from item_grup g where g.grp = d.i)) or (d.i >= 1000 and exists (select 1 from items t where t.num = d.i)))
+group by 1, 2;
 
 -- 4) doğma noktaları
 delete from spawners where zone in (select zone from _bolge) and coalesce(egg, false) = false;
