@@ -1,5 +1,5 @@
 {
-  "v": "my5g3k19",
+  "v": "my5hivf3",
   "files": {
     "assets/basarim/bar0.png": [
       299,
@@ -126,16 +126,16 @@
       "fa5479c7a9cf"
     ],
     "assets/chr/el_ba.bin": [
-      1402568,
-      "17183c07618e"
+      1890424,
+      "cb2cbf293ff9"
     ],
     "assets/chr/el_kurian.bin": [
       1945556,
       "d9acac24a68e"
     ],
     "assets/chr/el_rf.bin": [
-      1235804,
-      "fd8320cc468d"
+      1552950,
+      "4ad71c9788bc"
     ],
     "assets/chr/el_rf_hair00.png": [
       28812,
@@ -150,72 +150,32 @@
       "f6689fd9c591"
     ],
     "assets/chr/el_rm.bin": [
-      1211312,
-      "b54bf8211a3f"
+      1554152,
+      "277b0aae1e30"
     ],
     "assets/chr/ka_at.bin": [
-      1212072,
-      "3dc5b3af8431"
+      1871156,
+      "056b311edc96"
     ],
     "assets/chr/ka_kurian.bin": [
       1952604,
       "f34560462d31"
     ],
     "assets/chr/ka_pu.bin": [
-      1415280,
-      "5910b612767a"
+      1683244,
+      "3b6d9fd6124f"
     ],
     "assets/chr/ka_tu.bin": [
-      1180524,
-      "2fbe6cddd42a"
+      1580336,
+      "83fb213d4e9b"
     ],
     "assets/chr/ka_wt.bin": [
-      1266220,
-      "9dbf8fc3bee6"
+      1521348,
+      "df2d238d16d8"
     ],
     "assets/chr/meta.json": [
-      192521,
-      "e5f457f736a8"
-    ],
-    "assets/chr/sec_el_ba.bin": [
-      34440,
-      "4674eff4b6d6"
-    ],
-    "assets/chr/sec_el_kurian.bin": [
-      82596,
-      "ad0bca82dd97"
-    ],
-    "assets/chr/sec_el_rf.bin": [
-      26944,
-      "d8181f1f801f"
-    ],
-    "assets/chr/sec_el_rm.bin": [
-      39480,
-      "c7abb305249f"
-    ],
-    "assets/chr/sec_ka_at.bin": [
-      32800,
-      "07cbf2fa70e5"
-    ],
-    "assets/chr/sec_ka_kurian.bin": [
-      82596,
-      "ad0bca82dd97"
-    ],
-    "assets/chr/sec_ka_pu.bin": [
-      23488,
-      "db45368faef4"
-    ],
-    "assets/chr/sec_ka_tu.bin": [
-      32800,
-      "ac60fb238733"
-    ],
-    "assets/chr/sec_ka_wt.bin": [
-      32336,
-      "bccf514079b1"
-    ],
-    "assets/chr/secim.json": [
-      72200,
-      "6ca878af01e9"
+      185979,
+      "ecb78a31680f"
     ],
     "assets/cursor/cekic.png": [
       1164,
