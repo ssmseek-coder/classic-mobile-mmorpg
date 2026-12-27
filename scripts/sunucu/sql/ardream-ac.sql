@@ -35,7 +35,9 @@ select pg_temp._yama(f, $a$'Characters that have reached level 60 cannot enter A
 -- 3) Ardream'de kalma sınırı (her 10 sn istemci sorar)
 select pg_temp._yama('ardream_seviye_kontrol', $a$(c.level <= 59 and coalesce(c.en_yuksek_seviye, c.level) <= 59)$a$, $a$(c.level <= 70 and coalesce(c.en_yuksek_seviye, c.level) <= 70)$a$, true);
 -- 4) botlar Ardream'de de PvP yapar / can yeniler
-select pg_temp._yama(f, $a$zone in ('freezone_b', 'freezone_c')$a$, $a$zone in ('freezone_a', 'freezone_b', 'freezone_c')$a$, true) from unnest(array['bot_pvp_attack', 'bot_tick']) f;
+--    (canlıdaki liste farklı olabilir: ('freezone_b', 'freezone_c', 'in_dungeon04') vb. → listenin başına freezone_a eklenir; bulunamazsa atlanır, özette görünür)
+select pg_temp._yama(f, $a$in ('freezone_b', $a$, $a$in ('freezone_a', 'freezone_b', $a$, false) from unnest(array['bot_pvp_attack', 'bot_tick']) f;
+select pg_temp._yama(f, $a$in ('freezone_b','$a$, $a$in ('freezone_a','freezone_b','$a$, false) from unnest(array['bot_pvp_attack', 'bot_tick']) f;
 
 -- 5) kale kapıları, bölge listesi
 update kapi_warp set kilit = null, seviye_min = 50, seviye_max = 70 where hedef_zone = 'freezone_a';
@@ -143,4 +145,6 @@ union all select 'Ardream canlı yaratık', count(*)::text from mob_instances wh
 union all select 'Ardream kale kapısı (açık, Lv 50-70)', count(*)::text from kapi_warp where hedef_zone = 'freezone_a' and kilit is null and seviye_min = 50 and seviye_max = 70
 union all select 'Ronark Land kale kapısı açık kalan', count(*)::text from kapi_warp where hedef_zone = 'freezone_b' and kilit is distinct from 'kapali'
 union all select 'başka Ardream doğma noktası', count(*)::text from spawners where zone = 'freezone_a' and source is distinct from 'ardream1299'
-union all select 'Ronark Land''de bulunan oyuncu', count(*)::text from characters where zone = 'freezone_b';
+union all select 'Ronark Land''de bulunan oyuncu', count(*)::text from characters where zone = 'freezone_b'
+union all select 'Ardream botlara açık: ' || p.proname, (position('freezone_a' in pg_get_functiondef(p.oid)) > 0)::text
+  from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'ko98' and p.proname in ('bot_pvp_attack', 'bot_tick');
