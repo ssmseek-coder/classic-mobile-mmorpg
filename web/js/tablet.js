@@ -625,6 +625,16 @@ function kume12Kur(state) {
     root.style.setProperty('--k12-alt', Math.max(4, Math.round(h - taban + 4)) + 'px');
     const kk = Math.max(0.6, Math.min(1.05, Math.min(w, h) / (dikey ? 470 : 400)));
     root.style.setProperty('--k12-k', kk.toFixed(3));
+    // (k337) çanta açıkken küme çantanın soluna kayar (ekrandan taşmadan), kapanınca yerine döner
+    // solda yer yetmezse küme sığacak kadar küçülür (çantanın üstüne asla binmez)
+    let sag = 0, solBos = Infinity;
+    for (const inv of document.querySelectorAll('.ko-inv')) {
+      if (inv.hidden || !inv.getClientRects().length || getComputedStyle(inv).visibility === 'hidden') continue;
+      const r = inv.getBoundingClientRect(); if (r.width < 40 || r.height < 40) continue;
+      sag = Math.max(sag, w - r.left + 6); solBos = Math.min(solBos, r.left - 6 - 4);
+    }
+    if (sag > 0 && 300 * kk > solBos) root.style.setProperty('--k12-k', Math.max(0.35, solBos / 300).toFixed(3));
+    root.style.setProperty('--k12-sag', Math.max(0, Math.round(sag)) + 'px');
     void k;
   };
   const tik = () => {
@@ -636,6 +646,8 @@ function kume12Kur(state) {
       dugme('R', 'k12-r', SVG_K12_KILIC, 'Attack (R)', () => state?.combat?.attack?.()));
     document.querySelectorAll('.ko-hotkey').forEach((el) => el.classList.add('ko-mobile-hotkey-hidden'));
     yerlestir(k);
+    // çanta açılıp kapanınca beklemeden yeniden yerleştir
+    for (const inv of document.querySelectorAll('.ko-inv')) if (!inv._k12Izle) { inv._k12Izle = true; new MutationObserver(() => yerlestir(k)).observe(inv, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] }); }
   };
   tik(); kume12 = setInterval(tik, 500);
 }

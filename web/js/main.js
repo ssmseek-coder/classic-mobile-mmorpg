@@ -1900,6 +1900,7 @@ $('mini-dot').addEventListener('click', (e) => {
     state.net?.yuklendi?.();   // (8.11) artık diğer oyuncular beni görür
     try { sessionStorage.removeItem('ko-yukleniyor'); } catch {}   // yükleme bitti: artık F5 girişe atmaz (oyun içi F5 normal)
     ustDugmeler();
+    premiumBilgiSatiri();   // (k337) sohbetin en üstünde premium süresi
     // KO giriş koruması: 5 sn hafif saydam, hasar yemez (sunucu koruma_baslat — oturum başına bir kez)
     BOOT?.sb?.rpc('koruma_baslat', { p_char: BOOT.character.id }).then(({ data }) => {
       if (!data?.ok) return; const sn = Number(data.sure) || 5;
@@ -2139,6 +2140,18 @@ function ustDugmeler() {
   };
   const h = bar.getBoundingClientRect().bottom;
   document.documentElement.style.setProperty('--ust-h', Math.ceil(h) + 'px');
+}
+// (k337) KO: girişte sohbetin en üstünde sarı bilgi satırı — "GOLD Premium Service : 3 day(s) remaining." (sağ üstteki PREMIUM şeridinin yerine)
+let _premSatir = false;
+async function premiumBilgiSatiri() {
+  if (_premSatir || !BOOT?.sb || !BOOT.character) return; _premSatir = true;
+  for (let i = 0; i < 40 && !state.inv?.premiumDurum; i++) await new Promise((r) => setTimeout(r, 500));
+  let d = null; try { d = await state.inv?.premiumDurum?.(); } catch {}
+  if (!d) return;
+  const now = Date.now(); let tur = String(d.active || ''), bitis = Date.parse(d[tur] || '');
+  if (!(bitis > now)) { tur = ''; bitis = 0; for (const k of ['platinum', 'gold', 'bronze']) { const b = Date.parse(d[k] || ''); if (b > now && b > bitis) { tur = k; bitis = b; } } }
+  if (!tur) return;
+  addLine(null, `${tur.toUpperCase()} Premium Service : ${Math.max(1, Math.ceil((bitis - now) / 86400000))} day(s) remaining.`, 0, 'premium-bilgi');
 }
 async function koMesaj(title, html) {
   const { koWindow, toFront } = await import('./ko-pencere.js');

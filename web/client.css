@@ -6860,3 +6860,15 @@ html.ko-h1299 .ko-chat:not(.ko-chat-re) { scale: calc(var(--ui) * var(--k-sohbet
 #orta-yazi .oy.gorev, #orta-yazi .oy.tamam { color: #8dff8d; }
 #orta-yazi .oy.np-kazanc { color: #3a74ff; } #orta-yazi .oy.np-kayip { color: #ff3a3a; }
 #orta-yazi .oy.soluk { color: #b8b8b8; }
+
+/* (k337) sağ üst sade: sunucu adı (ARES1299 - 1) ve PREMIUM şeritleri, "?" / kum saati / süreli eşya simgeleri kaldırıldı (kullanıcı isteği).
+   Premium süresi sohbetin en üstünde sarı bilgi satırı olarak yazılır. GM düğmesi yalnız masaüstü GM'de kalır (dokunmatikte yan düğmelerde). */
+#ust-dugmeler > :not([data-k="gm"]) { display: none !important; }
+.ko-ust-simge { display: none !important; }
+#hud #sohbet-mesajlar .premium-bilgi, #sohbet-mesajlar .premium-bilgi, #sohbet-mesajlar .premium-bilgi * { color: #f2e25a !important; font-weight: normal !important; }
+
+/* (k337) bilgi akışı (sohbetin yanı): arka plan tamamen saydam, satırlar ortalı (kullanıcı isteği) */
+#orta-yazi.yan, #orta-yazi.yan:not(:empty) { background: none !important; align-items: center !important; }
+#orta-yazi.yan .oy { text-align: center !important; }
+/* (k337) çanta açıkken beceri kümesi çantanın soluna kayar, kapanınca yerine döner (--k12-sag: tablet.js) */
+html.ko-k12 #ko-k12-kume { right: max(4px, env(safe-area-inset-right, 0px), var(--k12-sag, 0px)) !important; transition: right .22s ease-out; }
