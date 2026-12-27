@@ -13,8 +13,8 @@ const KAPI_BOLGE = {
   ],
   // Ardream: ulus base'lerindeki ışınlanma kapıları (el_bindpoint01 / ka_bindpoint01) — Moradon ve kendi kalesi
   freezone_a: [
-    { ulus: 2, ad: 'El Morad Warp Gate', x: 203.8, y: 75.6, z: 907.5, boy: 7, gen: 3, hedef: ['moradon', 'elmo'] },
-    { ulus: 1, ad: 'Karus Warp Gate', x: 840.5, y: 77.0, z: 125.5, boy: 7, gen: 3, hedef: ['moradon', 'luferson'] },
+    { ulus: 2, ad: 'El Morad Warp Gate', x: 203.8, y: 73.3, z: 907.5, boy: 7, gen: 3, hedef: ['moradon', 'elmo'] },   // (k336) 1299 FreeZone obj_el_transmark00
+    { ulus: 1, ad: 'Karus Warp Gate', x: 833.5, y: 75.4, z: 120.6, boy: 7, gen: 3, hedef: ['moradon', 'luferson'] },   // (k336) 1299 FreeZone obj_ka_transmark00
   ],
   // Ronark Land / Ronark Land Base: deadsoft K_OBJECTPOS tür 5 ulus kapıları — Moradon ve kendi kalesi (Ardream gibi)
   freezone_b: [
@@ -47,19 +47,17 @@ const TUM_HEDEFLER = [
     aciklama: "You will be transported to El Morad Castle. Home of Pianna Knight Squad Tower, it is a village of warriors and priests. El Morad Castle vicinity is suitable for players at Level 35. Transport fee is 10,000 Noahs." },
   { id: 'luferson', ulus: 1, ad: 'Luferson Castle', seviye: 'Lv 10  ~  Lv 83', ucret: 10000, resim: warpResim('Luferson Castle'),
     aciklama: "You will be transported to Luferson Castle. Home of Kooglin`s tombstone, it is a village of warriors and priests. Luferson Castle vicinity is suitable for players at Level 35. Transport fee is 10,000 Noahs." },
-  { id: 'ardream', ad: 'Ardream', seviye: 'Lv 30  ~  Lv 59', ucret: 10000, resim: warpResim('Ardream'), kapali: true,
-    aciklama: 'Ardream is currently closed.' },
+  { id: 'ardream', ad: 'Ardream', seviye: 'Lv 50  ~  Lv 70', ucret: 10000, resim: warpResim('Ardream'),
+    aciklama: "You will be transported to Ardream, the battlefield of El Morad and Karus. Only level 50-70 players will be allowed entry. You need National Points to enter. Transport fee is 10,000 Noahs." },
   // henüz ulaşıma kapalı: listede kırmızı görünür, ışınlanılamaz
   { id: 'ronark', ad: 'Ronark Land', seviye: 'Lv 60  ~  Lv 83', ucret: 0, resim: warpResim('Ronark Land'), kapali: true,
     aciklama: 'Ronark Land is currently closed.' },
   { id: 'ronarkbase', ad: 'Ronark Land Base', seviye: 'Lv 50  ~  Lv 80', ucret: 17000, resim: warpResim('Ronark Land Base'),
     aciklama: 'You will be transported to Ronark Land Base. Only level 50-80 players will be allowed entry. Transport fee is 17,000 Noahs.' },
 ];
-// 1299 dünyası: Moradon kapısında Folk Village, Ardream ve Ronark Land Base yok, Ronark Land açık (ulus puanı gerekir)
+// 1299 dünyası: Moradon kapısında kendi kalesi, Ardream (k336: açık, Lv 50-70, iki ulus) ve Ronark Land (k336: kapalı, listede kırmızı)
 if (DUNYA_98) {
-  for (const k of KAPI_BOLGE.moradon) k.hedef = [k.ulus === 2 ? 'elmo' : 'luferson', 'ronark'];   // Folk Village, Ardream, Ronark Land Base yok
-  Object.assign(TUM_HEDEFLER.find((h) => h.id === 'ronark'), { kapali: false,
-    aciklama: 'You will be transported to Ronark Land, the battlefield of El Morad and Karus. You need National Points to enter. There is no transport fee.' });
+  for (const k of KAPI_BOLGE.moradon) k.hedef = [k.ulus === 2 ? 'elmo' : 'luferson', 'ardream', 'ronark'];   // Folk Village, Ronark Land Base yok
 }
 let HEDEFLER = TUM_HEDEFLER;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');

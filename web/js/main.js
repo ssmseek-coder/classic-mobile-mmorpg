@@ -124,6 +124,9 @@ const ARENA = ZONE.startsWith('klanq_') ? KLAN_ARENA[ZONE.split('_')[1]] || null
 // 1299 dünyası: Moradon → eski Moradon; Ronark Land (freezone_b) → 1298 istemcisinin Colony Zone haritası (depoda freezone_new: 1298 FreeZone_b.gtd ile aynı arazi)
 // (k315) harita dosyaları artık doğrudan KO 1299 istemcisinden: moradon = 1299 Moradon (eski 14th_oldmoradon ile aynı yerleşim), freezone_b = 1299 Ronark
 const HARITA = ARENA ? ARENA[0] : ZONE;
+// (k336) Ardream (freezone_a) = 1299 FreeZone haritası: aynı kapı / üs / NPC yerleşimi (El Morad 204/907, Karus 834/121). Dosyalar zones/freezone'dan.
+const HARITA_DOSYA = { freezone_a: 'freezone' };
+const haritaDosya = (z) => HARITA_DOSYA[z] || z;
 if (ARENA) hud.zone(ARENA[1], ZONE); else if (ZONE !== 'moradon') hud.zone(ZONE, ZONE);
 // bölge bilgisi: ad + GM'in belirlediği başlangıç (ışınlanma) noktası
 const PVP_BOLGE = /^(freezone|battlezone|bat_|war_|clanfight|ronark|cz|delos|bifrost|juraid)/i.test(ZONE);   // (k172) Eslant: iki ulus ortak, PvP yok
@@ -587,7 +590,7 @@ addEventListener('keydown', (e) => {
 state.haritaAc = (npcId) => {
   {
     (state.dunyaHarita ||= import('./dunya-harita.js').then(({ initDunyaHarita }) => initDunyaHarita({ sb: BOOT?.sb, state, hud, player,
-      zoneBase: (z) => `${LOCAL_ZONES.has(z) ? './assets/zones' : REMOTE_ZONES}/${z}`, aktifZone: HARITA,
+      zoneBase: (z) => `${LOCAL_ZONES.has(z) ? './assets/zones' : REMOTE_ZONES}/${haritaDosya(z)}`, aktifZone: HARITA,
       git: (x, z) => { state.target = new THREE.Vector3(x, state.heightAt(x, z), z); marker.position.copy(state.target).add(new THREE.Vector3(0, 0.08, 0)); marker.visible = true; } })))
       .then((h) => (npcId ? (h.acik ? null : h.ac()) : h.toggle())).catch((err) => console.warn('dünya haritası', err));
   }
@@ -1323,7 +1326,7 @@ $('mini-dot').addEventListener('click', (e) => {
 (async () => {
   try {
     status(`Loading ${hud.zoneName || ZONE}…`, 0.05);
-    const base = `${ASSETS}/${HARITA}`;
+    const base = `${ASSETS}/${haritaDosya(HARITA)}`;
     // harita yüklenirken paralel: karakter modeli, eşya modelleri (meta + kuşanılı eşyaların dosyaları) ve envanter satırları
     // → oyun açıldığında karakter eşyalarıyla birlikte görünür (önce çıplak görünüp sonra eşya "atlamaz")
     const AVATAR_P = loadCharacterMeta(CHR_ASSETS).then((m) => m ? createCharacter(BOOT?.character?.race ?? Number(params.get('irk') || 1), { face: BOOT?.character?.face ?? 0, hair: BOOT?.character?.hair ?? 0, sacRenk: BOOT?.character?.sac_renk ?? null }) : null).catch((e) => { console.warn('karakter modeli', e); return null; });
@@ -1570,13 +1573,13 @@ $('mini-dot').addEventListener('click', (e) => {
     // yükleme ekranı ancak bunlar bitince (ya da en geç YUKLEME_SURE sonra) kalkar → oyuna girince sonradan beliren bir şey kalmaz.
     const YUKLE = [NPC_P];
     if (BOOT?.sb) watchAnnouncements(BOOT.sb);
-    // Ardream seviye sınırı 59: 60+ oyuncu (GM hariç) Ardream'de kalamaz — girişte ve seviye atlayınca Moradon'a gönderilir
+    // Ardream seviye sınırı 70 (k336, eskiden 59): 71+ oyuncu (GM hariç) Ardream'de kalamaz — girişte ve seviye atlayınca Moradon'a gönderilir
     if (BOOT?.sb && ZONE === 'freezone_a') {
       const ardKontrol = async () => {
         try {
           const { data } = await BOOT.sb.rpc('ardream_seviye_kontrol', { p_char: BOOT.character.id });
           if (!data?.cikti) return;
-          clearInterval(ardT); hud.notice?.('The Ardream level limit is 59 (characters that have ever reached level 60 cannot enter). You are being sent to Moradon…', 'hata');
+          clearInterval(ardT); hud.notice?.('The Ardream level limit is 70 (characters that have ever reached level 71 cannot enter). You are being sent to Moradon…', 'hata');
           state.net?.halt?.(); const u = new URL(location.href); for (const k of ['x', 'z', 'bolge']) u.searchParams.delete(k); u.searchParams.set('karakter', BOOT.character.id); setTimeout(() => location.replace(u.toString()), 1500);
         } catch {}
       };
