@@ -406,7 +406,21 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
   const clear = () => { portreUyum = false; camera.zoom = 1; camera.clearViewOffset(); sabitKam = false; ui.innerHTML = ''; fit.length = 0; onKey = null; if (kamKo) { kamKo = false; camera.fov = 38; camera.updateProjectionMatrix(); } canvas.onclick = canvas.oncontextmenu = canvas.onpointerdown = canvas.onpointermove = canvas.onpointerup = null; };
   // 1024x768 tasarımı ortala; ölçek = sığdır (en fazla 1.25)
   const center = (el, w = 1024, h = 768, max = 1.25) => {
-    const f = () => { const W = visualViewport?.width || innerWidth, H = visualViewport?.height || innerHeight; const s = Math.min(max, W / w, H / h); el.style.transform = `scale(${s})`; el.style.left = (W - w * s) / 2 + 'px'; el.style.top = (H - h * s) / 2 + 'px'; };
+    const f = () => {
+      const vv = window.visualViewport, W = vv?.width || innerWidth, H = vv?.height || innerHeight;
+      // (k334) ekran klavyesi açıkken (iPhone / Android, yatay): pencere görünen alana göre küçültülmez (giriş ekranı minicik kalıyordu);
+      //   klavyesiz ölçek korunur ve yazılan kutu görünen alanın ortasına kaydırılır
+      const ae = document.activeElement, klavye = document.documentElement.classList.contains('asgard-klavye-acik') && ae && el.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
+      if (klavye) {
+        const H0 = Math.max(H, innerHeight, el._h0 || 0), s = Math.min(max, W / w, H0 / h);
+        el.style.transform = `scale(${s})`; el.style.left = (W - w * s) / 2 + 'px';   // arayüz katmanı (ui) zaten görünen alana oturur (offset eklenmez)
+        const er = el.getBoundingClientRect(), ar = ae.getBoundingClientRect(), fy = (ar.top + ar.height / 2 - er.top) / (er.height / h || s);   // kutunun tasarım içindeki yüksekliği
+        el.style.top = Math.round(H * 0.42 - fy * s) + 'px';
+        return;
+      }
+      el._h0 = H;
+      const s = Math.min(max, W / w, H / h); el.style.transform = `scale(${s})`; el.style.left = (W - w * s) / 2 + 'px'; el.style.top = (H - h * s) / 2 + 'px';
+    };
     el.style.transformOrigin = '0 0'; fit.push(f); f();
   };
 
