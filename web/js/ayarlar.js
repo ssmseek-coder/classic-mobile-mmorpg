@@ -67,6 +67,8 @@ export function loadSettings() {
   // (5.11) Font option1 herkes için standart: Clan L (14), ID M (12), yazı boyu 13 — eski kayıtlar bir kez bu değerlere çekilir
   if (s.fontSurum !== 1) { s.klanBoy = 14; s.idBoy = 12; s.ipucuBoy = 13; s.fontSurum = 1; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
   if (s.hpSurum !== 2) { s.hpOrijinal = false; s.hpSurum = 2; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
+  // (k340) kare sınırı: 31–59 arası kayıtlı değerler bir kez 60'a çekilir (60 Hz ekranda 44 / 48 gibi değerler düzensiz kare düzeni = takılma). 30 ve 60+ olduğu gibi kalır.
+  if (s.kareSurum !== 1) { if (Number(s.kare) > 30 && Number(s.kare) < 60) s.kare = 60; s.kareSurum = 1; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} }
   const o = { ...DEFAULTS, ...s, fx: { ...DEFAULTS.fx, ...(s.fx || {}) } };
   standartUygula(o);
   return o;

@@ -971,10 +971,8 @@ function perfKare(t, js) {
 }
 const _ENGEL_TANI = params.get('engel') === '1';
 function tickIc() {
-  // (k339) deltaTime yumuşatması: telefonda kare süreleri dalgalanınca hareket mikro takılmasın (büyük sıçramada ham değer)
-  const _dtHam = Math.min(clock.getDelta(), 0.1);
-  state._dtS = state._dtS == null || Math.abs(_dtHam - state._dtS) > 0.05 ? _dtHam : state._dtS * 0.8 + _dtHam * 0.2;
-  const dt = state._dtS;
+  // (k340) ham deltaTime: k339'daki yumuşatma, 45 FPS'te (16/16/33 ms kare düzeni) atlanan karede hareketi yarım bırakıp takılmayı artırıyordu
+  const dt = Math.min(clock.getDelta(), 0.1);
   const k = state.keys;
   const speed = state.speed * (state.run ? 1 : 0.45) * (state.ghost && state.hizli ? 3 : 1);   // GM: V → +%200
   const bh = state.buffHiz && performance.now() < state.buffHiz.until ? state.buffHiz.k : 1;   // güçlendirme (Sprint vb.)
@@ -1289,26 +1287,32 @@ function uyarlaCozunurluk(f, now) {
   // dokunmatik cihazlar / pil: gerçekte uygulanan üst sınır 1,5'tir (tuval.uygula) — döngü de aynı sınırı bilmeli, yoksa 1,6-2 arası boşa döner
   const sinir = window.__koPil ? 1.5 : document.documentElement.classList.contains('ko-tablet') || window.__koDok ? 2 : Infinity;
   const tavan = Math.min(window.__koPR || renderer.getPixelRatio(), sinir), taban = tavan > 1 ? Math.max(window.__koDok ? Math.min(tavan, 1.5) : 1, tavan * (window.__koDok ? 0.75 : 0.8)) : tavan, cur = Math.min(renderer.getPixelRatio(), tavan);
-  const dus = window.__koDok ? 42 : 30, cik = window.__koDok ? 55 : 50;   // dokunmatik: 60'ın altına inince erken kıs (30'a düşmeden)
+  // (k340) dokunmatik hedef 60 FPS: 3 sn boyunca 54'ün altında kalırsa kısılır (eskiden 42 — 45 FPS'te hiç devreye girmiyordu, 60 Hz ekranda
+  //   16/16/33 ms düzeni takılma hissi veriyordu). Seçeneklerde kare sınırı 60'ın altındaysa eşik ona göre (sınırdan dolayı düşük FPS çözünürlüğü kısmasın).
+  const _ks = Number(window.koSecenek?.kare) || 60, _kHedef = _ks >= 30 && _ks < 60 ? _ks : 60;
+  const dus = window.__koDok ? _kHedef - 6 : 30, cik = window.__koDok ? _kHedef - 3 : 50;
+  if (window.__koDok) _prO.alt = _prO.ort < dus ? (_prO.alt || now) : 0;
+  const altSure = window.__koDok ? (_prO.alt ? now - _prO.alt : 0) : 1e9;
   let yeni = cur;
   // (k178) ısınma: telefon uzun oyunda ısınınca iOS işlemciyi kısıyor (aynı iş 3 kat uzun sürüyor, 57 → 28 FPS).
   //   Dokunmatikte FPS 12 sn boyunca 36'nın altındaysa çözünürlük bir kademe daha iner (en az 1,2); 45 sn boyunca 57+ olursa bir kademe geri çıkar.
   if (window.__koDok) {
-    _prO.dusuk = _prO.ort < 36 ? (_prO.dusuk || now) : 0;
-    _prO.iyi = _prO.ort > 57 ? (_prO.iyi || now) : 0;
+    _prO.dusuk = _prO.ort < dus ? (_prO.dusuk || now) : 0;   // (k340) eskiden 36: sonraki kademeler de 60 hedefine göre (5 sn)
+    _prO.iyi = _prO.ort > cik ? (_prO.iyi || now) : 0;
     const isi = Math.max(1.35, taban - 0.3);   // (k271) ısınmada en düşük 1,35 (1,2'de görüntü pikselleniyordu)
     // (k200) ilk kademe: ekran sonrası işlem (ton / parlama / pus) kapanır — tam ekran ikinci geçiş ısınan GPU'nun en pahalı işi; ikinci kademe: çözünürlük
-    if (_prO.dusuk && now - _prO.dusuk > 12000 && !postIsi && post?.durum?.()?.tam) { postIsi = true; _prO.dusuk = 0; return; }
-    if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= taban + 0.01 && cur > isi + 0.01) { renderer.setPixelRatio(isi); _prO.son = now; _prO.dusuk = 0; return; }
-    if (_prO.dusuk && now - _prO.dusuk > 12000 && cur <= isi + 0.01 && !kalabalikIsi) { kalabalikIsi = true; _kal.t = 0; _prO.dusuk = 0; return; }
+    if (_prO.dusuk && now - _prO.dusuk > 5000 && !postIsi && post?.durum?.()?.tam) { postIsi = true; _prO.dusuk = 0; return; }
+    if (_prO.dusuk && now - _prO.dusuk > 5000 && cur <= taban + 0.01 && cur > isi + 0.01) { renderer.setPixelRatio(isi); _prO.son = now; _prO.dusuk = 0; return; }
+    if (_prO.dusuk && now - _prO.dusuk > 5000 && cur <= isi + 0.01 && !kalabalikIsi) { kalabalikIsi = true; _kal.t = 0; _prO.dusuk = 0; return; }
     if (_prO.iyi && now - _prO.iyi > 45000 && kalabalikIsi) { kalabalikIsi = false; _kal.t = 0; _prO.iyi = 0; return; }
     if (_prO.iyi && now - _prO.iyi > 45000 && cur < taban - 0.01) { renderer.setPixelRatio(taban); _prO.son = now; _prO.iyi = 0; return; }
     if (_prO.iyi && now - _prO.iyi > 45000 && postIsi) { postIsi = false; _prO.iyi = 0; return; }
   }
-  if (_prO.ort < dus && cur > taban + 0.01) yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05);   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
+  if (_prO.ort < dus && altSure >= 3000 && cur > taban + 0.01) { yeni = window.__koDok ? taban : Math.max(taban, cur - 0.05); _prO.dusuk = 0; _prO.alt = 0; if (window.__koDok && _prO.tamDene) { _prO.geriN = (_prO.geriN || 0) + 1; _prO.tamDene = false; } }   // (17.12) dokunmatik: tek adımda tabana (0,05'lik adımlar her biri tuval yeniden boyutlanması = takılma)
   else if (_prO.ort > cik && cur < tavan - 0.01 && !window.__koDok) yeni = Math.min(tavan, cur + 0.05);
   // (k290) dokunmatik: kısa bir takılmayla tabana inen çözünürlük, FPS 8 sn boyunca 57+ olunca tam değere geri döner (eskiden hiç dönmüyordu → kalıcı bulanıklık)
-  else if (window.__koDok && cur < tavan - 0.01 && cur >= taban - 0.01) { _prO.geri = _prO.ort > 57 ? (_prO.geri || now) : 0; if (_prO.geri && now - _prO.geri > 8000) { yeni = tavan; _prO.geri = 0; } }
+  // (k340) dalgalanma koruması: tam çözünürlüğe dönüp yine düşerse bir sonraki deneme daha geç (8 sn → 24 sn → 72 sn … en çok 5 dk)
+  else if (window.__koDok && cur < tavan - 0.01 && cur >= taban - 0.01) { _prO.geri = _prO.ort > cik ? (_prO.geri || now) : 0; if (_prO.geri && now - _prO.geri > Math.min(300000, 8000 * 3 ** (_prO.geriN || 0))) { yeni = tavan; _prO.geri = 0; _prO.tamDene = true; } }
   if (yeni !== cur) { renderer.setPixelRatio(yeni); _prO.son = now; }
 }
 function updateHud(dt) {
